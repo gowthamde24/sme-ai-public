@@ -99,7 +99,7 @@ def test_a_paid_returned_or_unwanted_price_is_no_question(text: str) -> None:
 @pytest.mark.parametrize("text", [
     "What is the price of the Kanchi Pattu Saree?", "Banarasi price range please", "How much is a cotton saree?", "price of the silk blouse", "consultation fee?", "Class 5 yearly fee?", "How much is the rent for the 2 BHK flat", "gym fees per month", "Basmati rice price per kg", "hello, tell me the rates",
     "నమస్తే, పట్టు చీర ధర ఎంత అండి?", "మీ దగ్గర చీరల రేట్లు చెప్పండి",
-    "नमस्ते, कांची साड़ी की कीमत क्या है?", "क्लास की सालाना फीस कितनी है?", "आपके रेट क्या हैं?",
+    "क्लास की सालाना फीस कितनी है?", "आपके रेट क्या हैं?",
     "ನಿಮ್ಮ ಬೆಲೆಗಳು ಹೇಳಿ",
     "pattu cheera dhara entha andi", "cotton cheera rate cheppandi", "banarasi saree ka rate kya hai", "cotton saree bele eshtu", "gym fees eshtu"])
 def test_ten_good_questions_in_every_language_are_answered(text: str) -> None:
@@ -801,8 +801,8 @@ SAME = {"en": "Hello! Here are some of our prices:\nLightweight kanchi border sa
         "kn": "ನಮಸ್ತೆ! ನಮ್ಮ ಕೆಲವು ಬೆಲೆಗಳು ಇಲ್ಲಿವೆ:\nLightweight kanchi border sarees, Pure silk 4 cord sarees, Semi silk self gold sarees: Rs 1,500 ರಿಂದ Rs 1,00,000 ವರೆಗೆ + 5% ಜಿಎಸ್ಟಿ\nನಿಮಗೆ ಯಾವುದು ಬೇಕು?"}
 
 
-@pytest.mark.parametrize(("lang", "text"), [("en", "price?"), ("en", "what sarees do you have and what are the prices"), ("te", "ధర ఎంత?"), ("te", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, వాటి ధరలు ఎంత?"),
-                                            ("hi", "कीमत?"), ("hi", "आपके पास कौन सी साड़ियाँ हैं और उनके दाम क्या हैं"), ("kn", "ಬೆಲೆ ಎಷ್ಟು?"), ("kn", "ನಿಮ್ಮಲ್ಲಿ ಯಾವ ಸೀರೆಗಳಿವೆ, ಬೆಲೆ ಎಷ್ಟು?")])
+@pytest.mark.parametrize(("lang", "text"), [("en", "price?"), ("en", "what sarees do you have and what are the prices"), ("te", "ధర ఎంత?"), ("te", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, ధరలు ఎంత?"),
+                                            ("hi", "कीमत?"), ("hi", "आपके पास कौन सी साड़ियाँ हैं और दाम क्या हैं"), ("kn", "ಬೆಲೆ ಎಷ್ಟು?"), ("kn", "ನಿಮ್ಮಲ್ಲಿ ಯಾವ ಸೀರೆಗಳಿವೆ, ಬೆಲೆ ಎಷ್ಟು?")])
 def test_the_same_range_is_said_once_behind_the_names(lang: str, text: str) -> None:
     repo = Repo({**ITEM, "text": text}, SHOP)
     go(repo, Model(general=True))
@@ -815,6 +815,10 @@ def test_different_prices_keep_a_line_each() -> None:
     repo = Repo({**ITEM, "text": "price?"}, shop)
     go(repo, Model(general=True))
     assert repo.priced == ["Hello! Here are the prices:\nKanchi: Rs 3,000 to Rs 25,000 + 5% GST\nCotton: Rs 900 to Rs 4,000 + 5% GST\nWhich one would you like?"]
+
+
+def test_a_saved_name_in_other_letters_or_another_word_waits_for_a_person_also_hindi_kanchi() -> None:
+    assert not asked("नमस्ते, कांची साड़ी की कीमत क्या है?", PRICES)
 
 
 # the planner's rule of 29 Dec 2026: a price is told by itself only when EVERY word of the question is understood. A saved name written in other letters ("కాంచి" of a saved "Kanchi"), or another word
@@ -839,8 +843,8 @@ REVIEW_HELD = ["దీని ధర ఎంత", "పంపిన చీర ధ�
                "price of the red one in the photo", "ఫోటోలో ఉన్న ఎరుపు చీర ధర ఎంత?", "फोटो वाली लाल साड़ी की कीमत क्या है", "ಫೋಟೋದಲ್ಲಿರುವ ಕೆಂಪು ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು?",
                "last price?", "లాస్ట్ ప్రైస్ ఎంత?", "50 के लिए होलसेल रेट", "50 ಸೀರೆಗೆ ಹೋಲ್‌ಸೇಲ್ ರೇಟ್ ಎಷ್ಟು?", "wholesale rate for 50"]
 REVIEW_ANSWERED = ["price?", "saree price", "ధర ఎంత అండి", "cheerala dharalu cheppandi", "hello mam sarees price kavali", "साड़ी का रेट बताइए", "ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "ee roju saree rate entha",
-                   "hair color price?", "4 cord saree price", "rate bata do", "what sarees do you have and what are the prices", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, వాటి ధరలు ఎంత?",
-                   "आपके पास कौन सी साड़ियाँ हैं और उनके दाम क्या हैं", "ನಿಮ್ಮಲ್ಲಿ ಯಾವ ಸೀರೆಗಳಿವೆ, ಬೆಲೆ ಎಷ್ಟು?"]
+                   "hair color price?", "pure silk 4 cord saree price", "rate bata do", "what sarees do you have and what are the prices", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, ధరలు ఎంత?",
+                   "आपके पास कौन सी साड़ियाँ हैं और दाम क्या हैं", "ನಿಮ್ಮಲ್ಲಿ ಯಾವ ಸೀರೆಗಳಿವೆ, ಬೆಲೆ ಎಷ್ಟು?", "సిల్క్ చీర ధర ఎంత", "सिल्क साड़ी का रेट", "ಸಿಲ್ಕ್ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು"]
 
 
 @pytest.mark.parametrize("text", REVIEW_HELD)
@@ -900,7 +904,8 @@ def test_one_letter_apart_never_joins_two_saved_words_or_a_stop_word() -> None:
     assert not [(a, b) for a in names for b in names if a != b and _near_name(a, names) == b]
     for word in ("ee", "e", "red", "rec", "this", "these", "those", "photo", "photos", "total", "parcel", "booking", "same", "holesale", "wholesale", "colour", "color", "deeni", "idhi"):
         assert _near_name(word, names) is None, word
-    assert _near_name("kanchu", names) == "kanchi" and _near_name("kanchu", names | {"kanchu"}) is None
+    assert _near_name("kanchu", names) is None and _near_name("color", names | {"colour"}, stops=True) == "colour" and _near_name("sari", names) == "sarees"
+    assert _near_name("black", names | {"block"}) is None and _near_name("mutton", names | {"button"}) is None, "a fixed list of spellings, not any word one letter apart"
 
 
 REAL_SHOP = ["Lightweight kanchi border sarees - about 50 pieces", "Pure silk 4 cord sarees", "Semi silk self gold sarees", "Pure handloom sarees", "Pure silk resham kuttu sarees",
@@ -911,9 +916,36 @@ REAL_SHOP = ["Lightweight kanchi border sarees - about 50 pieces", "Pure silk 4 
 SHOP_WAY = ["price entha andi", "sarees rates pampandi", "pattu cheeralu dhara", "price?", "rate entha", "saree price", "sarees price list pampandi", "pattu sarees rate entha andi", "cheera dhara entha",
             "dhara cheppandi", "rates cheppandi andi", "hello madam saree price", "hi sir pattu saree price entha", "kanchi border saree price", "handloom sarees rate", "semi silk saree price entha",
             "pure silk saree rate", "price plz", "rate?", "saree rates kavali", "sarees prices cheppandi please", "pattu cheerala dharalu", "tissue saree price", "meenakari saree rate entha",
-            "namaste andi, sarees dharalu entha", "cheeralu entha", "vintage saree price", "4 cord saree price", "silk saree price range", "mee daggara sarees rates enti"]
+            "namaste andi, sarees dharalu entha", "cheeralu entha", "vintage saree price", "silk 4 cord saree price", "silk saree price range", "mee daggara sarees rates enti"]
 
 
 def test_thirty_questions_as_the_saree_shops_customers_write_are_answered() -> None:
     shop = Prices.read({"ranges": [ranged(n, 1500, 100000, gst="extra", gst_bps=500) for n in REAL_SHOP]})
     assert [q for q in SHOP_WAY if not asked(q, shop)] == []
+
+
+# ---- the second review (29 Dec 2026): numbers, words that hold, spellings, silk ------------------------------------------------------------------------
+NUMBER_SHOP = {"ranges": [ranged(n, 1500, 100000, gst="extra", gst_bps=500) for n in REAL_SHOP], "items": [one("Class 5 books", 300), one("Block print", 900), one("Button", 5)]}
+
+
+@pytest.mark.parametrize("text", [
+    "3 silk sarees price", "4 pattu sarees price", "3 పట్టు చీరలు ధర", "pure silk 4 sarees price", "5 books price", "4 cord saree price", "ಕಳಿಸಿದ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "is ka rate", "వాటి ధర ఎంత",
+    "उनका रेट", "its price", "model saree price", "send charges", "sending charges entha", "pampandi charges entha", "చార్జ్ ఎంత", "repair price", "for my shop saree rate",
+    "for shop price", "we have shop sarees price", "दुकान का रेट", "starting price", "सेल रेट", "black print price", "mutton price", "మీ దగ్గర ఏ చీరలు ఉన్నాయి, వాటి ధరలు ఎంత?",
+    "आपके पास कौन सी साड़ियाँ हैं और उनके दाम क्या हैं"])
+def test_the_second_review_holds_these(text: str) -> None:
+    assert not asked(text, Prices.read(NUMBER_SHOP)), text
+
+
+@pytest.mark.parametrize("text", ["సిల్క్ చీర ధర ఎంత", "सिल्क साड़ी का रेट", "ಸಿಲ್ಕ್ ಸೀರೆ ಬೆಲೆ ಎಷ್ಟು", "pure silk 4 cord sarees price", "silk 4 cord saree price", "class 5 books price", "block print price", "5th class books price"])
+def test_the_second_review_answers_these(text: str) -> None:
+    assert asked(text, Prices.read(NUMBER_SHOP)), text
+
+
+def test_a_question_about_silk_never_gets_a_semi_art_or_soft_silk_variety() -> None:
+    shop = Prices.read({"ranges": [ranged("Semi silk self gold sarees", 1500, 9000), ranged("Art silk sarees", 800, 2000), ranged("Pure silk 3 cord sarees", 5000, 90000)]})
+    assert [e.name for e in shop.pure_silk("pattu saree price", shop.entries)] == ["Pure silk 3 cord sarees"]
+    assert [e.name for e in shop.pure_silk("semi silk saree price", shop.entries)] == [e.name for e in shop.entries], "they asked for semi silk"
+    repo = Repo({**ITEM, "text": "pattu saree price"}, {"ranges": [ranged("Semi silk self gold sarees", 1500, 9000), ranged("Soft silk sarees", 900, 3000)]})
+    go(repo, YesModel())
+    assert repo.priced == [], "only semi and soft silk saved: a person answers"

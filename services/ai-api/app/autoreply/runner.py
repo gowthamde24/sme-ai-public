@@ -232,6 +232,10 @@ class AutoReplyRunner:
         offered = prices.offered(text, *earlier)
         pick = prices.meant(point(item, offered, prices.closed), offered, text, earlier)
         chosen = prices.chosen(pick, offered)
+        if chosen:   # "pattu saree price": never a semi, art or soft silk variety (review of #1863)
+            chosen = prices.pure_silk(text, chosen)
+            if not chosen:
+                return False, None
         if chosen:   # "laddu kg entha?" of a laddu saved per piece: that price is not the answer; "Class 5 yearly fee?": only the yearly one (#1854 review)
             same_unit = prices.in_unit(text, chosen)
             if same_unit is None:

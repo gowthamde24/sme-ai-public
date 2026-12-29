@@ -128,7 +128,7 @@ def asked(text: str, prices: Prices) -> bool:
     bare = _NOUN.sub(" ", rest)
     if _MORE.search(bare) is not None or money_needs_the_owner(bare):
         return False
-    return prices.understood(rest)
+    return prices.understood(rest, t)
 
 
 # ---------------------------------------------------------------- every word understood (planner, 29 Dec 2026): a price is told by itself only when the reply code knows EVERY word of the question
@@ -153,11 +153,14 @@ it its per each one lagega lagegi lagta lagti padega padta hoga milega undhi unt
 कीमत दाम रेट भाव फीस चार्ज प्राइस कितना कितने कितनी क्या है हैं होगा होगी बताइए बताओ बताएं बताये बताना दीजिए चाहिए मुझे हमें जी सर मैडम भैया भाई दीदी नमस्ते नमस्कार हेलो हैलो प्लीज
 आपके आपकी आपका आप का की के को से तक सब सभी में पर आज
 ಬೆಲೆ ಬೆಲೆಗಳು ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ ಚಾರ್ಜ್ ಪ್ರೈಸ್ ಎಷ್ಟು ಎಷ್ಟಿದೆ ಏನು ಇದೆ ಇವೆ ಇರುತ್ತೆ ಆಗುತ್ತೆ ಆಗುತ್ತದೆ ಹೇಳಿ ಹೇಳ್ತೀರಾ ಬೇಕು ಕಳಿಸಿ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ಸರ್ ಮೇಡಂ ಅಣ್ಣ ಅಕ್ಕ ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ನನಗೆ ನಮಗೆ ಗೆ ಇವತ್ತು""").split())
+_LESSER_SILK = frozenset({"semi", "art", "soft", "artificial", "synthetic", "fancy"})
+# the only words of _KNOWN that may take a case ending ("ధరలు", "ధరకి", "ರೇಟ್‌ಗೆ"): the words for price and for a time; never a verb ("ಕಳಿಸಿ" is known, "ಕಳಿಸಿದ" (sent) is not)
+_ENDING_STEMS = frozenset(_plain("ధర రేటు రేట్ ఖరీదు ఫీజు కీమత కీమత్ कीमत दाम रेट भाव फीस ಬೆಲೆ ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ నెల రోజు వారం महीन हफ्त ತಿಂಗಳ ವಾರ ದಿನ").split())
 # a number word, or "is"/"us" said before a thing ("rendu cheeralu", "is saree ka price"): a quantity or one piece pointed at
 _COUNT_WORDS = frozenset(_plain("two three four five six seven eight nine ten dozen rendu moodu mudu naalugu aidu padi teen char chaar paanch das eradu mooru naalku hattu రెండు మూడు నాలుగు ఐదు పది तीन चार पांच पाँच दस ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಹತ್ತು").split())
 _THIS_BEFORE = frozenset({"do", "दो", "is", "iss", "us", "uss", "es", "yeh", "ye", "wo", "woh", "ee", "aa", "idu", "adu", "same", "that", "this"})
 # the same shop word in the customer's language (only used when the English word stands in a saved name)
-_SAME_WORDS = {_plain(k): v for k, v in {"pattu": "silk", "పట్టు": "silk", "resham": "silk", "reshmi": "silk", "रेशम": "silk", "रेशमी": "silk", "ರೇಷ್ಮೆ": "silk", "silku": "silk",
+_SAME_WORDS = {_plain(k): v for k, v in {"pattu": "silk", "పట్టు": "silk", "resham": "silk", "reshmi": "silk", "रेशम": "silk", "रेशमी": "silk", "ರೇಷ್ಮೆ": "silk", "silku": "silk", "సిల్క్": "silk", "सिल्क": "silk", "ಸಿಲ್ಕ್": "silk",
                                          "chenetha": "handloom", "chenatha": "handloom", "చేనేత": "handloom", "हथकरघा": "handloom", "ಕೈಮಗ್ಗ": "handloom"}.items()}
 _SAME_WORD = re.compile(rf"(?<![\w{_IN}])(?:{'|'.join(sorted(map(re.escape, _SAME_WORDS), key=len, reverse=True))})(?![\w{_IN}])")
 _WORD = re.compile(rf"[{_IN}\u200c\u200d]+|\d+[^\W\d_]*|[^\W\d_]+")
@@ -176,7 +179,7 @@ def _known_word(word: str, names: frozenset[str]) -> bool:
     if w in _KNOWN or w in names or (w.endswith("s") and w[:-1] in (_KNOWN | names)) or any(rx.fullmatch(w) for rx in _KINDS.values()):
         return True
     if not w.isascii():   # a case ending after a known word ("ధరలు", "చీరకి", "ಸೀರೆಗೆ"), at most three signs
-        return any(w.startswith(k) and 0 < len(w) - len(k) <= 3 for k in _KNOWN | names if len(k) >= 2 and not k.isascii())
+        return any(w.startswith(k) and 0 < len(w) - len(k) <= 3 for k in _ENDING_STEMS | names if len(k) >= 2 and not k.isascii())
     return _near_name(w, names) is not None   # "color" of a saved "Colour"
 
 
@@ -184,10 +187,41 @@ def _near_name(word: str, names: Iterable[str], stops: bool = False) -> str | No
     """The ONE saved name word that is one letter apart from this word (English letters, both at least five long); None when there is none or more than one, and never for a word the
     reply code reads itself: a pointing, quantity, money or other stop word, or a known word ("photos", "these", "total" are never turned into a saved name)."""
     stop = word in _KNOWN or word in _COUNT_WORDS or bool(_POINTED.search(word) or _MORE.search(word) or _OTHER.search(word) or _REFUSED.search(word))
-    if len(word) < 5 or not word.isascii() or (stop and not stops):
+    if not word.isascii() or (stop and not stops) or word in names:
         return None
-    near = {n for n in names if len(n) >= 5 and n.isascii() and n != word and _one_apart(word, n)}
-    return next(iter(near)) if len(near) == 1 and word not in names else None
+    near = {n for n in names if n != word and any(word in g and n in g for g in _SPELLINGS)}   # (a fixed list of spellings, not any word one letter apart)
+    return next(iter(near)) if len(near) == 1 else None
+
+
+def _number_fits(number: str, after: str, before: str, ordinal: bool, said: set[str], one: Entry) -> bool:
+    """A number in the question is a word of this saved name: the word that follows it in the name follows it in the question ("4 cord"), and the word before it in the name, if any, stands in
+    the question too ("pure silk 4 cord" needs "silk": "5 books" is no "Class 5 books"). A name with no word after its number lets the word before count ("class 5", "5th class")."""
+    ws = [w.lower() for w in _words_of(_plain(f"{one.name} {one.category} {one.label}"))]
+    for k, w in enumerate(ws):
+        if w != number and not (w.startswith(number) and not w[len(number):].isdigit() and w[len(number):] == after):
+            continue
+        glued_after = w[len(number):] if w != number else ""
+        name_after = glued_after or (ws[k + 1] if k + 1 < len(ws) else "")
+        name_before = ws[k - 1] if k else ""
+        if name_after:
+            if after == name_after and (not name_before or name_before in said):
+                return True
+            if ordinal and name_before and after == name_before and name_after in said:   # "5th class books" of a saved "Class 5 books"
+                return True
+        elif name_before and (before == name_before or (ordinal and after == name_before)):
+            return True
+    return False
+
+
+# words that are no price question for a list: where it is sent, a repair, a shop of their own (a dealer), a sale, "starting", a model, "its" / "their" (one piece of the talk before)
+_HOLD_WORD = re.compile(_plain(
+    r"send|sending|sent|delivery|shipping|courier|parcel|repair|repairs|repairing|రిపేర్|రిపేరు|रिपेयर|ರಿಪೇರಿ|shop|shops|store|dukan|dukaan|दुकान|షాప్|షాపు|షాపులో|దుకాణం|ಅಂಗಡಿ|ಅಂಗಡಿಯಲ್ಲಿ|ಶಾಪ್"
+    r"|starting|start|starts|sale|sales|सेल|సేల్|ಸೇಲ್|model|models|మోడల్|मॉडल|ಮಾಡೆಲ್|its|వాటి|వాటికి|దాని|उनका|उनकी|उनके|इसका|इसकी|ಅದರ|ಕಳಿಸಿದ|ಕಳುಹಿಸಿದ|పంపిన|भेजी|भेजा|भेजे"
+    r"|charge|charges|చార్జ్|ఛార్జ్|చార్జి|चार्ज|ಚಾರ್ಜ್"))
+# one spelling of a saved word for another (a fixed list: never any word one letter apart, "black" is no "Block", "mutton" no "Button")
+_SPELLINGS = [frozenset(g.split()) for g in ("colour color colours colors", "saree sari saris sarees sarie", "grey gray", "centre center", "metre meter metres meters", "litre liter litres liters",
+                                            "jewellery jewelry", "favourite favorite", "organza organja", "kanchi kanchipuram kanjeevaram kanjivaram", "banarasi benarasi banarsi", "lehenga lehnga lengha",
+                                            "dupatta duppatta", "blouse blouses", "pattu pattu")]
 
 
 def _one_apart(a: str, b: str) -> bool:
@@ -634,22 +668,32 @@ class Prices:
                     text = tried
         return text
 
-    def understood(self, rest: str) -> bool:
+    def pure_silk(self, text: str, chosen: Sequence[Entry]) -> tuple[Entry, ...]:
+        """A question about silk ("silk", "pattu", "సిల్క్" ...) without "semi", "art" or "soft": never a semi, art or soft silk variety in the answer."""
+        words = set(_words_of(self.respelled(_asking(text)).lower()))
+        if "silk" not in words or words & _LESSER_SILK:
+            return tuple(chosen)
+        return tuple(one for one in chosen if not set(_words_of(_plain(f"{one.name} {one.category}").lower())) & _LESSER_SILK)
+
+    def understood(self, rest: str, whole: str = "") -> bool:
         """Is EVERY word of the question (the saved names already taken out) known? A number only beside its own word of a saved name ("4 cord", "class 5", "2bhk"), never a count ("2 sarees")."""
         names = frozenset(w.lower() for one in self.entries for w in _words_of(_plain(f"{one.name} {one.category} {one.label}")))
-        pairs = {frozenset((a.lower(), b.lower())) for one in self.entries for ws in [_words_of(_plain(f"{one.name} {one.category} {one.label}"))] for a, b in zip(ws, ws[1:], strict=False)}
         words = _words_of(rest)
+        said = {w.lower() for w in _words_of(whole)} if whole else {w.lower() for w in words}
         for i, w in enumerate(words):
             if w[0].isdigit():
-                number, glued = re.match(r"(\d+)(.*)", w).groups()  # type: ignore[union-attr]
-                beside = [glued] if glued and glued not in ("st", "nd", "rd", "th") else [x for x in (words[i - 1] if i else "", words[i + 1] if i + 1 < len(words) else "") if x]
-                if not any(frozenset((number, x.lower())) in pairs for x in beside):
+                number, glued = re.match(r"(\d+)(.*)", w.lower()).groups()  # type: ignore[union-attr]
+                after = glued if glued and glued not in ("st", "nd", "rd", "th") else (words[i + 1].lower() if i + 1 < len(words) else "")
+                before = words[i - 1].lower() if i else ""
+                if not any(_number_fits(number, after, before, glued in ("st", "nd", "rd", "th"), said, one) for one in self.entries):
                     return False
                 continue
             if w.lower() in _COUNT_WORDS or (w.lower() in _THIS_BEFORE and i + 1 < len(words) and (words[i + 1].lower() in names or any(rx.fullmatch(words[i + 1].lower()) for rx in _KINDS.values()))):
                 return False
             if (w.lower() in _THIS_BEFORE or w in ("ఈ", "ఆ", "इस", "उस", "ಈ", "ಆ")) and i + 1 < len(words) and re.fullmatch(_TIME + r".*|(?:రోజు|నెల|వారం|महीन|हफ्त|ತಿಂಗಳ|ವಾರ|ದಿನ).*", words[i + 1].lower()):   # "this month", "ee roju", "ఈ నెల": a time
                 continue
+            if _HOLD_WORD.fullmatch(w.lower()) or (w.lower() in ("is", "iss", "us", "uss", "इस", "उस") and i + 1 < len(words) and words[i + 1].lower() in ("ka", "ki", "ke", "का", "की", "के")):
+                return False   # ("is ka rate": the price of this one)
             if not _known_word(w, names):
                 return False
         return True

@@ -45,14 +45,14 @@ def test_seventy_two_questions_of_three_kinds_in_five_shops() -> None:
         assert set(case.names) <= {e.name for e in Prices.read(trial.SHOPS[case.shop][1]).entries}, case
         if case.kind == "price" and not asked(case.text, Prices.read(trial.SHOPS[case.shop][1])):
             held.append(case.text)
-    # 29 Dec 2026 (planner): only a question whose every word is understood is answered by itself. These 13 name a saved thing in other letters or with another word: a person answers
-    assert len(held) == 13 and all(re.search(r"[\u0900-\u0d7f]", t) or t in ("doctor ki fees kitni hai", "how much for a new battery?") for t in held), held
+    # 29 Dec 2026 (planner): only a question whose every word is understood is answered by itself. These 15 name a saved thing in other letters or with another word: a person answers
+    assert len(held) == 15 and all(re.search(r"[\u0900-\u0d7f]", t) or t in ("doctor ki fees kitni hai", "how much for a new battery?") for t in held), held
 
 
 def test_a_right_model_and_a_careless_one_are_told_apart(capsys: pytest.CaptureFixture[str]) -> None:
     assert trial.run(trial.CASES, Model(True)) == 0
     out = capsys.readouterr().out
-    assert "  59  ok" in out and "  13  good question held" in out
+    assert "  57  ok" in out and "  15  good question held" in out
     assert trial.run(trial.CASES, Model(False)) == 1
     out = capsys.readouterr().out
     assert ">> wrong item" in out and "   0  price sent for something not saved" in out, "29 Dec 2026: with every word understood, a careless model no longer brings a price for something not saved"
