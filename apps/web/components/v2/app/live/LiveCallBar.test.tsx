@@ -91,7 +91,7 @@ describe("the phone's pill", () => {
   it("On a call · name, the clock and a headphones button; the whole pill opens the call", () => {
     set([call(1)]);
     render(<LiveIsland tenantId={T} enabled />);
-    const pill = screen.getByRole("status");
+    const pill = screen.getByRole("link");
     expect(pill).toHaveTextContent("On a call · Lakshmi");
     expect(pill).toHaveTextContent("00:04");
     expect(pill).toHaveAttribute("href", `/app/tenants/${T}/calls/${call(1).id}`);
@@ -100,7 +100,7 @@ describe("the phone's pill", () => {
   it("two calls: the pill says so and opens the list", () => {
     set([call(1), call(2)]);
     render(<LiveIsland tenantId={T} enabled />);
-    expect(screen.getByRole("status")).toHaveAttribute("href", `/app/tenants/${T}/calls`);
+    expect(screen.getByRole("link")).toHaveAttribute("href", `/app/tenants/${T}/calls`);
     expect(screen.getByRole("status")).toHaveTextContent("2 calls live");
   });
   it("draws nothing while no call is live", () => {
@@ -327,3 +327,37 @@ describe("the 768 px rules find the controls they are written for, and only thos
     expect(other.container.querySelector("select")?.matches(selectors[0])).toBe(false);
   });
 });
+
+describe("the phone pill: a link that stays a link, and the number of calls (planner, 29 Dec 2026)", () => {
+  it("the status role stands on the row, the pill itself is a link a screen reader announces as a link", () => {
+    set([call(1)]);
+    const { container } = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    const row = container.querySelector("[data-live-island-row]") as HTMLElement;
+    expect(row).toHaveAttribute("role", "status");
+    expect(row).toHaveAttribute("aria-live", "polite");
+    const pill = container.querySelector("[data-live-island]") as HTMLElement;
+    expect(pill.tagName).toBe("A");
+    expect(pill).not.toHaveAttribute("role");
+    expect(screen.getByRole("link")).toBe(pill);
+  });
+  it("with two calls the pill carries the number (shown when its words are hidden, hidden from a screen reader: the words say it); with one call there is none", () => {
+    set([call(1), call(2)]);
+    const two = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    const n = two.container.querySelector("[data-island-count]") as HTMLElement;
+    expect(n).toHaveTextContent("2");
+    expect(n).toHaveAttribute("aria-hidden", "true");
+    expect(two.container.querySelector("[data-island-words]")).toHaveTextContent("2 calls live");
+    cleanup();
+    set([call(1)]);
+    const one = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    expect(one.container.querySelector("[data-island-count]")).toBeNull();
+  });
+  it("design/live.css: the count is hidden unless the words are hidden", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/\[data-live-island\] \[data-island-phone\],\s*\[data-live-island\] \[data-island-count\] \{\s*display: none;/);
+    expect(css.slice(css.indexOf("@container (max-width: 12.5rem)"))).toMatch(/\[data-island-count\] \{\s*display: block;/);
+  });
+});
+
