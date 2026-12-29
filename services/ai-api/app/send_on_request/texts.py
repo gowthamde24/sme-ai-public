@@ -7,7 +7,7 @@ from __future__ import annotations
 
 PHOTOS = {
     "en": "Here are the photos of {item}.",
-    "te": "{item} photos ఇవిగో అండీ.",
+    "te": "{item} photos పంపిస్తున్నాం అండీ.",
     "hi": "{item} की photos ये रहीं।",
     "kn": "{item} ಫೋಟೋಸ್ ಇಲ್ಲಿವೆ.",
 }
