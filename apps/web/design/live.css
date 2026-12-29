@@ -80,8 +80,8 @@
     display: inline;
   }
   [data-live-bar] {
-    min-width: 5.5rem;
-    padding-left: 0.625rem; /* 4 px less: at 768 px with one call the account button was 2 px outside the window */
+    min-width: 4.5rem; /* 82 px before: the pill was never narrower than that, so at 768 px the account button stayed 2 px outside the window (measured 29 Dec 2026); its own content (dot, clock) is about 75 px, the count about 45 */
+    padding-left: 0.625rem;
   }
   [data-live-bar] a:first-of-type {
     max-width: 0;
