@@ -47,7 +47,7 @@ function LangDrop({ value, onChange, label, auto }: { value: ChatLang; onChange:
       <em aria-hidden="true" className="text-[10px] not-italic text-muted">
         ▾
       </em>
-      <select data-lang-names="" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as ChatLang)} className="absolute inset-0 w-full cursor-pointer appearance-none bg-transparent text-base opacity-0">
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as ChatLang)} className="absolute inset-0 w-full cursor-pointer appearance-none bg-transparent text-base opacity-0">
         {CHAT_LANGS.map((l) => (
           <option key={l.code} value={l.code}>
             {l.native ?? auto}

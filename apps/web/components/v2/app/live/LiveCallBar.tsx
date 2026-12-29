@@ -84,7 +84,7 @@ export function LiveBar({ tenantId, labels, enabled }: { tenantId: string; label
     <div data-live-bar="" role="status" aria-live="polite" className="hidden max-w-full items-center gap-2.5 rounded-md md:flex">
       <span aria-hidden="true" className="lv-dot" />
       <span className="max-lg:hidden">{WAVE}</span>
-      <Link href={hrefOf(base, calls)} data-part="words" className="min-w-0 truncate text-[#d9d6d2] no-underline hover:underline">
+      <Link href={hrefOf(base, calls)} className="min-w-0 truncate text-[#d9d6d2] no-underline hover:underline">
         <b className="font-extrabold text-white">{text}</b>
         {src ? ` · ${src}` : ""}
       </Link>

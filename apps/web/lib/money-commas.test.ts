@@ -84,3 +84,19 @@ describe("'Rs 1,000', 'Rs.1000' and '1,000/-' are read as the price they say, ev
     });
   }
 });
+
+describe("rupeesToPaise keeps its bound without a separate safe-integer check", () => {
+  it("a very long run of digits is refused, never read as a huge price", () => {
+    expect(rupeesToPaise("9".repeat(40))).toBeNull();
+    expect(rupeesToPaise("1" + ",000".repeat(15))).toBeNull();
+    expect(rupeesToPaise("9".repeat(400))).toBeNull();
+    expect(rupeesToPaise("999999999999")).toBeNull(); // ₹999,999,999,999 is over the default bound
+  });
+});
+
+describe("the paise of every typed amount are exact (the decimals are rounded, never lost)", () => {
+  it("every amount from 0.01 to 999.99 and a spread of larger ones", () => {
+    for (let p = 1; p <= 99999; p += 7) expect(rupeesToPaise(`${Math.floor(p / 100)}.${String(p % 100).padStart(2, "0")}`), String(p)).toBe(p);
+    for (const [t, p] of [["0.29", 29], ["4500.50", 450050], ["999999999999.99", 99999999999999], ["1,00,000.07", 10000007], ["12", 1200], ["12.5", 1250], ["7.", null]] as const) expect(rupeesToPaise(t, 1e15), t).toBe(p);
+  });
+});

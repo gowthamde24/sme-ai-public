@@ -7,11 +7,11 @@ import { describe, expect, it } from "vitest";
 describe("the language selects", () => {
   it("use a font stack without the Indic web fonts", () => {
     const css = readFileSync(join(__dirname, "reset.css"), "utf8");
-    expect(css).toMatch(/\[data-ui="v2"\] select\[data-lang-names\] \{\s*font-family: var\(--v2-font-sans, system-ui\), system-ui, sans-serif;\s*\}/);
+    expect(css).toMatch(/\[data-ui="v2"\] header select,\s*\[data-ui="v2"\] \[data-part="person-menu-extra"\] select,\s*\[data-ui="v2"\] \[data-chat="language"\] select \{\s*font-family: var\(--v2-font-sans, system-ui\), system-ui, sans-serif;\s*\}/);
   });
-  it("the top bar's LangSelect and the composer's language drop carry the mark", () => {
+  it("they are found by their place (the header, the person menu, the composer's language drop), with no attribute in the script of every page", () => {
     const root = join(__dirname, "..");
-    expect(readFileSync(join(root, "components/v2/controls/LangSelect.tsx"), "utf8")).toContain('data-lang-names=""');
-    expect(readFileSync(join(root, "components/v2/app/today/v6/CommandBar6.tsx"), "utf8")).toContain('<select data-lang-names=""');
+    expect(readFileSync(join(root, "components/v2/controls/LangSelect.tsx"), "utf8")).not.toContain("data-lang-names");
+    expect(readFileSync(join(root, "components/v2/app/today/v6/CommandBar6.tsx"), "utf8")).toContain('data-chat="language"');
   });
 });

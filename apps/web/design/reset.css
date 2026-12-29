@@ -30,7 +30,9 @@
 /* The language pickers spell their options in the language itself (Telugu, Hindi, Kannada). A closed <select> measures every option in ITS OWN font, so with the app's font stack the browser fetched the Telugu, Devanagari and Kannada web fonts
    (about 200 KB) on an ENGLISH page just to size the box (speed table, 29 Dec 2026). These selects use the Latin font and the phone's own fonts (Android and iPhone both ship these scripts); the web font of a script is fetched only when text of that
    script is really drawn, e.g. when the page itself is in that language. */
-[data-ui="v2"] select[data-lang-names] {
+[data-ui="v2"] header select,
+[data-ui="v2"] [data-part="person-menu-extra"] select,
+[data-ui="v2"] [data-chat="language"] select {
   font-family: var(--v2-font-sans, system-ui), system-ui, sans-serif;
 }
 [data-ui="v2"] :where(h1, h2, h3, h4, h5, h6) {

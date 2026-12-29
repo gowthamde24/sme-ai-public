@@ -26,7 +26,6 @@ export function LangSelect({ lang, label, landingRoutes = false, hrefs, classNam
       <span className="sr-only">{label}</span>
       <Globe className="pointer-events-none absolute left-2.5 size-4 text-muted sm:left-3" aria-hidden="true" />
       <select
-        data-lang-names=""
         value={value}
         onChange={(e) => {
           const next = readLang(e.target.value);

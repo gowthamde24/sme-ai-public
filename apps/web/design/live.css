@@ -59,7 +59,7 @@
       display: none !important;
     }
   }
-  [data-live-bar] [data-part="words"]::after {
+  [data-live-bar] a:first-of-type::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -70,7 +70,7 @@
   [data-live-bar] {
     min-width: 5.5rem;
   }
-  [data-live-bar] [data-part="words"] {
+  [data-live-bar] a:first-of-type {
     max-width: 0;
     overflow: hidden;
   }
