@@ -31,6 +31,8 @@ export function AutoReply({ words, initial, canEdit, change, securityHref, syste
         setDone(true);
       } else setError(r.error);
     });
+  // right at the switch, so nobody turns it on without seeing what the replies cost
+  const costBox = cost ? <div data-part="reply-cost" className="border-t border-line pt-3">{cost}</div> : null;
   return (
     <section className={`${surface} flex flex-col gap-3`} aria-labelledby="ar-h" data-part="auto-reply">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -60,11 +62,11 @@ export function AutoReply({ words, initial, canEdit, change, securityHref, syste
           {t("ar.system.off")}
         </p>
       ) : null}
-      {cost ? <div className="border-t border-line pt-3">{cost}</div> : null}
       <p className={fieldHelp}>{t("ar.needs")}</p>
       {canEdit ? (
         <div className="flex flex-col gap-2">
           {!state.enabled ? <p className="text-sm text-muted">{t("ar.approve")}</p> : null}
+          {costBox}
           <div>
             <button type="button" className={state.enabled ? btnQuiet : btnMain} disabled={busy} onClick={flip}>
               {t(state.enabled ? "ar.turnoff" : "ar.turnon")}
@@ -72,7 +74,10 @@ export function AutoReply({ words, initial, canEdit, change, securityHref, syste
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted">{t("ar.owneronly")}</p>
+        <>
+          {costBox}
+          <p className="text-sm text-muted">{t("ar.owneronly")}</p>
+        </>
       )}
       {error ? (
         <p role="alert" className={alertBox}>

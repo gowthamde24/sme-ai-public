@@ -6,7 +6,7 @@ import { bad, bool, int, rec, str } from "./shape";
  * What the assistant's automatic WhatsApp replies cost this month (29 Dec 2026): `GET /v1/tenants/{t}/billing/auto-replies`. SERVER ONLY, with the person's own token. Every number the screens say is from this
  * answer; `enabled: false` (the API's switch is off), an API without the route, or an answer that does not add up = null, and the screens say nothing at all about a price.
  */
-export type ReplyPrice = { used: number; freeLimit: number; hasPaidNumber: boolean; /** YYYY-MM-DD */ resetsOn: string; per100: number; charged: number; /** the credits left (may be below zero) */ credits: number; lowCredits: boolean };
+export type ReplyPrice = { /** free places used this month, never more than `freeLimit`; what was charged is `charged` */ used: number; freeLimit: number; hasPaidNumber: boolean; /** YYYY-MM-DD */ resetsOn: string; per100: number; charged: number; /** the credits left (may be below zero) */ credits: number; lowCredits: boolean };
 
 const amount = (v: unknown, what: string, min = 0): number => (typeof v === "number" && Number.isFinite(v) && v >= min && v <= 1e10 ? v : bad(what));
 

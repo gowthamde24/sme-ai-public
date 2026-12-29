@@ -57,6 +57,7 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   voice_credits: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   credits_low: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" }, // C1's balance-low item (target {type: "billing"}): opens Credits and billing
   // what automatic WhatsApp replies cost (29 Dec 2026; target {type: "billing"}): title and sentence are worded on the server (lib/billing/reply-notice.ts)
+  reply_paid_from_first: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   reply_free_80: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   reply_free_used: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   reply_free_used_add_credits: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },

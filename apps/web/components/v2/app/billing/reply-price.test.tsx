@@ -15,6 +15,8 @@ import { replyNotice } from "@/lib/billing/reply-notice";
 import { parseStatement } from "@/lib/api/credits";
 import { parseNeedsYouItem } from "@/lib/api/today";
 
+import { AutoReply } from "../assistant/AutoReply";
+import { AutonomyChoice } from "../assistant-autonomy/AutonomyChoice";
 import { Statement } from "../credits/Statement";
 import { HowYouPay } from "./HowYouPay";
 import { ReplyPriceForOwner } from "./ReplyPriceForOwner";
@@ -64,10 +66,10 @@ describe("the lines", () => {
     expect(draw({ used: 240, low_credits: true, wallet_credits: 3.5 })).toMatch(/Credits left: 3\.5\..*Credits are low/);
   });
   it("after the free ones: what was taken; without a paid number: charged from the first one, no free ones named", () => {
-    const over = draw({ used: 420, charged_credits: 18 });
-    expect(over).toContain("All 300 free replies of this month are used.");
+    const over = draw({ used: 300, charged_credits: 12.45 });
+    expect(over).toContain("300 of 300 free replies used this month.");
     expect(over).toContain("Now 100 replies cost 15 credits.");
-    expect(over).toContain("Replies sent this month: 420. Credits taken: 18.");
+    expect(over).toContain("Credits taken this month: 12.45.");
     const none = draw({ has_paid_number: false, free_limit: 0, used: 0 });
     expect(none).toContain("charged from the first one: 15 credits per 100");
     expect(none).not.toMatch(/free|Credits taken/);
@@ -88,6 +90,17 @@ describe("the lines", () => {
     expect(at(true)).not.toContain("underline");
     expect(at(false)).not.toContain("href=");
   });
+  it("stands right above the switch that turns automatic replies on, and above Save of the three choices; nothing there while they cost nothing", () => {
+    const cost = <ReplyPriceForOwner price={P({ used: 0 })} lang="en" base="/x" owner />;
+    const off = { enabled: false, changedAt: null, answeredToday: 0, heldToday: 0, dailyLimit: 5000, rules: [] };
+    const sw = (c: React.ReactNode, canEdit = true) => renderToStaticMarkup(<AutoReply words={wordsFor("en", ["ar."])} initial={off} canEdit={canEdit} change={vi.fn()} securityHref="/s" cost={c} />);
+    expect(sw(cost)).toMatch(/15 credits per 100 replies.*Turn on automatic replies/);
+    expect(sw(cost, false)).toContain("15 credits per 100 replies");
+    expect(sw(null)).not.toContain("reply-cost");
+    const three = (c: React.ReactNode) => renderToStaticMarkup(<AutonomyChoice words={wordsFor("en", ["sg."])} initial={{ level: "ask_all", autoReply: false, bookVisits: false, saved: true }} canEdit save={vi.fn()} rulesHref="/r" cost={c} />);
+    expect(three(cost)).toMatch(/15 credits per 100 replies.*data-part="autonomy-save"/);
+    expect(three(null)).not.toContain("reply-cost");
+  });
   it("How paying works says it only while the charging is on", () => {
     for (const lang of LANGS) {
       const words = wordsFor(lang, ["payhow."]);
@@ -101,7 +114,7 @@ describe("the lines", () => {
 
 describe("the notices' words", () => {
   const dict = app as unknown as Record<string, Record<(typeof LANGS)[number], string>>;
-  it.each(["reply_free_80", "reply_free_used", "reply_free_used_add_credits", "reply_credits_low", "reply_credits_empty"])("%s has a title and one or two sentences in four languages, no number typed but the unit 100", (kind) => {
+  it.each(["reply_paid_from_first", "reply_free_80", "reply_free_used", "reply_free_used_add_credits", "reply_credits_low", "reply_credits_empty"])("%s has a title and one or two sentences in four languages, no number typed but the unit 100", (kind) => {
     for (const lang of LANGS) {
       expect(dict[`rn.${kind}.t`][lang]).toBeTruthy();
       const text = dict[`rn.${kind}.d`][lang];
@@ -119,7 +132,10 @@ describe("the notices' words", () => {
     expect(replyNotice("reply_credits_low", "310|300|15|9.85|2027-01-21", "en")).toMatchObject({ summary: expect.stringContaining("You have 9.85 credits left, for WhatsApp replies and for calls.") });
     for (const ref of [undefined, "", "a|b|c|d|e", "300|300|15|99"]) expect(replyNotice("reply_free_80", ref, "te")).toEqual({});
   });
-  it("Today reads all five kinds (none is dropped or generic)", () => {
+  it("without a paid number: the price from the first reply, and what a paid number gives free", () => {
+    expect(replyNotice("reply_paid_from_first", "0|0|23|40|2027-01-01", "en")).toEqual({ customer: "Automatic replies cost credits", summary: "You have no paid phone number, so 23 credits per 100 automatic replies are taken from your credits, from the first one. With a paid number, 300 a month are free." });
+  });
+  it("Today reads all six kinds (none is dropped or generic)", () => {
     for (const kind of REPLY_KINDS) expect(parseNeedsYouItem({ kind, id: T, customer: "x", city: null, agent: "followup_desk", summary: "s", at: "2026-12-29T10:00:00Z", amount_paise: null, target: { type: "billing", id: T }, ref: "240|300|15|99.85|2027-01-21" })).toMatchObject({ kind, customer: "Your balance", ref: "240|300|15|99.85|2027-01-21" });
   });
   it("the credit history words the replies of a day and one paid back; other lines keep their label", () => {

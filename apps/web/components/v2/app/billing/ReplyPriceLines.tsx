@@ -20,18 +20,18 @@ export function ReplyPriceLines({ price, words, lang, add = null }: { price: Rep
   const t = makeT(words);
   const [y, m, d] = price.resetsOn.split("-").map(Number);
   const over = price.used >= price.freeLimit;
-  const v = { used: num(price.used), free: num(price.freeLimit), price: num(price.per100), charged: num(price.charged), credits: num(price.credits), date: dayText(lang, y, m, d, { month: "long" }) };
+  const v = { used: num(Math.min(price.used, price.freeLimit)), free: num(price.freeLimit), price: num(price.per100), charged: num(price.charged), credits: num(price.credits), date: dayText(lang, y, m, d, { month: "long" }) };
   const soon = paysSoon(price);
   const state = !price.hasPaidNumber ? "no-number" : over ? "over" : "free";
   return (
     <div data-part="reply-price" data-state={state} className="flex flex-col gap-1 text-[15px] text-ink">
-      {state === "no-number" ? <p className="m-0">{t("rp.nonumber", v)}</p> : <p className="m-0 font-semibold">{t(over ? "rp.over" : "rp.used", v)}</p>}
+      {state === "no-number" ? <p className="m-0">{t("rp.nonumber", v)}</p> : <p className="m-0 font-semibold">{t("rp.used", v)}</p>}
       {state === "no-number" ? null : (
         <p className="m-0 text-muted">
           {t(over ? "rp.now" : "rp.then", v)} {t("rp.again", v)}
         </p>
       )}
-      {state !== "free" && price.used > 0 ? <p data-part="reply-charged" className="m-0">{t("rp.charged", v)}</p> : null}
+      {price.charged > 0 ? <p data-part="reply-charged" className="m-0">{t("rp.charged", v)}</p> : null}
       {soon ? (
         <div data-part="reply-credits" className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
           <p className="m-0 min-w-0 flex-1 basis-52">
