@@ -250,3 +250,32 @@ describe("breaksText", () => {
     expect(breaksText(parsePreview(PREVIEW_JSON).items[0])).toBe("10+ ₹4,000.00; 50+ ₹3,900.00");
   });
 });
+
+describe("rows of the file that were not used because the price comes from the item (C1 998870, kept_from_items)", () => {
+  const kept = [
+    { name: "Teak bed", sku: "ITEM-1", file_price_paise: 3000000, kept_price_paise: 3850000 },
+    { name: "Sofa", sku: "ITEM-2", file_price_paise: 2000000, kept_price_paise: null },
+  ];
+  it("says 'These prices come from What you sell. Change them there.' and names each row: the file's price and the price kept", async () => {
+    const p = props({ preview: vi.fn(async () => ({ ok: true as const, preview: parsePreview({ ...PREVIEW_JSON, kept_from_items: kept }) })) });
+    render(<PriceListImport {...p} />);
+    type(GOOD_TEXT);
+    await check();
+    const box = document.querySelector('[data-part="kept-from-items"]') as HTMLElement;
+    expect(box).not.toBeNull();
+    expect(box).toHaveTextContent("These prices come from What you sell. Change them there.");
+    expect(box).toHaveTextContent("Teak bed: the file says ₹30,000.00, the price kept is ₹38,500.00.");
+    expect(box).toHaveTextContent("Sofa: the file says ₹20,000.00. This item cannot be quoted now.");
+  });
+  it("an API without the key shows nothing of it", async () => {
+    render(<PriceListImport {...props()} />);
+    type(GOOD_TEXT);
+    await check();
+    expect(document.querySelector('[data-part="kept-from-items"]')).toBeNull();
+  });
+  it("reads the key strictly: a row without a price is a contract error, an absent key is an empty list", () => {
+    expect(parsePreview(PREVIEW_JSON).kept_from_items).toEqual([]);
+    expect(() => parsePreview({ ...PREVIEW_JSON, kept_from_items: [{ name: "x", sku: "y" }] })).toThrow();
+  });
+});
+

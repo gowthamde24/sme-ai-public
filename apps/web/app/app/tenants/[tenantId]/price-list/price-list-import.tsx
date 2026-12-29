@@ -189,6 +189,16 @@ export function PriceListImport({
               </table>
             </div>
           ) : null}
+          {(result.kept_from_items?.length ?? 0) > 0 ? (
+            <div data-part="kept-from-items" className="flex flex-col gap-2">
+              <p role="note" className={noteBox}>{t("pl.kept")}</p>
+              <ul aria-label={t("pl.kept")} className={bulletList}>
+                {result.kept_from_items!.map((k) => (
+                  <li key={k.sku}>{k.kept_price_paise === null ? t("pl.kept.row.none", { name: k.name, file: formatRupees(k.file_price_paise) }) : t("pl.kept.row", { name: k.name, file: formatRupees(k.file_price_paise), kept: formatRupees(k.kept_price_paise) })}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {result.ok ? <p className={mutedText}>{t("pl.preview_note", { n: result.items.length })}</p> : null}
         </section>
       ) : null}

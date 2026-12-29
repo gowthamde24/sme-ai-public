@@ -185363,5 +185363,38 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pl.kept": {
+  "en": "These prices come from What you sell. Change them there.",
+  "te": "ఈ ధరలు మీరు అమ్మేవి నుండి వస్తాయి. వాటిని అక్కడే మార్చండి.",
+  "hi": "ये दाम आपके 'क्या बेचते हैं' से आते हैं। इन्हें वहीं बदलें।",
+  "kn": "ಈ ಬೆಲೆಗಳು ನೀವು ಮಾರುವುದರಿಂದ ಬರುತ್ತವೆ. ಅವನ್ನು ಅಲ್ಲಿಯೇ ಬದಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.kept.row": {
+  "en": "{name}: the file says {file}, the price kept is {kept}.",
+  "te": "{name}: ఫైల్‌లో {file}, ఉంచిన ధర {kept}.",
+  "hi": "{name}: फ़ाइल में {file} है, रखा गया दाम {kept} है।",
+  "kn": "{name}: ಫೈಲ್‌ನಲ್ಲಿ {file}, ಉಳಿಸಿದ ಬೆಲೆ {kept}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.kept.row.none": {
+  "en": "{name}: the file says {file}. This item cannot be quoted now.",
+  "te": "{name}: ఫైల్‌లో {file}. ఈ వస్తువును ఇప్పుడు కోట్ చేయలేం.",
+  "hi": "{name}: फ़ाइल में {file} है। इस चीज़ का कोट अभी नहीं बन सकता।",
+  "kn": "{name}: ಫೈಲ್‌ನಲ್ಲಿ {file}. ಈ ವಸ್ತುವನ್ನು ಈಗ ಕೋಟ್ ಮಾಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
