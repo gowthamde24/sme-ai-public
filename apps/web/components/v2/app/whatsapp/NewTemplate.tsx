@@ -72,7 +72,7 @@ export function NewTemplate({ words, taken, create, onSaved, business, lang = "e
     setBody(next);
     setMine(null);
   };
-  const useExample = (x: Example) => {
+  const fillExample = (x: Example) => {
     const own = body.trim() !== "" && !EXAMPLES.some((e) => NEW_TEMPLATE_LANGUAGES.some((l) => e[l] === body));
     if (own) setMine(body);
     setExample(x);
@@ -136,7 +136,7 @@ export function NewTemplate({ words, taken, create, onSaved, business, lang = "e
         </p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((x) => (
-            <button key={x.id} type="button" className={btn} data-example={x.id} onClick={() => useExample(x)}>
+            <button key={x.id} type="button" className={btn} data-example={x.id} onClick={() => fillExample(x)}>
               {t(`wa.tpl.nf.ex.${x.id}`)}
             </button>
           ))}
@@ -147,25 +147,25 @@ export function NewTemplate({ words, taken, create, onSaved, business, lang = "e
           ) : null}
         </div>
       </div>
+      <div role="group" aria-labelledby={`${uid}-tap`} data-part="blanks">
+        <p id={`${uid}-tap`} className={fieldLabel}>
+          {t("wa.tpl.nf.tap")}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {BLANKS.map((b) => (
+            // the press does not take the focus from the box: the caret and the phone's keyboard stay where they are
+            <button key={b} type="button" className={btn} data-insert={b} aria-describedby={b === 3 ? `${uid}-visit` : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => box.current?.insert(b)}>
+              <Plus aria-hidden="true" className="size-4" />
+              {blanks[b]}
+            </button>
+          ))}
+        </div>
+        <p id={`${uid}-visit`} className={hint}>
+          {`${blanks[3]}: ${t("wa.tpl.nf.visit_note")}`}
+        </p>
+      </div>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <div role="group" aria-labelledby={`${uid}-tap`} data-part="blanks" className="mb-4">
-            <p id={`${uid}-tap`} className={fieldLabel}>
-              {t("wa.tpl.nf.tap")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {BLANKS.map((b) => (
-                // the press does not take the focus from the box: the caret and the phone's keyboard stay where they are
-                <button key={b} type="button" className={btn} data-insert={b} aria-describedby={b === 3 ? `${uid}-visit` : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => box.current?.insert(b)}>
-                  <Plus aria-hidden="true" className="size-4" />
-                  {blanks[b]}
-                </button>
-              ))}
-            </div>
-            <p id={`${uid}-visit`} className={hint}>
-              {`${blanks[3]}: ${t("wa.tpl.nf.visit_note")}`}
-            </p>
-          </div>
           <label htmlFor={`${uid}-body`} className={fieldLabel}>
             {t("wa.tpl.new.body")}
           </label>

@@ -10,7 +10,7 @@ export type MessageBoxHandle = { /** puts a blank where the caret is (at the end
 
 // the layer behind must break its lines exactly where the box does: the same box, the same letters
 const SAME = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "padding-top", "padding-right", "padding-bottom", "padding-left", "border-top-width", "border-left-width", "border-right-width", "border-bottom-width"] as const;
-const layer = "col-start-1 row-start-1 min-h-36 w-full whitespace-pre-wrap break-words px-3 py-2";
+const layer = "col-start-1 row-start-1 box-border min-h-36 w-full min-w-0 whitespace-pre-wrap break-words px-3 py-2";
 
 /**
  * The message box of "New template": an ordinary text box, so undo, paste, screen readers and Indian-language keyboards work as everywhere. A blank is a readable word, [Customer's name]; its colour is drawn by a layer BEHIND the box
@@ -91,7 +91,7 @@ export function MessageBox({ ref, id, value, onChange, words, lang, invalid, des
   }
 
   return (
-    <div className="grid rounded-lg bg-surface">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-lg bg-surface">
       <div ref={back} aria-hidden="true" data-part="blank-colours" className={`${layer} pointer-events-none select-none border border-transparent text-transparent`}>
         {piecesOf(value).map((p, i) =>
           p.blank ? (

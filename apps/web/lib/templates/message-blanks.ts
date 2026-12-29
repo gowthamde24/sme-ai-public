@@ -60,7 +60,10 @@ export function keepWhole(before: string, after: string, caret: number, words: B
   let newEnd = known ? caret : after.length;
   let start = 0;
   while (start < Math.min(end, newEnd) && before[start] === after[start]) start += 1;
-  if (!known) while (end > start && newEnd > start && before[end - 1] === after[newEnd - 1]) (end -= 1), (newEnd -= 1);
+  while (!known && end > start && newEnd > start && before[end - 1] === after[newEnd - 1]) {
+    end -= 1;
+    newEnd -= 1;
+  }
   const typed = after.slice(start, newEnd);
   const broken = spansOf(before, words).filter((s) => (start === end ? s.from < start && start < s.to : s.from < end && start < s.to));
   const from = Math.min(start, ...broken.map((s) => s.from));
