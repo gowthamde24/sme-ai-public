@@ -3,7 +3,7 @@
 --   1. The webhook writes only Meta's id of the picture (public.wa_customer_photo), after the message itself is stored. The worker fetches the picture, cleans it and stores two JPEGs (1280 px and 320 px).
 --   2. workspace.customer_photos: one row per photo message: waiting -> stored -> expired, or waiting -> gone (Meta no longer has it, or it is no photo). An erased person's rows are deleted.
 --   3. workspace.customer_photo_files: every pair of files that is, or may be, in storage. A pair is written down BEFORE it is uploaded, to be removed in an hour; "stored" takes that date away; an erasure, the
---      90 days and a failed attempt set it to now. The worker removes the files and only then the row, so nothing stays in storage that no row knows, also after a crash.
+--      90 days and a failed attempt set it to now (an attempt that failed while uploading keeps its hour: the upload may still finish). The worker removes the files and only then the row, so nothing stays in storage that no row knows, also after a crash.
 --   4. One private bucket, `customer-photos`, path `<workspace>/<file id>.jpg` and `<file id>_t.jpg`. A member (Owner, Admin, Sales: who reads the chat) reads a file ONLY while its row says stored: from the moment of an
 --      erasure no new address can be signed. Only the worker writes and removes. No service key.
 --   5. While "Is this a customer?" is open for a person (a number that is also used for private chats) their pictures are NOT fetched; after "Yes" they are, after "Not a customer" the rows go with the erasure.
@@ -180,16 +180,17 @@ begin
   end if;
   update workspace.customer_photos p set state = 'gone', media_id = null, file_id = null
    where p.state = 'waiting' and ((p.attempts >= 6 and p.next_try_at <= v_now) or p.noted_at <= v_now - interval '6 days');
-  for r in
-    select p.enquiry_id, p.workspace_id, p.media_id, p.attempts, a.token_ref, a.phone_number_id
+  for i in 1 .. p_limit loop
+    select p.enquiry_id, p.workspace_id, p.media_id, p.attempts, a.token_ref, a.phone_number_id into r
       from workspace.customer_photos p
       join integrations.whatsapp_accounts a on a.tenant_id = p.workspace_id and a.status = 'active'
      where p.state = 'waiting' and p.next_try_at <= v_now
        and not app.customer_photo_asks(p.workspace_id, p.enquiry_id)
-     order by p.next_try_at, p.enquiry_id
-     limit p_limit
-       for update of p skip locked
-  loop
+     -- a fair share: a business that got three in the last minute waits while another one has a photo waiting
+     order by (select count(*) from workspace.customer_photo_files f where f.workspace_id = p.workspace_id and f.created_at > v_now - interval '1 minute') >= 3, p.next_try_at, p.enquiry_id
+     limit 1
+       for update of p skip locked;
+    exit when not found;
     insert into workspace.customer_photo_files (workspace_id, remove_after) values (r.workspace_id, v_now + interval '1 hour') returning file_id into v_file;
     update workspace.customer_photos p
        set file_id = v_file, attempts = p.attempts + 1,
@@ -234,8 +235,9 @@ comment on function public.scheduler_customer_photo_stored(uuid, uuid, integer, 
 revoke all on function public.scheduler_customer_photo_stored(uuid, uuid, integer, integer) from public, anon, authenticated, service_role;
 grant execute on function public.scheduler_customer_photo_stored(uuid, uuid, integer, integer) to authenticated;
 
--- it did not work. p_final: it never will (Meta no longer has it, it is no photo); else it is tried again at the time the claim set
-create function public.scheduler_customer_photo_failed(p_photo_id uuid, p_file_id uuid, p_final boolean) returns void
+-- it did not work. p_final: it never will (Meta no longer has it, it is no photo); else it is tried again at the time the claim set.
+-- p_uploading: it failed while a file was being sent. Storage may finish that later, so those files keep their date (an hour after the claim) instead of being looked for now and not found
+create function public.scheduler_customer_photo_failed(p_photo_id uuid, p_file_id uuid, p_final boolean, p_uploading boolean) returns void
 language plpgsql
 security definer
 set search_path = ''
@@ -244,18 +246,20 @@ begin
   if not app.is_scheduler() then
     perform app.scheduler_error('deny');
   end if;
-  if p_photo_id is null or p_file_id is null or p_final is null then
+  if p_photo_id is null or p_file_id is null or p_final is null or p_uploading is null then
     perform app.scheduler_error('invalid');
   end if;
   update workspace.customer_photos p
      set file_id = null, state = case when p_final then 'gone' else p.state end, media_id = case when p_final then null else p.media_id end
    where p.enquiry_id = p_photo_id and p.file_id = p_file_id and p.state = 'waiting';
-  update workspace.customer_photo_files f set remove_after = app.outbox_now() where f.file_id = p_file_id and f.remove_after is not null;
+  if not p_uploading then
+    update workspace.customer_photo_files f set remove_after = app.outbox_now() where f.file_id = p_file_id and f.remove_after is not null;
+  end if;
 end;
 $$;
-comment on function public.scheduler_customer_photo_failed(uuid, uuid, boolean) is 'The worker: this attempt did not store the photo.';
-revoke all on function public.scheduler_customer_photo_failed(uuid, uuid, boolean) from public, anon, authenticated, service_role;
-grant execute on function public.scheduler_customer_photo_failed(uuid, uuid, boolean) to authenticated;
+comment on function public.scheduler_customer_photo_failed(uuid, uuid, boolean, boolean) is 'The worker: this attempt did not store the photo.';
+revoke all on function public.scheduler_customer_photo_failed(uuid, uuid, boolean, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.scheduler_customer_photo_failed(uuid, uuid, boolean, boolean) to authenticated;
 
 -- the files to remove now; first the photos past their 90 days let go of theirs
 create function public.scheduler_customer_photo_removals(p_limit integer default 50) returns jsonb

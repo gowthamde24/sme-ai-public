@@ -54,13 +54,18 @@ insert into n values ('one', pg_temp.inb('wamid.P1', '0091234567801', null, 'ima
                      ('gone', pg_temp.inb('wamid.P4', '0091234567804', null, 'image')), ('ask', pg_temp.inb('wamid.P5', '0091234567805', null, 'image')), ('late', pg_temp.inb('wamid.P6', '0091234567806', null, 'image')),
                      ('old', pg_temp.inb('wamid.P7', '0091234567807', null, 'image')), ('last', pg_temp.inb('wamid.P9', '0091234567809', null, 'image'));
 
+insert into n select 's' || i, pg_temp.inb('wamid.S' || i, '009123456781' || i, null, 'image') from generate_series(1, 4) i;
+select pg_temp.sc('b_owner', format($q$select public.whatsapp_account_save(%L, '200000000000003', '100000000000003', '+91 98765 43212', true, 'shop_b')::text$q$, tests.tid('b')));
+select pg_temp.sc('b_owner', format($q$select public.whatsapp_account_set_status(%L, 'active')::text$q$, tests.tid('b')));
+insert into n values ('other', pg_temp.ch(format($q$select public.wa_ingest_inbound('100000000000003', 'wamid.B1', '0091234567821', 'Test Customer', 'image', null, %L::timestamptz, %L, 1, false)::text$q$, (app.outbox_now() - interval '1 minute')::text, pg_temp.h('0091234567821')))::jsonb);
+
 -- A. closed
 select is((select count(*) from pg_proc p where p.proname like '%customer\_photo%' and (not p.prosecdef and p.proname not in ('customer_photo_days') or p.proconfig is distinct from array['search_path=""'] or has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('service_role', p.oid, 'execute'))), 0::bigint, 'A1 every function is a definer with a fixed search_path, and nobody signed out can call one');
 select is((select count(*) from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['workspace.customer_photos', 'workspace.customer_photo_files']) t where has_table_privilege(r, t, 'select') or has_table_privilege(r, t, 'insert') or has_table_privilege(r, t, 'delete')), 0::bigint, 'A2 no client role touches the tables');
 select is((select public::text from storage.buckets where id = 'customer-photos'), 'false', 'A3 the bucket is private');
 select is(pg_temp.sc('a_owner', format('select public.wa_customer_photo(%L, %L, ''12345678'')::text', tests.tid('a'), pg_temp.enq('one'))), 'ERR:42501', 'A4 an Owner cannot note a photo');
 select is(pg_temp.sc('a_owner', f), 'ERR:42501', 'A5 nor do the worker''s part: ' || f) from unnest(array['select public.scheduler_customer_photos_claim(5)::text', 'select public.scheduler_customer_photo_removals(5)::text',
-  'select public.scheduler_customer_photo_stored(gen_random_uuid(), gen_random_uuid(), 10, 10)::text', 'select public.scheduler_customer_photo_failed(gen_random_uuid(), gen_random_uuid(), true)::text', 'select public.scheduler_customer_photo_removed(gen_random_uuid(), true)::text']) f;
+  'select public.scheduler_customer_photo_stored(gen_random_uuid(), gen_random_uuid(), 10, 10)::text', 'select public.scheduler_customer_photo_failed(gen_random_uuid(), gen_random_uuid(), true, false)::text', 'select public.scheduler_customer_photo_removed(gen_random_uuid(), true)::text']) f;
 
 -- B. noted
 select is(pg_temp.note('one', '1234567890') || ' ' || pg_temp.note('one', '1234567890') || ' ' || pg_temp.note('two', '1234567891'), 'noted duplicate noted', 'B1 a photo is noted once, with or without a caption');
@@ -82,11 +87,11 @@ select is(jsonb_array_length(pg_temp.claim()), 0, 'C4 a second worker gets none 
 select is(pg_temp.store('one') || ' ' || pg_temp.store('two'), 'true true', 'C5 two are stored');
 select is((select count(*) from workspace.customer_photo_files where remove_after is null), 2::bigint, 'C6 and are kept');
 select is((select media_id from workspace.customer_photos where enquiry_id = pg_temp.enq('one')), null, 'C7 Meta''s id is not kept');
-select is(coalesce(pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, false)::text', pg_temp.enq('gone'), pg_temp.file_of('gone'))), ''), '', 'C8 (one attempt fails)');
+select is(coalesce(pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, false, false)::text', pg_temp.enq('gone'), pg_temp.file_of('gone'))), ''), '', 'C8 (one attempt fails)');
 select is(pg_temp.state_of('gone') || ' ' || jsonb_array_length(pg_temp.claim()) || ' ' || jsonb_array_length(pg_temp.removals()), 'waiting 0 1', 'C9 it waits for its next time, and the files of the attempt are to be removed');
 select pg_temp.pin(app.outbox_now() + interval '3 minutes');
 select is(jsonb_array_length(pg_temp.claim()), 1, 'C10 tried again after two minutes');
-select pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, true)::text', pg_temp.enq('gone'), pg_temp.file_of('gone')));
+select pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, true, false)::text', pg_temp.enq('gone'), pg_temp.file_of('gone')));
 select is(pg_temp.state_of('gone') || ' ' || (pg_temp.shown('a_owner', 'gone') ->> 'state'), 'gone gone', 'C11 Meta no longer has it: the chat keeps its line');
 select is((select count(*) from workspace.customer_photos where state = 'gone' and (media_id is not null or file_id is not null)), 0::bigint, 'C12 nothing is left of it');
 
@@ -120,13 +125,28 @@ select is((select remove_after is not null from workspace.customer_photo_files w
 select is(pg_temp.note('one', '1234567890'), 'not_a_photo', 'F9 an erased person''s photo cannot be noted again');
 select is(pg_temp.sees('a_owner', 'two'), '2', 'F10 the other person''s photo stays');
 
+-- I. a fair share between businesses; an upload that failed keeps its hour
+select pg_temp.note('s' || i, '222222222' || i) from generate_series(1, 4) i;
+select is(pg_temp.ch(format('select public.wa_customer_photo(%L, %L, ''2222222229'') ->> ''outcome''', tests.tid('b'), pg_temp.enq('other'))), 'noted', 'I1 (the other business has a photo too)');
+update workspace.customer_photos set next_try_at = app.outbox_now() - interval '30 seconds' where enquiry_id in (select pg_temp.enq('s' || i) from generate_series(1, 4) i);
+create temp table share as select pg_temp.sch('select public.scheduler_customer_photos_claim(5)::text')::jsonb as j;
+select is((select string_agg(case when x ->> 'workspace_id' = tests.tid('b')::text then 'b' else 'a' end, '' order by o) from share, jsonb_array_elements(j) with ordinality e (x, o)), 'aaaba', 'I2 after three of one business the other one''s turn comes, although its photo is younger; with nobody else waiting the fourth is taken too');
+create function pg_temp.fail(p text, p_uploading boolean) returns interval language plpgsql as $$
+declare f uuid := pg_temp.file_of(p);
+begin
+  perform pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, false, %L)::text', pg_temp.enq(p), f, p_uploading));
+  return (select remove_after - app.outbox_now() from workspace.customer_photo_files where file_id = f);
+end $$;
+select is(pg_temp.fail('s1', false), interval '0', 'I3 nothing was sent to storage: the files can be forgotten now');
+select is(pg_temp.fail('s2', true) || ' ' || pg_temp.state_of('s2') || ' ' || (pg_temp.file_of('s2') is null), '01:00:00 waiting true', 'I4 an upload that failed may still finish: looked for in an hour, and the photo is tried again with new files');
+
 -- G. too late, too often, too old
 select pg_temp.note('late', '1234567895'), pg_temp.note('old', '1234567896');
 select pg_temp.pin(app.outbox_now() + interval '6 minutes');
 select is(pg_temp.shown('a_owner', 'late') ->> 'state', 'gone', 'G1 a photo that takes long is not promised');
 update workspace.customer_photos set attempts = 6, next_try_at = app.outbox_now() where enquiry_id = pg_temp.enq('late');
 select is((select count(*) from jsonb_array_elements(pg_temp.claim()) x where x ->> 'photo_id' = pg_temp.enq('late')::text) || ' ' || pg_temp.state_of('late'), '0 gone', 'G2 six attempts, then no more');
-select pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, false)::text', pg_temp.enq('old'), pg_temp.file_of('old')));
+select pg_temp.sch(format('select public.scheduler_customer_photo_failed(%L, %L, false, false)::text', pg_temp.enq('old'), pg_temp.file_of('old')));
 select pg_temp.pin(app.outbox_now() + interval '7 days');
 select is((select count(*) from jsonb_array_elements(pg_temp.claim()) x where x ->> 'photo_id' = pg_temp.enq('old')::text) || ' ' || pg_temp.state_of('old'), '0 gone', 'G3 after six days Meta has nothing: not asked');
 select is((select count(*) from jsonb_array_elements(pg_temp.removals()) x where x ->> 'file_id' = (select two from f)::text), 0::bigint, 'G4 a week old photo is kept');

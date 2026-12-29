@@ -5,8 +5,8 @@ The webhook noted only Meta's id of the picture. Each tick the worker
   2. with CUSTOMER_PHOTOS on, fetches the photos that are due: Meta is asked for the picture's address (it works for five minutes), the picture is read from there with the shop's token, checked by its
      bytes, made into two new JPEGs without any hidden details (no place, no camera, no time) and put into the private bucket. At most six attempts; then the chat keeps its line.
 
-The address Meta gives is followed only to Meta's own media host, over https, never to another place a redirect names. The picture is untrusted: it is decoded by Pillow and nothing else, its name and declared type
-are never read, and nobody but a person looks at it (the assistant does not). Only counts and closed words are logged."""
+The address Meta gives is followed only to Meta's own media host, over https, never to another place a redirect names. The picture is untrusted: its name and declared type
+are never read, it is decoded in a process of its own that ends after five seconds of work or at 400 MB (app/catalogue/photo_child.py), and nobody but a person looks at it (the assistant does not). Only counts and closed words are logged."""
 
 # ruff: noqa: E501
 
@@ -23,9 +23,10 @@ import httpx
 
 from app.catalogue import images
 from app.catalogue.errors import PhotoRejectedError
-from app.catalogue.storage import StorageClient
+from app.catalogue.photo_child import PhotoNotNowError, process_in_child
+from app.catalogue.storage import SIGNED_URL_SECONDS, HttpStorageClient, StorageClient
 from app.config import Settings
-from app.tenancy.repository import TokenRejected
+from app.tenancy.repository import TokenRejected, UpstreamError
 
 logger = logging.getLogger("app.whatsapp.customer_photos")
 
@@ -33,7 +34,8 @@ BUCKET = "customer-photos"
 MEDIA_HOSTS = frozenset({"lookaside.fbsbx.com"})   # where Meta's Cloud API hands out a received picture. Another host is refused (and said in the log), so the shop's token goes nowhere else
 PER_PASS = 10
 PASS_SECONDS = 15.0   # the tick has more to do; what is left is taken by the next one
-DOWNLOAD_SECONDS = 15.0
+DOWNLOAD_SECONDS = 10.0
+REMOVE_SECONDS = 10.0
 REMOVALS_PER_PASS = 50
 
 
@@ -73,7 +75,7 @@ class MediaSource:
 
     def __init__(self, base_url: str, version: str, *, client: httpx.Client | None = None, monotonic: Callable[[], float] = time.monotonic) -> None:
         self._base = f"{base_url.rstrip('/')}/{version.strip('/')}"
-        self._client = client or httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0), follow_redirects=False)
+        self._client = client or httpx.Client(timeout=httpx.Timeout(8.0, connect=3.0), follow_redirects=False)
         self._monotonic = monotonic
 
     def fetch(self, media_id: str, phone_number_id: str, token: str) -> bytes:
@@ -115,23 +117,34 @@ class CustomerPhotos:
 
     def run(self, token: str) -> None:
         try:
-            self._remove(token)
+            well = self._remove(token)
         except TokenRejected:
             raise
         except Exception as exc:   # the photos of today do not wait for it
             logger.error("customer photos: removing files failed (%s)", exc.__class__.__name__)
+            well = True
+        if not well:   # storage does not answer: nothing can be put there either
+            return
         if self._source is not None and self._tokens is not None:
             self._fetch_due(token, self._source, self._tokens)
 
-    def _remove(self, token: str) -> None:
+    def _remove(self, token: str) -> bool:
+        """False: storage failed (the pass ends there; that pair is tried again in 15 minutes, the others with the next pass)."""
+        until = self._monotonic() + REMOVE_SECONDS
         due = self._rpc.call(token, "scheduler_customer_photo_removals", {"p_limit": REMOVALS_PER_PASS})
-        removed = failed = 0
+        removed, done = 0, True
         for item in due if isinstance(due, list) else []:
-            done = self._storage.remove_checked(token, BUCKET, list(paths(str(item["workspace_id"]), str(item["file_id"]))))
+            try:
+                done = self._storage.remove_checked(token, BUCKET, list(paths(str(item["workspace_id"]), str(item["file_id"]))))
+            except UpstreamError:
+                done = False
             self._rpc.call(token, "scheduler_customer_photo_removed", {"p_file_id": item["file_id"], "p_done": done})
-            removed, failed = removed + done, failed + (not done)
-        if removed or failed:
-            logger.info("customer photos: removed=%d not_removed=%d", removed, failed)
+            removed += done
+            if not done or self._monotonic() > until:
+                break
+        if removed or not done:
+            logger.info("customer photos: removed=%d storage_failed=%d", removed, not done)
+        return done
 
     def _fetch_due(self, token: str, source: MediaSource, tokens: Tokens) -> None:
         until = self._monotonic() + PASS_SECONDS
@@ -142,21 +155,23 @@ class CustomerPhotos:
                 break
             word = self._one(token, claimed[0], source, tokens)
             said[word] = said.get(word, 0) + 1
-            if self._monotonic() > until:
+            if word == "storage_failed" or self._monotonic() > until:
                 break
         if said:
             logger.info("customer photos: %s", " ".join(f"{k}={v}" for k, v in sorted(said.items())))
 
     def _one(self, token: str, item: dict[str, Any], source: MediaSource, tokens: Tokens) -> str:
-        final = False
+        final = uploading = False
         try:
             access = tokens.get(str(item.get("token_ref") or ""))
             if access is None:
                 raise NotNowError("no_token")
-            photo = images.process(source.fetch(str(item["media_id"]), str(item["phone_number_id"]), access), None, small_memory=True)
+            photo = process_in_child(source.fetch(str(item["media_id"]), str(item["phone_number_id"]), access))
             large, small = paths(str(item["workspace_id"]), str(item["file_id"]))
+            uploading = True
             self._storage.upload(token, BUCKET, large, photo.photo, "image/jpeg")
             self._storage.upload(token, BUCKET, small, photo.thumb, "image/jpeg")
+            uploading = False
             if self._rpc.call(token, "scheduler_customer_photo_stored", {"p_photo_id": item["photo_id"], "p_file_id": item["file_id"], "p_width": photo.width, "p_height": photo.height}) is True:
                 return "stored"
             word = "not_wanted"   # the person was erased while it was fetched
@@ -164,12 +179,18 @@ class CustomerPhotos:
             raise
         except PhotoRejectedError as exc:
             word, final = f"refused_{exc.code}", True   # the bytes will not change
-        except NotNowError as exc:
+        except (NotNowError, PhotoNotNowError) as exc:
             word = str(exc)
         except Exception as exc:   # noqa: BLE001 - one photo never stops the others
-            word = exc.__class__.__name__
-        self._rpc.call(token, "scheduler_customer_photo_failed", {"p_photo_id": item["photo_id"], "p_file_id": item["file_id"], "p_final": final})
+            word = "storage_failed" if uploading else exc.__class__.__name__
+        # an upload that gave up may still finish at storage: those files keep their date, an hour after the claim, and are taken out then
+        self._rpc.call(token, "scheduler_customer_photo_failed", {"p_photo_id": item["photo_id"], "p_file_id": item["file_id"], "p_final": final, "p_uploading": uploading})
         return word
+
+
+def photo_storage(storage_url: str, anon_key: str) -> HttpStorageClient:
+    """Its own door to storage: it waits less than the others (the tick has two minutes for everything), and a browser keeps a photo no longer than its link works."""
+    return HttpStorageClient(storage_url, anon_key, client=httpx.Client(timeout=httpx.Timeout(8.0, connect=3.0)), max_age=SIGNED_URL_SECONDS)
 
 
 def build_customer_photos(settings: Settings, rest_url: str, anon_key: str, storage: StorageClient, *, rpc: Rpc | None = None) -> CustomerPhotos:

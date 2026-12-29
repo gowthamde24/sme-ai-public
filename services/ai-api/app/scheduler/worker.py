@@ -106,7 +106,7 @@ from app.voice.factory import build_note_voice
 from app.voicelink_supply import build_voicelink_supply
 from app.webhooks_out.runner import WebhookRunner
 from app.webhooks_out.wiring import build_webhook_runner
-from app.whatsapp.customer_photos import CustomerPhotos, build_customer_photos
+from app.whatsapp.customer_photos import CustomerPhotos, build_customer_photos, photo_storage
 from app.whatsapp.metered import metered
 from app.whatsapp.status_sync import TemplateStatusSync, build_template_sync
 from app.workspace_secrets_wiring import build_workspace_secrets
@@ -900,7 +900,7 @@ def build_worker(settings: Settings) -> Worker:
         plivo_balance=build_plivo_balance(settings, config.rest_url, config.anon_key, adapter),
         token_expiry=build_token_expiry(settings, config.rest_url, config.anon_key),
         template_sync=build_template_sync(settings, config.rest_url, config.anon_key),
-        customer_photos=build_customer_photos(settings, config.rest_url, config.anon_key, storage),
+        customer_photos=build_customer_photos(settings, config.rest_url, config.anon_key, photo_storage(f"{config.supabase_url}/storage/v1", config.anon_key)),
         webhooks=build_webhook_runner(settings, config.rest_url, config.anon_key),
         crm_push=build_crm_push_runner(settings, config.rest_url, config.anon_key),
         crm_pull=build_crm_pull_runner(settings, config.rest_url, config.anon_key),
