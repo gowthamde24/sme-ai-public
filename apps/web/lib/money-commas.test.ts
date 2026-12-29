@@ -60,3 +60,27 @@ describe("every other reader of typed money says the same about commas", () => {
     expect(rupeesTyped("8,500")).toBe(8500);
   });
 });
+
+describe("'Rs 1,000', 'Rs.1000' and '1,000/-' are read as the price they say, everywhere money is typed (planner, 29 Dec 2026)", () => {
+  const same: [string, (t: string) => number | null | undefined][] = [
+    ["rupeesToPaise", rupeesToPaise],
+    ["list prices", parseRupees],
+    ["catalogue", catalogueRupees],
+    ["what you sell", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided", (t) => rupeesTyped(t)],
+    ["big money", parseBigMoney],
+    ["orders", orderRupees],
+    ["import cost", importCost],
+    ["staff invoices", parseAmount],
+    ["goodwill", parseGoodwill],
+  ];
+  for (const [name, read] of same) {
+    it(name, () => {
+      const plain = read("1,000");
+      expect(plain).not.toBeNull();
+      for (const typed of ["Rs 1,000", "Rs.1000", "rs. 1,000", "1,000/-", "₹1,000/-", "Rs. 1,000/-", "1000/-"]) expect(read(typed), typed).toBe(plain);
+      expect(read("Rs 4500,50") ?? null).toBeNull(); // the comma rule still holds
+    });
+  }
+});

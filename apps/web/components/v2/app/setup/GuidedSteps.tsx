@@ -12,7 +12,7 @@ import { errorLine, field, help, label, okLine, primary, secondary } from "../vi
 import { FOLLOW_UP_NAME_MAX, followUpName } from "@/lib/talk-training/speaks";
 import { LIMITS, sameWords } from "@/lib/talk-training/types";
 
-import { PRICE_FIELDS, namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, withIds, type PriceField, type PriceRow } from "./guided-logic";
+import { PRICE_FIELDS, highUnreadable, namesOf, neverSayProblem, phrasesOf, rangeBackwards, rowFilled, sellFormOf, withIds, type PriceField, type PriceRow } from "./guided-logic";
 import type { SoldName } from "./guided-steps";
 import type { SetupActions, SetupFacts } from "./types";
 
@@ -30,7 +30,7 @@ export function errorText(words: TodayWords, error: string): string {
   return /^[a-z_]+$/.test(error) ? say(words, "gs.err.failed") : error;
 }
 
-function Field({ id, text, hint, children }: { id: string; text: string; hint?: string; children: React.ReactNode }) {
+function Field({ id, text, hint, error, children }: { id: string; text: string; hint?: string; /** a line beside the field that cannot be read (red, announced) */ error?: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className={label}>
@@ -38,6 +38,11 @@ function Field({ id, text, hint, children }: { id: string; text: string; hint?: 
       </label>
       {children}
       {hint ? <p className={help}>{hint}</p> : null}
+      {error ? (
+        <p role="alert" className={`${errorLine} mt-1`}>
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -204,6 +209,8 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
     e.preventDefault();
     if (busy) return;
     const todo = names.filter((n) => !n.saved && rowFilled(style, rows[n.id] ?? {}));
+    const unreadable = todo.find((n) => highUnreadable(rows[n.id] ?? {}));
+    if (unreadable) return setProblem(say(words, "gs.prices.err.high", { name: unreadable.name }));
     const backwards = todo.find((n) => rangeBackwards(rows[n.id] ?? {}));
     if (backwards) return setProblem(say(words, "gs.prices.err.range", { name: backwards.name }));
     if (todo.length === 0 && names.some((n) => !n.saved)) return setProblem(say(words, "gs.prices.err.empty"));
@@ -257,7 +264,7 @@ export function PricesStep({ words, style, names: given, save, onSaved, onProgre
                   // worked out here, not inside the tag: the leak audit reads `style ===` in a tag as an inline style
                   const decimal = NUMERIC.has(f) && !(style === "properties" && f === "low");
                   return (
-                    <Field key={f} id={id} text={text}>
+                    <Field key={f} id={id} text={text} {...(f === "high" && highUnreadable(rows[n.id] ?? {}) ? { error: say(words, "gs.prices.high.unreadable") } : {})}>
                       <DictInput id={id} aria-label={`${text}: ${n.name}`} value={rows[n.id]?.[f] ?? ""} onChange={(e) => set(n.id, f, e.target.value)} inputMode={decimal ? "decimal" : undefined} maxLength={120} disabled={busy} className={field} />
                     </Field>
                   );

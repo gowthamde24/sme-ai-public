@@ -88,7 +88,7 @@ export function groupIndian(n: number): string {
 /** Typed rupees ("1,250.50", "₹ 900") to integer paise, or null when it is not an amount of at most two decimals within the bound. */
 export function rupeesToPaise(text: string, maxPaise = 100_000_000_000): number | null {
   // a comma counts only in a grouping place, Indian or Western: "4500,50" is not 4,50,050 and "4,5" is not 45 (review, 29 Dec 2026)
-  const g = text.replace(/[₹\s]/g, "");
+  const g = text.replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
   if (!/^(\d{1,12}|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d{1,2})?$/.test(g)) return null;
   const [w, f = ""] = g.replace(/,/g, "").split(".");
   const paise = Number(w) * 100 + Number(f.padEnd(2, "0"));

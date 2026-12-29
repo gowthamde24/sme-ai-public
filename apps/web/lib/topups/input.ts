@@ -22,7 +22,7 @@ export function parseSettingsInput(input: unknown): SettingsInput | null {
 
 /** Rupees as typed ("2,000", "2000", "2000.50") to whole paise; null when it is not a plain amount. */
 export function rupeesToPaise(text: string): number | null {
-  const g = text.replace(/[\s₹]/g, "");
+  const g = text.replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
   const t = g.replace(/,/g, "");
   if (!GROUPED.test(g) || !/^\d{1,8}(\.\d{1,2})?$/.test(t)) return null;
   const [whole, frac = ""] = t.split(".");
