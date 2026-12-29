@@ -108,3 +108,18 @@ def test_a_count_typed_into_a_range_name_is_never_said_on_a_call() -> None:
     """29 Dec 2026 (owner's rule): the assistant never says how many pieces the shop has; "Semi silk tissue sarees - about 100 pieces" is said "Semi silk tissue sarees"."""
     raw = {"price_ranges": [{"name": n, "from_paise": 150000, "up_to_paise": 10000000} for n in ("Semi silk tissue sarees - about 100 pieces", "Pure silk 3 cord sarees", "ರೇಷ್ಮೆ ಸೀರೆ - ಸುಮಾರು 50 ಪೀಸ್", "सिल्क साड़ी - लगभग 100 पीस")]}
     assert fp.range_groups(raw) == [(["Semi silk tissue sarees", "Pure silk 3 cord sarees", "ರೇಷ್ಮೆ ಸೀರೆ", "सिल्क साड़ी"], 150000, 10000000)]
+
+
+def test_a_name_whose_count_was_cut_is_not_listed_again_as_price_not_known() -> None:
+    """The review of 29 Dec 2026: the range line says the name without its count, the list's own names are as typed; both are compared cleaned, so the name is not said a second time."""
+    typed = "Semi silk tissue sarees - about 100 pieces"
+    raw = {"price_ranges": [{"name": typed, "from_paise": 150000, "up_to_paise": 10000000}], "list_names": [{"list": "Sarees", "total": 2, "names": [typed, "Pure handloom sarees"]}]}
+    text = "\n".join(f["text"] for f in fp.build(raw).facts)
+    assert "Semi silk tissue sarees" in text and "about 100" not in text and "100 pieces" not in text
+    assert text.count("Semi silk tissue sarees") == 1, text
+    assert "Pure handloom sarees" in text
+
+
+def test_a_range_name_whose_count_cannot_be_cut_is_not_said() -> None:
+    raw = {"price_ranges": [{"name": "Silk pieces sarees - 100 pcs", "from_paise": 150000, "up_to_paise": 900000}, {"name": "Cotton sarees", "from_paise": 50000, "up_to_paise": 200000}]}
+    assert fp.range_groups(raw) == [(["Cotton sarees"], 50000, 200000)]

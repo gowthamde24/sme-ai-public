@@ -19,6 +19,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app import stock_words
 from app.not_answered.questions import is_answer
 from app.telephony import past_dates, spoken_amounts
 from app.telephony import shop_hours as shop_hours_mod
@@ -261,17 +262,32 @@ def _covers_all(name: str) -> bool:
     return any(word in _ALL_WORDS for word in re.split(r"[\s,;:()/&-]+", name.casefold()))
 
 
-def range_groups(raw: dict[str, Any]) -> list[tuple[list[str], int, int | None]]:
-    """The accepted range rows as (names, from, up to), rows with exactly the same range together; the one that covers everything comes first, else the owner's order. `up to` None: a "from" with no top."""
-    groups: dict[tuple[int, int | None], list[str]] = {}
+def _range_rows(raw: dict[str, Any]) -> list[tuple[str, str | None, int, int | None]]:
+    """The accepted range rows as (the name as typed, the name a call may say, from, up to). A count typed into the name ("- about 100 pieces") is never said (owner's rule, 29 Dec 2026,
+    app/stock_words.py); a name whose count cannot be cut cleanly is not said at all (None)."""
+    out: list[tuple[str, str | None, int, int | None]] = []
     for row in raw.get("price_ranges") or []:
         try:
             low = int(row["from_paise"])
             high = None if row.get("up_to_paise") is None else int(row["up_to_paise"])   # None: a row with no up-to value in a list that has the up-to column
-            name = list_name(row["name"])   # (29 Dec 2026: a count typed into the name, "- about 100 pieces", is never said on a call either: the owner's rule)
+            typed = " ".join(str(row["name"]).split())[:80]
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
-        if not name or low <= 0 or (high is not None and high < low):
+        if typed and low > 0 and (high is None or high >= low):
+            out.append((typed, stock_words.cut(typed, True), low, high))
+    return out
+
+
+def range_keys(raw: dict[str, Any], said: Collection[str] | None = None) -> set[str]:
+    """The keys of the range rows, as typed AND as said, so that a list's own names (as typed) are compared with what the range lines said (as cut). `said`: only the rows whose said name is in it."""
+    return {k for typed, name, _, _ in _range_rows(raw) if said is None or (name is not None and _name_key(name) in said) for k in (_name_key(typed), *((_name_key(name),) if name else ()))}
+
+
+def range_groups(raw: dict[str, Any]) -> list[tuple[list[str], int, int | None]]:
+    """The accepted range rows as (names, from, up to), rows with exactly the same range together; the one that covers everything comes first, else the owner's order. `up to` None: a "from" with no top."""
+    groups: dict[tuple[int, int | None], list[str]] = {}
+    for _, name, low, high in _range_rows(raw):
+        if not name:
             continue
         names = groups.setdefault((low, high), [])
         if name not in names:
@@ -704,7 +720,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
             allowed.update(amounts)
             used += tokens(line)
     merged = sum(rows - 1 for _, _, rows in range_lines)
-    spoken |= {_name_key(n) for n in [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]}   # (the lines take the names in this order)
+    spoken |= range_keys(raw, {_name_key(n) for n in [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]})   # (the lines take the names in this order; as typed and as said)
     in_price_lines = [n for names, _, _ in range_groups(raw) for n in names][:sum(rows for _, _, rows in range_lines)]
     for (line, paise), name in zip(price_lines, price_names, strict=True):
         if used + tokens(line) > BUDGET["prices"]:
@@ -722,7 +738,7 @@ def build(raw: dict[str, Any] | None, *, now: datetime | None = None, own_fees: 
         """The section's own budget, or what is left of the whole pack once the owner's rules have their room (0 kept when the notes have no rules heading: as before)."""
         return min(BUDGET[name], max(0, MAX_TOKENS - rules_room - sum(tokens(f["text"]) for f in facts))) if rules_room else BUDGET[name]
 
-    priced = {_name_key(n) for n in [*price_names, *(n for names, _, _ in range_groups(raw) for n in names)]}   # every name with a price or a range of its own, said above or cut for room
+    priced = {_name_key(n) for n in price_names} | range_keys(raw)   # every name with a price or a range of its own, said above or cut for room (a range row as typed and as said)
     cat: list[str] = []
     cat_names: list[str] = []
     kinds = _kinds(raw)
