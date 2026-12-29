@@ -106,6 +106,7 @@ from app.voice.factory import build_note_voice
 from app.voicelink_supply import build_voicelink_supply
 from app.webhooks_out.runner import WebhookRunner
 from app.webhooks_out.wiring import build_webhook_runner
+from app.whatsapp.customer_photos import CustomerPhotos, build_customer_photos, photo_storage
 from app.whatsapp.metered import metered
 from app.whatsapp.status_sync import TemplateStatusSync, build_template_sync
 from app.workspace_secrets_wiring import build_workspace_secrets
@@ -174,6 +175,7 @@ class Worker:
         plivo_balance: PlivoBalanceCheck | None = None,
         token_expiry: TokenExpiryCheck | None = None,
         template_sync: TemplateStatusSync | None = None,
+        customer_photos: CustomerPhotos | None = None,
         webhooks: WebhookRunner | None = None,
         indiamart_pull: IndiaMartPuller | None = None,
         crm_push: CrmPushRunner | None = None,
@@ -255,6 +257,7 @@ class Worker:
         self._token_expiry = token_expiry
         # planner 20 Nov 2026: WhatsApp's decision on our templates read every few minutes (None unless TEMPLATE_SYNC is on)
         self._template_sync = template_sync
+        self._customer_photos = customer_photos
         # connectors plan C1 item 2: outbound webhooks (None unless WEBHOOKS_OUT=on and the secret store exists)
         self._webhooks = webhooks
         # connectors plan C1 item 5: IndiaMART leads pulled for businesses with their own key (None unless INDIAMART_PULL=on and the secret store exists)
@@ -328,6 +331,7 @@ class Worker:
             self._plivo_balance_pass(token)
             self._token_expiry_pass(token)
             self._template_sync_pass(token)
+            self._customer_photos_pass(token)
             self._google_calendar_pass(token)
             self._outlook_pass(token)
             self._webhooks_pass(token)
@@ -623,6 +627,17 @@ class Worker:
         except Exception as exc:
             logger.error("plivo balance check crashed: %s", exc.__class__.__name__)
 
+    def _customer_photos_pass(self, token: str) -> None:
+        """The photos customers sent: files to remove (always), then the ones to fetch (CUSTOMER_PHOTOS)."""
+        if self._customer_photos is None:
+            return
+        try:
+            self._customer_photos.run(token)
+        except TokenRejected:
+            raise
+        except Exception as exc:
+            logger.error("customer photos: the pass failed (%s)", exc.__class__.__name__)
+
     def _template_sync_pass(self, token: str) -> None:
         """WhatsApp's decision on the submitted templates (app/whatsapp/status_sync.py). A failure here never fails the tick (a refused token does, so we sign in again)."""
         if self._template_sync is None:
@@ -885,6 +900,7 @@ def build_worker(settings: Settings) -> Worker:
         plivo_balance=build_plivo_balance(settings, config.rest_url, config.anon_key, adapter),
         token_expiry=build_token_expiry(settings, config.rest_url, config.anon_key),
         template_sync=build_template_sync(settings, config.rest_url, config.anon_key),
+        customer_photos=build_customer_photos(settings, config.rest_url, config.anon_key, photo_storage(f"{config.supabase_url}/storage/v1", config.anon_key)),
         webhooks=build_webhook_runner(settings, config.rest_url, config.anon_key),
         crm_push=build_crm_push_runner(settings, config.rest_url, config.anon_key),
         crm_pull=build_crm_pull_runner(settings, config.rest_url, config.anon_key),

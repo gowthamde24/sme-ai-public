@@ -943,6 +943,10 @@ class Settings(BaseSettings):
     # the business) the customer gets a WhatsApp confirmation. Needs migration 20261231998828 in
     # the database, and the same value on the API and the worker. Off.
     visit_confirm_whatsapp: bool = False
+    # CUSTOMER_PHOTOS (29 Dec 2026): the photos customers send on WhatsApp are kept 90 days and
+    # shown in the chat (docs/contracts/customer-photos.md). Needs migration 20261231998890 and the
+    # same value on the API and the worker. Off.
+    customer_photos: bool = False
     spend_limit_plans: str = ""   # the plan ids the shorter talking day applies to; empty: all
     browser_voice_sessions_per_minute: int = 6
     # who answers the short turns: claude (the approved model, LLM_MODEL) or sarvam (105b:

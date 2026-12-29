@@ -67,8 +67,8 @@ describe("the production web flags (owner, 25 Nov 2026: Customer Zero sees the r
     expect(prod.EARLY_ACCESS, "Release 2 (15 Dec 2026): free early access ended, pay per use").toBe("0");
     for (const k of ["CREDITS_SCREENS", "BALANCE_SCREENS"]) expect(prod[k], k).toBe("1");
     for (const k of ["DESIGN_V6", "APP_V4", "TODAY_V5", "JOBS", "PHONE_NUMBER_SCREENS"]) expect(prod[k], k).toBe("1");
-    // PRICE_SAVE_SCREENS and CATEGORY_SCREENS (29 Dec 2026, planner): production only for now, staging stays untouched until the Meta review is over. Delete these two names from this list when staging gets them.
-    for (const k of Object.keys(prod)) if (!["EARLY_ACCESS", "REVIEWED_TRANSLATIONS_ONLY", "PRICE_SAVE_SCREENS", "CATEGORY_SCREENS"].includes(k)) expect(staging, k).toHaveProperty(k);
+    // PRICE_SAVE_SCREENS and CATEGORY_SCREENS (29 Dec 2026, planner): production only for now, staging stays untouched until the Meta review is over. SITE_REPLY_PRICE (30 Dec 2026) for the same reason. Delete these three names from this list when staging gets them.
+    for (const k of Object.keys(prod)) if (!["EARLY_ACCESS", "REVIEWED_TRANSLATIONS_ONLY", "PRICE_SAVE_SCREENS", "CATEGORY_SCREENS", "SITE_REPLY_PRICE"].includes(k)) expect(staging, k).toHaveProperty(k);
   });
 });
 

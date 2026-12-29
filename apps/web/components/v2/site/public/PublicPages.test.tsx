@@ -171,7 +171,7 @@ describe("acceptable use and refunds (both approved by the owner, 30 Nov 2026)",
     const said = htmlText(body).replace(/&#x27;/g, "'");
     for (const line of [
       "Payments are non-refundable: top-ups and the credits in your wallet are not refunded.",
-      "Credits you have used (for calls, numbers or messages) are never refunded, and free-start or promo credits are never refundable.",
+      "Credits you have used (for calls, your number, extra lines or automatic replies) are never refunded, and free-start or promo credits are never refundable.",
       "Credits you add never expire. Credits left when an account is closed are not refunded.",
       "We put it right only when there was a mistake, by a refund to the way you paid or by adding the credits:",
       "you were charged twice for the same top-up,",

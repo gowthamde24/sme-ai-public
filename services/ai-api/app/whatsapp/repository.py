@@ -48,6 +48,7 @@ class WhatsAppRepository(Protocol):
     def ingest_phone_message(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def ingest_account_event(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     def ad_referral(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
+    def customer_photo(self, token: str, args: dict[str, Any]) -> dict[str, Any]: ...
     # people
     def account_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]: ...
     def account_save(self, token: str, tenant_id: uuid.UUID, args: dict[str, Any]) -> dict[str, Any]: ...
@@ -71,6 +72,7 @@ class WhatsAppRepository(Protocol):
     def customer_settings_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
     def customer_settings_set(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, assistant: str | None, limit_mode: str | None, limit: int | None) -> dict[str, Any]: ...
     def conversation_media(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, after: uuid.UUID | None, limit: int) -> list[dict[str, Any]]: ...
+    def customer_photos(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]: ...
 
 
 class PostgrestWhatsAppRepository:
@@ -159,6 +161,10 @@ class PostgrestWhatsAppRepository:
         """A chat that started from a Click-to-WhatsApp ad (migration 20261231910000): the lead's source and campaign."""
         return self._object(token, "wa_ad_referral", args)
 
+    def customer_photo(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        """The message just stored was a photo: Meta's id of it, for the worker (migration 20261231998890)."""
+        return self._object(token, "wa_customer_photo", args)
+
     # ------------------------------------------------------------------ people
     def account_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
         return self._object(token, "whatsapp_account_get", {"p_tenant_id": str(tenant_id)})
@@ -235,6 +241,9 @@ class PostgrestWhatsAppRepository:
 
     def conversation_media(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, after: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
         return self._array(token, "conversation_media", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_after": str(after) if after else None, "p_limit": limit})
+
+    def customer_photos(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        return self._array(token, "conversation_customer_photos", {"p_tenant_id": str(tenant_id), "p_message_ids": [str(i) for i in message_ids]})
 
     def conversation_mark_read(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> None:
         self._rpc(token, "conversation_mark_read", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)})

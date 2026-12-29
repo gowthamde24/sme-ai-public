@@ -14,6 +14,7 @@ from app.whatsapp.repository import HasBusinessRecordsError, WhatsAppStateError
 
 class FakeWhatsAppRepo:
     referral_fails = False
+    photo_fails = False
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, Any]] = []
@@ -21,6 +22,7 @@ class FakeWhatsAppRepo:
         self.account: dict[str, Any] | None = None
         self.templates: dict[str, dict[str, Any]] = {}
         self.thread_items: list[dict[str, Any]] = []   # what a chat's thread holds (empty: one customer message)
+        self.photo_rows: list[dict[str, Any]] = []   # the photos the customer sent
         self.media_rows: list[dict[str, Any]] = []   # the photos of a chat, newest first
         self.inbound_outcomes: list[dict[str, Any]] = []  # answered in turn; empty = "stored"
         self.status_outcome: dict[str, Any] = {"outcome": "recorded"}
@@ -74,6 +76,12 @@ class FakeWhatsAppRepo:
         if self.referral_fails:
             raise RuntimeError("data layer down")
         return {"outcome": "recorded"}
+
+    def customer_photo(self, token: str, args: dict[str, Any]) -> dict[str, Any]:
+        self._note("customer_photo", token, args)
+        if self.photo_fails:
+            raise RuntimeError("data layer down")
+        return {"outcome": "noted"}
 
     # people
     def account_get(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -172,6 +180,12 @@ class FakeWhatsAppRepo:
             raise InvalidInput("22023")
         start = ids.index(str(after)) + 1 if after is not None else 0
         return self.media_rows[start:start + limit]
+
+    def customer_photos(self, token: str, tenant_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        self._note("customer_photos", token, [str(i) for i in message_ids])
+        if self.photo_fails:
+            raise RepositoryError("down")
+        return [dict(r) for r in self.photo_rows if r["message_id"] in {str(i) for i in message_ids}]
 
     def conversation_set_done(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, done: bool) -> dict[str, Any]:
         self._note("conversation_set_done", token, (str(lead_id), done))

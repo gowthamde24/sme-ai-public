@@ -33,7 +33,8 @@ def build_whatsapp(settings: Settings, config: Any, key_ring: KeyRing | None = N
             settings.channel_agent_password.get_secret_value(),
             client=httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0)),
         )
-        ingest = WhatsAppIngest(repository, session, key_ring, OutcomeRecorder(PostgrestOutcomesRepository(config.rest_url, config.anon_key)), coexistence=settings.whatsapp_coexistence)
+        ingest = WhatsAppIngest(repository, session, key_ring, OutcomeRecorder(PostgrestOutcomesRepository(config.rest_url, config.anon_key)), coexistence=settings.whatsapp_coexistence,
+                                customer_photos=settings.customer_photos)
     return WhatsAppRuntime(
         repository=repository,
         ingest=ingest,

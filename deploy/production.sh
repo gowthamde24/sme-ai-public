@@ -140,7 +140,7 @@ if $do_api; then
     : "${PRIVACY_VERSION:?REFUSED: set PRIVACY_VERSION to the version string of the owner-approved privacy text (a stale or unapproved value would make the form accept consent to the wrong text)}"
   else
     : "${PROD_SCHEDULER_EMAIL:?set PROD_SCHEDULER_EMAIL (the scheduler account of the production project)}"
-    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-29}"   # the text of this release (26 Dec 2026: photos, booking confirmations, questions without an answer, connecting a caller; before it 25 Dec 2026: partners by kind, wording approved by the owner 24 Dec; before it 22 Dec 2026: the row about a connected Facebook Page; before it 2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
+    PRIVACY_VERSION="${PRIVACY_VERSION:-2026-12-30}"   # the text of this release (26 Dec 2026: photos, booking confirmations, questions without an answer, connecting a caller; before it 25 Dec 2026: partners by kind, wording approved by the owner 24 Dec; before it 22 Dec 2026: the row about a connected Facebook Page; before it 2 Dec 2026: the notice describes incoming calls and the caller's number kept for a call-back; owner YES 5 Dec 2026; before it 30 Nov: refund and acceptable-use pages, the AI mention in the opening line); a new version string comes with the owner's approval and the same string is declared in deploy/settings/production/api.env
     # TELEPHONY: `live` is the owner's written go-live (docs-private/runbooks/customer-zero-go-live-checklist.md): the declared file may only say it when PROD_LIVE_OK=yes, and the deploy names the change (ALLOW_FLAG_CHANGE=TELEPHONY_MODE).
     # REAL OUTBOUND (19 Dec 2026, owner's RC-OUT1): the declared file may say OUTBOUND_REAL=true (and OUTREACH_DIAL_ROUTE=true) only when PROD_OUTBOUND_OK=yes, the owner's typed line for
     # real outbound calls; a routine code release can never turn real outbound on by accident.
@@ -200,6 +200,7 @@ if $do_worker; then
     [ -z "${WHATSAPP_ALLOWED_RECIPIENTS-}" ] || W_ENV="$W_ENV,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}"
     W_SECRETS="$W_SECRETS,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest"
     [ "${PROD_WORKER_AUTO_REPLY:-0}" != 1 ] || { W_ENV="$W_ENV,AUTO_REPLY_ENABLED=true,AUTO_REPLY_MODEL=claude-haiku-5-5,AUTO_REPLY_SINCE=${PROD_AUTO_REPLY_SINCE:?PROD_AUTO_REPLY_SINCE (a time with its zone, the same as worker.env) is required with PROD_WORKER_AUTO_REPLY=1}"; W_SECRETS="$W_SECRETS,ANTHROPIC_API_KEY=sme-anthropic-api-key:latest"; }
+    [ "${PROD_WORKER_CUSTOMER_PHOTOS:-0}" != 1 ] || W_ENV="$W_ENV,CUSTOMER_PHOTOS=true"   # FINAL-DB-30DEC: customers' photos (needs 20261231998890; same value as the API)
     [ "${PROD_WORKER_TOKEN_EXPIRY:-0}" != 1 ] || W_ENV="$W_ENV,TOKEN_EXPIRY_CHECK=true"
     [ "${PROD_WORKER_TEMPLATE_SYNC:-0}" != 1 ] || W_ENV="$W_ENV,TEMPLATE_SYNC=true"
   fi
