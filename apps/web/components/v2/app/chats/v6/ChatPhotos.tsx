@@ -20,11 +20,14 @@ function Picture({ src, alt, words, fit, ratio, onOpen }: { src: string | null; 
   const [kept, setKept] = React.useState<string | null>(null);
   const [bad, setBad] = React.useState<readonly string[]>([]);
   const box = ratio === undefined ? CATALOGUE : BOX;
+  // the calculated height is on an element of its own: a class and an inline style never share one
+  const space = ratio === undefined ? null : <span aria-hidden="true" style={{ display: "block", aspectRatio: ratio }} />;
   const usable = (u: string | null): u is string => u !== null && !bad.includes(u);
   const now = usable(kept) ? kept : usable(src) && bad.length < TRIES ? src : null;
   if (now === null)
     return (
-      <span className={box} style={{ aspectRatio: ratio }} data-part="photo-missing">
+      <span className={box} data-part="photo-missing">
+        {space}
         <span className="absolute inset-0 flex items-center justify-center p-1.5 text-center text-xs text-muted">{makeT(words)("catalogue.photo.error")}</span>
       </span>
     );
@@ -33,11 +36,15 @@ function Picture({ src, alt, words, fit, ratio, onOpen }: { src: string | null; 
     <img src={now} alt={alt} loading="lazy" decoding="async" onLoad={() => setKept(now)} onError={() => setBad((b) => [...b, now])} className={`absolute inset-0 size-full ${fit}`} />
   );
   return onOpen ? (
-    <button type="button" aria-haspopup="dialog" onClick={onOpen} className={box} style={{ aspectRatio: ratio }}>
+    <button type="button" aria-haspopup="dialog" onClick={onOpen} className={box}>
+      {space}
       {img}
     </button>
   ) : (
-    <span className={box} style={{ aspectRatio: ratio }}>{img}</span>
+    <span className={box}>
+      {space}
+      {img}
+    </span>
   );
 }
 
@@ -79,7 +86,7 @@ export function CustomerPhotoView({ photo, words, id }: { photo: Extract<Custome
       </div>
       <Sheet open={open !== null} onClose={() => setOpen(null)} title={alt} closeLabel={t("palette.close")} id={`photo-${id}`}>
         {open ? (
-          <div className="mx-auto w-full" style={{ maxWidth: `calc(65dvh * ${ratio})` }}>
+          <div style={{ width: "100%", maxWidth: `calc(65dvh * ${ratio})`, marginInline: "auto" }}>
             <Picture src={open} alt={alt} words={words} fit="object-contain" ratio={ratio} />
           </div>
         ) : null}

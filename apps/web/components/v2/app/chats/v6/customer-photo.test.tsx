@@ -25,12 +25,15 @@ const convo = (photo: unknown, text?: string, w = W) => <Conversation words={w} 
 const bubble = () => document.querySelector(`[data-msg="${ID}"]`) as HTMLElement;
 afterEach(cleanup);
 
+/** The proportions a picture's box is given (on an element of its own inside the box). */
+const ratioOf = (box: HTMLElement): string => (box.querySelector("span[aria-hidden]") as HTMLElement).style.aspectRatio.split("/")[0]!;
+
 describe("a photo the customer sent", () => {
   it("is a small picture in its own proportions, with words for a screen reader, and no 'cannot be shown' line", () => {
     render(convo(stored()));
     const button = within(bubble()).getByRole("button", { name: "Photo from the customer" });
     expect(within(button).getByRole("img")).toHaveAttribute("src", link(1, true));
-    expect(Number(button.style.aspectRatio.split("/")[0])).toBeCloseTo(4 / 3, 2);
+    expect(Number(ratioOf(button))).toBeCloseTo(4 / 3, 2);
     expect(button.className).not.toMatch(/underline/);
     expect(bubble().textContent).not.toMatch(/\[image\]|Photo received/);
   });
@@ -50,9 +53,9 @@ describe("a photo the customer sent", () => {
   it("a very long photo is cut in the bubble, not in the large view", () => {
     render(convo(stored(1, { width: 300, height: 1200 })));
     const button = within(bubble()).getByRole("button");
-    expect(Number(button.style.aspectRatio.split("/")[0])).toBeCloseTo(0.6);
+    expect(Number(ratioOf(button))).toBeCloseTo(0.6);
     fireEvent.click(button);
-    expect(Number((within(screen.getByRole("dialog")).getByRole("img").parentElement as HTMLElement).style.aspectRatio.split("/")[0])).toBeCloseTo(0.25);
+    expect(Number(ratioOf(within(screen.getByRole("dialog")).getByRole("img").parentElement as HTMLElement))).toBeCloseTo(0.25);
   });
   it("a loaded picture is not downloaded again when the chat is read again; one that fails twice says so", () => {
     const { rerender } = render(convo(stored(1)));
