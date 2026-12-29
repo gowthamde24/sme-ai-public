@@ -76,7 +76,9 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
   const live = bridge.of === items ? bridge : { of: items, ...EMPTY };
   const [only, setOnly] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = React.useState<{ ok: boolean; text: string; mfa?: boolean } | null>(null);
+  const carry = React.useRef<QuotesInfo | null>(null); // what the quote store said in EARLIER presses: kept until those items are fixed
+  const lastError = React.useRef<"mfa" | "forbidden" | "refused" | "invalid" | "down">("down");
   const [marks, setMarks] = React.useState<Record<string, string>>({}); // id -> sentence
   const [bulk, setBulk] = React.useState("1");
   const attempt = React.useRef<{ key: string; ids: string[]; done: number } | null>(null);
@@ -102,6 +104,18 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
   /** What the quote store said, in plain words: nothing when the business has no quotes, what is still missing, or that new quotes use the prices. */
   function quotesSentence(q: QuotesInfo): string {
     if (q.quotesReason === "quotes_off") return "";
+    // what is still missing NOW: an item that has its quantity, its GST answer or its price since is not named any more
+    const still = (id: string, w: string): boolean => {
+      const it = items.find((x) => x.id === id);
+      const f = it ? fieldsOf(it) : undefined;
+      if (!it) return true;
+      if (w === "min_qty") return !f || f.minQty === null;
+      if (w === "gst" || w === "gst_included") return !f || !(f.gstBps !== null && (f.gstIncluded !== null || f.gstBps === 0));
+      if (w === "price") return baseOf(it) === "";
+      return true;
+    };
+    const live = { ...q, quotesMissing: q.quotesMissing.map((m) => ({ ...m, missing: m.missing.filter((w) => still(m.id, w)) })).filter((m) => m.missing.length > 0) };
+    q = live;
     const n = (w: string[]) => q.quotesMissing.filter((m) => m.missing.some((x) => w.includes(x))).length;
     const parts = [
       [n(["min_qty"]), "pl.rows.q.minqty"],
@@ -135,7 +149,8 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           for (const r of out.rows ?? []) if (r.result === "refused") m[r.id] = t(`pl.rows.reason.${["not_found", "removed", "invalid_amount"].includes(r.reason ?? "") ? r.reason : "other"}` as "pl.rows.reason.other");
           setMarks(m);
           setMsg({ ok: false, text: t("pl.rows.refused") });
-        } else setMsg({ ok: false, text: t(`pl.rows.err.${out.error}` as "pl.rows.err.down") });
+        } else setMsg({ ok: false, text: t(`pl.rows.err.${out.error}` as "pl.rows.err.down"), mfa: out.error === "mfa" });
+        lastError.current = out.error;
         return null;
       }
       run.done = p + 1;
@@ -162,6 +177,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
         setTyped((v) => Object.fromEntries(Object.entries(v).filter(([id]) => !(part as typeof rows).some((r) => r.id === id))));
       });
       if (q === null) return setBusy(false);
+      carry.current = mergeQuotes(carry.current, q, rows.map((r) => r.id)); // kept across presses: a failed second call must not make the next press forget this answer
     }
     if (patches.length > 0) {
       const rows = patches.map((p) => p.row);
@@ -182,12 +198,18 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
       });
       if (q2 === null) {
         // the prices went through, the second call did not: say so, and keep what was typed in the fields
-        if (savedN > 0) setMsg({ ok: false, text: t("pl.rows.partial") });
+        // ...with the reason the second call gave (and the Open Security button for a two-step refusal); a refusal of the rows says no more than "not saved yet"
+        if (savedN > 0) {
+          const why = lastError.current;
+          setMsg({ ok: false, text: `${t("pl.rows.partial")}${why === "refused" ? "" : ` ${t(`pl.rows.err.${why}` as "pl.rows.err.down")}`}`, mfa: why === "mfa" });
+        }
         return setBusy(false);
       }
       q = mergeQuotes(q, q2, rows.map((r) => r.id));
+      carry.current = mergeQuotes(carry.current, q2, rows.map((r) => r.id));
     }
-    const sentence = q ? quotesSentence(q) : "";
+    // the answer of this press joined with what earlier presses said about items this press did not touch
+    const sentence = q ? quotesSentence(carry.current ?? q) : "";
     const lead = savedN === 0 ? t("pl.rows.saved.fields") : savedN === 1 ? t("pl.rows.saved.one") : t("pl.rows.saved", { n: savedN });
     setMsg({ ok: true, text: `${lead}${savedN > 0 && fieldN > 0 ? ` ${t("pl.rows.saved.fields2")}` : ""}${sentence ? ` ${sentence}` : ""}` });
     setBusy(false);
@@ -209,7 +231,11 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
       }
       return { ...cur, fields };
     }));
-    if (q) setMsg({ ok: true, text: `${t("pl.rows.bulk.done", { n: rows.length })}${quotesSentence(q) ? ` ${quotesSentence(q)}` : ""}` });
+    if (q) {
+      carry.current = mergeQuotes(carry.current, q, rows.map((r) => r.id));
+      const sentence = quotesSentence(carry.current);
+      setMsg({ ok: true, text: `${t("pl.rows.bulk.done", { n: rows.length })}${sentence ? ` ${sentence}` : ""}` });
+    }
     setBusy(false);
   }
 
@@ -339,7 +365,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           {msg ? (
             <span role={msg.ok ? "status" : "alert"} className={`text-sm font-medium ${msg.ok ? "text-green-text" : "text-red-text"}`}>
               {msg.text}
-              {!msg.ok && msg.text === t("pl.rows.err.mfa") ? (
+              {!msg.ok && msg.mfa ? (
                 <a href={securityHref} className={`${quietButton} ml-2`}>
                   {t("today.err.mfa.link")}
                 </a>

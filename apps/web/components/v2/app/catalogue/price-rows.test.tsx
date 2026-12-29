@@ -322,3 +322,51 @@ describe("the sentences after a save tell the truth", () => {
     expect((await goSave()).textContent).toContain("pl.rows.saved.one");
   });
 });
+
+/* ---- Planner's points 3 and 4, 29 Dec 2026 (fail on 1bcff84ef) ---- */
+describe("an answer kept across presses, and a two-step refusal after the prices were saved", () => {
+  const fieldItems: PriceItem[] = [
+    { id: U(1), name: "Red pattu", thumb: null, price: "4500", band: null, fields: { gstBps: null, gstIncluded: null, minQty: null } },
+    { id: U(2), name: "Blue silk", thumb: null, price: "6000", band: null, fields: { gstBps: 500, gstIncluded: false, minQty: null } },
+  ];
+  const panel = (n: number) => document.querySelectorAll('[data-part="row-more"]')[n] as HTMLElement;
+  const qtyIn = (n: number, v: string) => fireEvent.change(document.querySelectorAll('[data-part="row-fields"]')[n].querySelector('input[inputmode="numeric"]') as HTMLInputElement, { target: { value: v } });
+  const press = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "pl.rows.save.n" }));
+    return screen.findByText(/pl\.rows\.(saved|partial)/);
+  };
+  it("press 1 saved the prices (item 1 lacks GST and quantity), the fields call failed; press 2 saves item 2's quantity: the screen still names item 1 and does NOT say 'New quotes use these prices'", async () => {
+    let fieldCalls = 0;
+    const save = vi.fn(async (_id: string, _rows: unknown, fields?: boolean): Promise<SaveOut> => {
+      if (!fields) return good({ quotesMissing: [{ kind: "catalogue", id: U(1), missing: ["gst", "min_qty"] }] });
+      return ++fieldCalls === 1 ? { ok: false, error: "down" } : good({ quotesUpdated: true });
+    });
+    mount(fieldItems, save as never);
+    fireEvent.change(input(0), { target: { value: "4600" } });
+    fireEvent.click(panel(1));
+    qtyIn(0, "5");
+    expect((await press()).textContent).toContain("pl.rows.partial");
+    const second = await press().then(() => screen.findByText(/pl\.rows\.saved/));
+    expect(second.textContent).toContain("pl.rows.q.minqty.one");
+    expect(second.textContent).toContain("pl.rows.q.gst.one");
+    expect(second.textContent).not.toContain("pl.rows.q.follow");
+  });
+  it("an item fixed since (it has its quantity and GST now) is no longer named", async () => {
+    const save = vi.fn(async (_id: string, _rows: unknown, fields?: boolean): Promise<SaveOut> => (fields ? good({ quotesUpdated: true }) : good({ quotesMissing: [{ kind: "catalogue", id: U(1), missing: ["min_qty"] }] })));
+    const fixed = fieldItems.map((i) => (i.id === U(1) ? { ...i, fields: { gstBps: 500, gstIncluded: true, minQty: 3 } } : i));
+    mount(fixed, save as never);
+    fireEvent.change(input(0), { target: { value: "4600" } });
+    expect((await press()).textContent).not.toContain("pl.rows.q.minqty");
+  });
+  it("two-step refused on the second call: the message gives the reason AND the Open Security button stays", async () => {
+    const save = vi.fn(async (_id: string, _rows: unknown, fields?: boolean): Promise<SaveOut> => (fields ? { ok: false, error: "mfa" } : good()));
+    mount(fieldItems, save as never);
+    fireEvent.change(input(0), { target: { value: "4600" } });
+    fireEvent.click(panel(0));
+    qtyIn(0, "5");
+    const line = await press();
+    expect(line.textContent).toContain("pl.rows.partial");
+    expect(line.textContent).toContain("pl.rows.err.mfa");
+    expect(screen.getByRole("link", { name: "today.err.mfa.link" })).toHaveAttribute("href", "/s");
+  });
+});
