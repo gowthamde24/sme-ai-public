@@ -16,9 +16,9 @@ import { StepUp } from "./StepUp";
  */
 /** Whole rupees from 1 to 3,000 (the take-back limits; goodwill's reader stops at 100 to 1,000), as paise. */
 function takeBackPaise(text: string): number | null {
-  const g = text.replace(/[₹\s]/g, "");
-  if (!/^(\d{1,4}|\d,\d{3})$/.test(g)) return null; // a comma only in a grouping place
-  const clean = g.replace(",", "");
+  const g = text.replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  if (!/^(\d{1,4}|\d[,_]\d{3})$/.test(g)) return null; // a comma only in a grouping place
+  const clean = g.replace(/[,_]/, "");
   const rupees = Number(clean);
   return rupees >= 1 && rupees <= 3000 ? rupees * 100 : null;
 }

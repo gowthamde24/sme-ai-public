@@ -197,9 +197,10 @@ export function checkSheetLinkBody(v: unknown): Checked<SheetLinkBody> {
 
 /** "12" or "12.50" rupees -> paise, or null when it is not an amount (at most two decimals, at most 100,000 rupees). Empty text is `undefined`: no cost given. */
 export function rupeesToPaise(text: string): number | null | undefined {
-  const raw = text.trim().replace(/^₹\s*/, "");
-  const s = raw.replace(/,/g, "");
-  if (s === "") return undefined;
+  if (text.trim() === "") return undefined; // nothing typed: no cost given
+  const raw = text.trim().replace(/^(?:rs\.?|₹)\s*|\s*\/-$/gi, "").replace(/(\d)\s+(?=\d)/g, "$1_");
+  const s = raw.replace(/[,_]/g, "");
+  if (s === "") return null; // "Rs" or "/-" alone is a slip, not "no cost"
   if (!GROUPED.test(raw) || !/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
   const [whole, frac = ""] = s.split(".");
   const paise = Number(whole) * 100 + Number(frac.padEnd(2, "0"));

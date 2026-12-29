@@ -43,8 +43,8 @@ export type PriceRow = Partial<Record<PriceField, string>>;
 
 /** A typed amount in rupees ("8,500", "₹ 1200.50") as a number, or null. */
 export function rupeesTyped(text: string | undefined): number | null {
-  const g = (text ?? "").replace(/[\s₹]/g, "");
-  const t = g.replace(/,/g, "");
+  const g = (text ?? "").replace(/(\d)\s+(?=\d)/g, "$1_").replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
+  const t = g.replace(/[,_]/g, "");
   return GROUPED.test(g) && /^\d{1,10}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
 }
 
@@ -70,6 +70,8 @@ export function sellFormOf(style: Exclude<SellStyle, "products">, name: string, 
 }
 /** A row is filled when every field but the highest price has something in it (the highest is optional). */
 export const rowFilled = (style: Exclude<SellStyle, "products">, row: PriceRow): boolean => PRICE_FIELDS[style].every((f) => f === "high" || (row[f] ?? "").trim() !== "");
+/** A highest price that is typed but cannot be read ("15,00", "1500 only"): refused before anything is sent. It used to be dropped silently and the lowest price was saved as the FIXED price, which the assistant could then tell as exact (review, 29 Dec 2026). Empty is fine: the highest price is optional. */
+export const highUnreadable = (row: PriceRow): boolean => (row.high ?? "").trim() !== "" && rupeesTyped(row.high) === null;
 /** A highest price below the lowest is a typing slip: said before anything is sent. */
 export const rangeBackwards = (row: PriceRow): boolean => {
   const lo = rupeesTyped(row.low);

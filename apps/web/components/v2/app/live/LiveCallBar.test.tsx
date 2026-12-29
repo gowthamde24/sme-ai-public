@@ -290,7 +290,7 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
     set([call(1)]);
     render(<LiveBar tenantId={T} labels={labels} enabled />);
     const bar = screen.getByRole("status");
-    expect(bar.querySelector('[data-part="words"]')?.getAttribute("href")).toContain("/calls");
+    expect(bar.querySelector("a")?.getAttribute("href")).toContain("/calls"); // the first link of the bar is its words: design/live.css stretches it over the pill
     expect(bar.querySelector('[data-part="read"]')).not.toBeNull();
     expect(bar.className).not.toContain("max-[1100px]");
     expect(bar.className).not.toContain("min-w-0"); // its !important would beat the minimum width in design/live.css
@@ -299,8 +299,31 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
     expect(css).toMatch(/\[data-live-bar\] \{[^}]*min-width: 8\.5rem;[^}]*overflow: hidden;/);
     expect(css).toMatch(/max-width: 1279\.98px\)[\s\S]*?@layer theme \{\s*\[data-live-bar\] \[data-part="read"\] \{\s*display: none !important;/); // in the theme layer: the utilities' !important is in a later layer and would win
-    expect(css).toMatch(/\[data-part="words"\]::after \{[^}]*inset: 0;/);
-    expect(css).toMatch(/max-width: 1100px\)[^@]*\[data-part="words"\] \{\s*max-width: 0;/);
+    expect(css).toMatch(/a:first-of-type::after \{[^}]*inset: 0;/);
+    expect(css).toMatch(/max-width: 1100px\)[^@]*a:first-of-type \{\s*max-width: 0;/);
     expect(css).toMatch(/\[data-top="search"\] \{[^}]*flex-shrink: 8;/);
+  });
+  it("design/live.css: between 768 and 1100 px the language control is only its globe, so the avatar keeps its place", () => {
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1100px\) \{[^@]*header\[data-scrolled\] select \{\s*width: 2\.75rem;\s*\}/);
+    expect(css).toMatch(/header\[data-scrolled\] \[data-top="search"\] kbd \{\s*display: none;/);
+  });
+});
+
+describe("the 768 px rules find the controls they are written for, and only those", () => {
+  it("the selector matches the language select of the app's top bar, and NOT a select in another header (login, public site, legal pages)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { LangSelect } = await import("@/components/v2/controls/LangSelect");
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    const block = css.slice(css.indexOf("@media (min-width: 768px) and (max-width: 1100px)"), css.indexOf("\n}\n", css.indexOf("@media (min-width: 768px) and (max-width: 1100px)")));
+    const selectors = [...block.matchAll(/\n  ([^\n{/]+?) \{/g)].map((m) => m[1]);
+    expect(selectors).toEqual(["header[data-scrolled] select", 'header[data-scrolled] [data-top="search"] kbd']);
+    const app = render(<header data-scrolled="false"><LangSelect lang="en" label="Language" className="x" /><button data-top="search"><kbd>K</kbd></button></header>);
+    expect(app.container.querySelector("select")?.matches(selectors[0])).toBe(true);
+    expect(app.container.querySelector("kbd")?.matches(selectors[1])).toBe(true);
+    cleanup();
+    const other = render(<header><LangSelect lang="en" label="Language" className="x" /></header>); // the login, public and legal headers carry no data-scrolled
+    expect(other.container.querySelector("select")?.matches(selectors[0])).toBe(false);
   });
 });

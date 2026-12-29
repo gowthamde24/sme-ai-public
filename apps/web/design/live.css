@@ -59,7 +59,7 @@
       display: none !important;
     }
   }
-  [data-live-bar] [data-part="words"]::after {
+  [data-live-bar] a:first-of-type::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -70,8 +70,47 @@
   [data-live-bar] {
     min-width: 5.5rem;
   }
-  [data-live-bar] [data-part="words"] {
+  [data-live-bar] a:first-of-type {
     max-width: 0;
     overflow: hidden;
+  }
+}
+
+/* 768 px with the side menu open and a call live (29 Dec 2026): the top bar was about 20 px too wide and cut the avatar. Between 768 and 1100 px the language control shows only its globe (the word stays in the page for a screen reader through the select itself); the
+   select is still the control: pressing the globe opens the list. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  /* the app's top bar only (its <header> carries data-scrolled): the login page, the older public header and the legal pages keep their language control */
+  header[data-scrolled] select {
+    width: 2.75rem;
+  }
+  /* and the search field drops its "⌘K" badge (the shortcut is for a keyboard): that is the last room the avatar needs */
+  header[data-scrolled] [data-top="search"] kbd {
+    display: none;
+  }
+}
+
+/* The phone pill of a live call (29 Dec 2026): when the free room in the bar is narrower than where "On a call" fits whole, it shows NO words at all (they were cut to "O…"): the phone icon, the clock and Read along. The full words stay in the page for a screen reader. */
+[data-live-island-row] {
+  container-type: inline-size;
+}
+[data-live-island] [data-island-phone] {
+  display: none;
+}
+@container (max-width: 12.5rem) {
+  [data-live-island] .lv-dot,
+  [data-live-island] .lv-wave {
+    display: none;
+  }
+  [data-live-island] [data-island-phone] {
+    display: block;
+  }
+  [data-live-island] [data-island-words] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

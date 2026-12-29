@@ -188,7 +188,7 @@ export function formatRupees(paise: number): string {
 
 /** What a person types ("1,50,000", "40000.50", "₹ 500") as integer paise, or null when it is not a plain amount of at most two decimals. */
 export function parseRupees(text: string): number | null {
-  const raw = text.trim().replace(/^₹\s*/, "");
+  const raw = text.trim().replace(/^(?:rs\.?|₹)\s*|\s*\/-$/gi, "");
   const m = GROUPED.test(raw) ? /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(raw.replace(/,/g, "")) : null;
   if (!m) return null;
   const paise = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");

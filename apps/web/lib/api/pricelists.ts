@@ -81,7 +81,16 @@ export interface PreviewItem {
   tax_bps: number;
   breaks: PriceBreak[];
 }
+/** A file row for an item that stands in the shop's catalogue or "What you sell" (C1 998870): the file's price is NOT used, the item's own price is kept (null when the item cannot be quoted now). */
+export interface KeptItem {
+  name: string;
+  sku: string;
+  file_price_paise: number;
+  kept_price_paise: number | null;
+}
 export interface Preview {
+  /** Present only from an API that has 998870: rows of the file that were not used because the price comes from the item. */
+  kept_from_items?: KeptItem[];
   ok: boolean;
   parser_version: string;
   effective_from: string;
@@ -146,6 +155,11 @@ function parseItem(json: unknown): PreviewItem {
   };
 }
 
+function parseKept(json: unknown): KeptItem {
+  if (!isRecord(json)) return bad("kept item");
+  return { name: str(json, "name"), sku: str(json, "sku"), file_price_paise: int(json, "file_price_paise"), kept_price_paise: json.kept_price_paise === null ? null : int(json, "kept_price_paise") };
+}
+
 export function parsePreview(json: unknown): Preview {
   if (!isRecord(json)) return bad("preview");
   const hash = strOrNull(json, "canonical_hash");
@@ -157,6 +171,7 @@ export function parsePreview(json: unknown): Preview {
     canonical_hash: hash,
     items: list(json.items, "items").map(parseItem),
     issues: list(json.issues, "issues").map(parseIssue),
+    kept_from_items: json.kept_from_items === undefined ? [] : list(json.kept_from_items, "kept_from_items").map(parseKept),
   };
 }
 

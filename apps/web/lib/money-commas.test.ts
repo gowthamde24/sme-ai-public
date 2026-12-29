@@ -60,3 +60,112 @@ describe("every other reader of typed money says the same about commas", () => {
     expect(rupeesTyped("8,500")).toBe(8500);
   });
 });
+
+describe("'Rs 1,000', 'Rs.1000' and '1,000/-' are read as the price they say, everywhere money is typed (planner, 29 Dec 2026)", () => {
+  const same: [string, (t: string) => number | null | undefined][] = [
+    ["rupeesToPaise", rupeesToPaise],
+    ["list prices", parseRupees],
+    ["catalogue", catalogueRupees],
+    ["what you sell", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided", (t) => rupeesTyped(t)],
+    ["big money", parseBigMoney],
+    ["orders", orderRupees],
+    ["import cost", importCost],
+    ["staff invoices", parseAmount],
+    ["goodwill", parseGoodwill],
+  ];
+  for (const [name, read] of same) {
+    it(name, () => {
+      const plain = read("1,000");
+      expect(plain).not.toBeNull();
+      for (const typed of ["Rs 1,000", "Rs.1000", "rs. 1,000", "1,000/-", "₹1,000/-", "Rs. 1,000/-", "1000/-"]) expect(read(typed), typed).toBe(plain);
+      expect(read("Rs 4500,50") ?? null).toBeNull(); // the comma rule still holds
+    });
+  }
+});
+
+describe("rupeesToPaise keeps its bound without a separate safe-integer check", () => {
+  it("a very long run of digits is refused, never read as a huge price", () => {
+    expect(rupeesToPaise("9".repeat(40))).toBeNull();
+    expect(rupeesToPaise("1" + ",000".repeat(15))).toBeNull();
+    expect(rupeesToPaise("9".repeat(400))).toBeNull();
+    expect(rupeesToPaise("999999999999")).toBeNull(); // ₹999,999,999,999 is over the default bound
+  });
+});
+
+describe("the paise of every typed amount are exact (the decimals are rounded, never lost)", () => {
+  it("every amount from 0.01 to 999.99 and a spread of larger ones", () => {
+    for (let p = 1; p <= 99999; p += 7) expect(rupeesToPaise(`${Math.floor(p / 100)}.${String(p % 100).padStart(2, "0")}`), String(p)).toBe(p);
+    for (const [t, p] of [["0.29", 29], ["4500.50", 450050], ["999999999999.99", 99999999999999], ["1,00,000.07", 10000007], ["12", 1200], ["12.5", 1250], ["7.", null]] as const) expect(rupeesToPaise(t, 1e15), t).toBe(p);
+  });
+});
+
+/** Review of batch 3, 29 Dec 2026: "500 1000" was read as 50,01,000: a space between digits counts only in a grouping place, like a comma. */
+describe("a space inside a number is a grouping place or an error", () => {
+  const spaced: [string, (t: string) => number | null | undefined][] = [
+    ["rupeesToPaise", rupeesToPaise],
+    ["list prices", parseRupees],
+    ["catalogue", catalogueRupees],
+    ["what you sell", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided", (t) => rupeesTyped(t)],
+    ["staff invoices", parseAmount],
+    ["goodwill", parseGoodwill],
+  ];
+  for (const [name, read] of spaced) {
+    it(name, () => {
+      const plain = read("1,000");
+      expect(plain).not.toBeNull();
+      for (const typed of ["1 000", "Rs 1 000", "1 000/-"]) expect(read(typed), typed).toBe(plain);
+      for (const bad of ["500 1000", "1 0", "10 00", "4 5", "1 2345"]) expect(read(bad) ?? null, bad).toBeNull();
+    });
+  }
+  it("the Indian grouping with spaces is read too", () => {
+    expect(rupeesToPaise("1 00 000")).toBe(10000000);
+    expect(rupeesToPaise("12 34 567.50")).toBe(123456750);
+  });
+});
+
+describe("the lead import cost: nothing typed is 'no cost'; 'Rs' or '/-' alone is a slip", () => {
+  it("empty is undefined, a bare sign is refused, a real cost is read", () => {
+    expect(importCost("")).toBeUndefined();
+    expect(importCost("   ")).toBeUndefined();
+    expect(importCost("Rs")).toBeNull();
+    expect(importCost("Rs.")).toBeNull();
+    expect(importCost("/-")).toBeNull();
+    expect(importCost("₹")).toBeNull();
+    expect(importCost("Rs 12/-")).toBe(1200);
+  });
+});
+
+
+/** Planner, 29 Dec 2026: a person typing a RANGE ("500 600") must not get a wrong price; and a number never mixes a comma and a space. */
+describe("a space is a grouping place only when it cannot be a range", () => {
+  const all: [string, (t: string) => number | null | undefined][] = [
+    ["rupeesToPaise", rupeesToPaise],
+    ["list prices", parseRupees],
+    ["catalogue", catalogueRupees],
+    ["what you sell", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided", (t) => rupeesTyped(t)],
+    ["staff invoices", parseAmount],
+    ["goodwill", parseGoodwill],
+    ["lead import cost", importCost],
+  ];
+  for (const [name, read] of all) {
+    it(name, () => {
+      for (const bad of ["500 600", "100 200", "100 000", "1,000 500", "1 000,500", "500 600 700", "Rs 500 600"]) expect(read(bad) ?? null, bad).toBeNull();
+      const plain = read("10,000");
+      for (const good of ["10 000", "Rs 10 000", "10 000/-"]) expect(read(good), good).toBe(plain);
+      expect(read("1 000")).toBe(read("1,000"));
+    });
+  }
+  it("the readable forms keep their values", () => {
+    expect(rupeesToPaise("1 00 000")).toBe(10000000);
+    expect(rupeesToPaise("1 500 600")).toBe(150060000);
+    expect(rupeesToPaise("12 34 567")).toBe(123456700);
+    expect(rupeesToPaise("100,000")).toBe(10000000); // a comma is not a range: unchanged
+    expect(rupeesToPaise("Rs 1 000")).toBe(100000);
+  });
+});

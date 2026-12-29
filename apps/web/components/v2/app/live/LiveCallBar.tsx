@@ -1,6 +1,6 @@
 "use client";
 
-import { Captions } from "lucide-react";
+import { Captions, Phone } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -84,7 +84,7 @@ export function LiveBar({ tenantId, labels, enabled }: { tenantId: string; label
     <div data-live-bar="" role="status" aria-live="polite" className="hidden max-w-full items-center gap-2.5 rounded-md md:flex">
       <span aria-hidden="true" className="lv-dot" />
       <span className="max-lg:hidden">{WAVE}</span>
-      <Link href={hrefOf(base, calls)} data-part="words" className="min-w-0 truncate text-[#d9d6d2] no-underline hover:underline">
+      <Link href={hrefOf(base, calls)} className="min-w-0 truncate text-[#d9d6d2] no-underline hover:underline">
         <b className="font-extrabold text-white">{text}</b>
         {src ? ` · ${src}` : ""}
       </Link>
@@ -115,11 +115,12 @@ export function LiveIsland({ tenantId, labels, enabled }: { tenantId: string; la
   const ringing = one !== null && !one.answered;
   const text = one ? (ringing ? SHOWN(labels, "frame.live.calling", "Calling {name}", { name: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") }) : SHOWN(labels, "frame.live.island", "On a call · {who}", { who: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") })) : SHOWN(labels, "frame.live.bar.many", "{n} calls live", { n: calls.length });
   return (
-    <div className="flex w-full justify-center pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden" data-live-island-row="">
+    <div className="flex min-w-0 flex-1 basis-0 justify-center md:hidden" data-live-island-row="">
       <Link href={hrefOf(base, calls)} data-live-island="" role="status" aria-live="polite" className="flex max-w-full items-center gap-2 rounded-md bg-[#1e1e24] py-1.5 pl-3 pr-1.5 text-xs font-extrabold text-white no-underline shadow-[0_12px_28px_-12px_rgba(194,65,12,.7),0_0_0_1px_rgba(255,119,60,.35)]">
         <span aria-hidden="true" className="lv-dot" />
         {WAVE}
-        <span className="min-w-0 truncate">{text}</span>
+        <Phone aria-hidden="true" data-island-phone="" className="size-4 shrink-0" />
+        <span data-island-words="" className="min-w-0 truncate">{text}</span>
         {one && !ringing ? <span className="shrink-0 tabular-nums text-[#ffb38f]">{clock(one)}</span> : null}
         <span role="img" aria-label={SHOWN(labels, "frame.live.bar.read", "Read along")} className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ff773c] text-[#1e1e24]">
           <Captions className="size-4" aria-hidden="true" />

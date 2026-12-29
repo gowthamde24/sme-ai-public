@@ -188,6 +188,35 @@ describe("guided setup v1: one plain question at a time", () => {
     expect(screen.getByText(/No names yet/)).toBeInTheDocument();
   });
 
+  it("5. a highest price that is typed but cannot be read is refused beside the field and nothing is sent (it used to be dropped and the lowest saved as a FIXED price)", async () => {
+    for (const typed of ["15,00", "1500 only", "fifteen hundred"]) {
+      const act = guidedActions();
+      at("prices", guided(), act, { names: [{ name: "Facial", id: "33333333-3333-4333-8333-333333333332", saved: false }] });
+      fireEvent.change(screen.getByLabelText("Lowest price (₹): Facial"), { target: { value: "500" } });
+      fireEvent.change(screen.getByLabelText("Highest price (₹), if it changes: Facial"), { target: { value: typed } });
+      expect(screen.getAllByRole("alert")[0], typed).toHaveTextContent(/cannot be read as a price|gs\.prices\.high\.unreadable/);
+      await saveAndGo();
+      expect(screen.getAllByRole("alert").map((a) => a.textContent).join(" "), typed).toMatch(/highest price for Facial cannot be read/i);
+      expect(act.calls, typed).toEqual([]);
+      cleanup();
+      window.localStorage.clear();
+      reload();
+    }
+  });
+
+  it("5. an empty highest price is fine, and 'Rs 1,500' and '1,500/-' are read as prices", async () => {
+    for (const typed of ["", "Rs 1,500", "1,500/-"]) {
+      const act = guidedActions();
+      at("prices", guided(), act, { names: [{ name: "Facial", id: "33333333-3333-4333-8333-333333333332", saved: false }] });
+      fireEvent.change(screen.getByLabelText("Lowest price (₹): Facial"), { target: { value: "500" } });
+      fireEvent.change(screen.getByLabelText("Highest price (₹), if it changes: Facial"), { target: { value: typed } });
+      expect(screen.queryByText(/cannot be read as a price/), typed).toBeNull();
+      cleanup();
+      window.localStorage.clear();
+      reload();
+    }
+  });
+
   it("5. a course asks its batch beside the fee", () => {
     at("prices", guided({ sell: { style: "courses", catalogue: false } }), guidedActions(), { names: [{ name: "Spoken English", id: "33333333-3333-4333-8333-333333333333", saved: false }] });
     expect(screen.getByLabelText("Fee (₹): Spoken English")).toBeInTheDocument();

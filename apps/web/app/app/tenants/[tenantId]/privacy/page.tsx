@@ -175,6 +175,7 @@ export default async function PrivacyPage({
                                 request.id,
                               )}
                             />
+                            {request.scope === "contact" ? <p className={mutedText} data-part="erase-contact-note">{t("prv.erase_contact_note")}</p> : null}
                             <ExecuteForm words={words}
                               action={executeErasureAction.bind(
                                 null,
