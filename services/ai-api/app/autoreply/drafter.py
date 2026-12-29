@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import secrets
+import unicodedata
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -61,12 +62,13 @@ KNOWN = (
 # how a customer who writes Telugu, Hindi or Kannada in English letters is answered (the owner decides; one place): "latin" = in English letters as they write, "script" = in the language's own letters.
 # The check (parse_why) accepts both, also mixed: a greeting and product names in English letters inside the script
 ROMAN_LETTERS = "latin"
-ROMAN = ("The customer writes {name} in ENGLISH LETTERS: answer in {name} too, also in English letters, the way they write, never in plain English." if ROMAN_LETTERS == "latin"
+ROMAN = ("The customer writes {name} in ENGLISH LETTERS: answer in {name} in English letters, the way they write, simple everyday words, product names in English. Never answer in plain English." if ROMAN_LETTERS == "latin"
          else "The customer writes {name} in ENGLISH LETTERS: answer in {name}, in its own letters (product names may stay in English letters), never in plain English.")
 # "do you have ...?" (29 Dec 2026, the owner's test "Mee daggara pattu cheeralu vunnaya?" got "I can't say, I'll ask the owner" half of the time)
 HAVE = (
-    "DO YOU HAVE / DO YOU SELL / DO YOU DO: when the customer asks whether the business has, sells or does something and the facts, notes or lists name it or its kind, answer YES first, name up to three or four "
-    "of the kinds the facts name, then ask ONE question (which kind they want, or whether to send photos). Never say how many pieces there are. Say you will ask the owner only for one exact piece, size, colour or "
+    "DO YOU HAVE / DO YOU SELL / DO YOU DO: answer YES only when the facts, notes or lists name that very thing, or when the customer asks only for the general kind of what the business sells; then name up to "
+    "three or four of the kinds the facts name and ask ONE question (which kind they want, or whether to send photos). For a variety, material, service or course the facts do not name (cotton when only silk is "
+    "named), say what the business does have and that you will ask the owner about the other: never yes, never no. When the facts say it is not sold, no longer available, closed or sold out, say that. Never say how many pieces there are. Say you will ask the owner only for one exact piece, size, colour or "
     "count the facts do not name. Speak as the business: 'we have' (మా దగ్గర, maa daggara, हमारे पास, hamare paas, ನಮ್ಮ ಹತ್ರ, namma hatra), never the customer's words 'you have' (మీ దగ్గర, mee daggara). "
     "Do not mention prices or a budget unless the customer asked about a price, and do not ask about delivery unless the customer asked about delivery. This holds for every business: products, treatments, courses, "
     "rooms, dishes, repairs."
@@ -92,10 +94,21 @@ class Drafter(Protocol):
         ...
 
 
+# the question words that say the language by themselves, in a short message typed in English letters ("root canal chestara", "soft silk sarees unnaya", "parking unda andi")
+_ROMAN_ASKS: dict[Language, re.Pattern[str]] = {
+    "te": re.compile(r"\b(?:unda|undha|undaa|unnaya|unnayaa|vunnaya|unnara|chestara|chestaru|chesthara|chestharaa|istara|isthara|istaru|kavali|kaavali|cheppandi|cheppu|enti|entha|ekkada|eppudu|andi)\b", re.IGNORECASE),
+    "hi": re.compile(r"\b(?:hai\s+kya|karte\s+ho|karte\s+hain|milega|milegi|milta|milti|kitna|kitne|kitni|chahiye|bataiye|batao|kya\s+hai)\b", re.IGNORECASE),
+    "kn": re.compile(r"\b(?:ideya|idiya|idya|idheya|madtira|maadtira|madthira|beku|bekku|sigutta|sigutte|eshtu|yeshtu|heli|helri)\b", re.IGNORECASE),
+}
+
+
 def roman_language(text: str, language: Language) -> Language | None:
-    """Telugu, Hindi, Kannada ... typed in English letters; None for real English and for a message in its own script."""
+    """Telugu, Hindi, Kannada ... typed in English letters; None for real English and for a message in its own script. A question word of one language decides a short message by itself."""
     if language != "en":
         return None
+    found = [lang for lang, rx in _ROMAN_ASKS.items() if rx.search(text)]
+    if len(found) == 1:   # the question word decides ("pattu saree ideya" is Kannada)
+        return found[0]
     said = detect_owner_language(text)
     return said if said != "en" else None
 
@@ -126,7 +139,11 @@ def build_prompt(context: dict[str, Any], language: Language) -> tuple[str, str]
             'Answer with ONLY a JSON object: {"text": the message to send, "gloss_en": the same message in English, "confidence": a number from 0 to 1 (how sure you are the message is right and safe), '
             '"wants_person": true if the customer asked for a person or is upset, '
             '"interested_in": the product or collection the customer is asking about as a short noun phrase of at most 5 words in English (for example "Semi silk tissue"), never a sentence, never a price or a date, leave it out if there is none, '
-            '"promises": true if your reply says the owner, the team or the shop will check, confirm, send, reply, call or get back to the customer, or that you will pass something on to the team}.',
+            '"promises": true if your reply says the owner, the team or the shop will check, confirm, send, reply, call or get back to the customer, or that you will pass something on to the team, '
+            '"have": null when the customer did not ask whether the business has, sells or does something; otherwise {"asked": the thing they asked about, in English, "from": the exact words copied from the facts, '
+            'notes or lists that name that very thing (empty when nothing names it), "answer": "yes" when those words name it, "no" only when those words say the business does not have or do it, "unknown" otherwise}}. '
+            'A similar thing is not the same thing (a phone repair is not a laptop repair, a saree is not a lehenga): never widen what the business does. When the facts do not name the very thing, '
+            'answer "unknown" and say you will ask the owner; never say yes, never say no.',
             *([CHAT_RULE] if context.get("keep_questions") else []),
             own_thoughts.RULE + ' (This is about "text".)',
         ]
@@ -165,7 +182,7 @@ _JSON = re.compile(r"\{.*\}", re.DOTALL)
 
 
 # why an answer of the model is not used: closed words, logged and kept in the skip note (never a word of the customer or of the model)
-REFUSED = ("no_json", "confidence", "length", "gloss", "language", "link", "questions", "amount")
+REFUSED = ("no_json", "confidence", "length", "gloss", "language", "link", "questions", "amount", "have_missing", "not_in_facts")
 # what the model is told when it is asked once more (29 Dec 2026): the reason, in fixed words
 RETRY_HINTS = {
     "no_json": "Your previous answer was not a JSON object. Answer with ONLY the JSON object asked for.",
@@ -176,7 +193,72 @@ RETRY_HINTS = {
     "link": "Your previous reply contained a link. Write the reply without any link or web address.",
     "questions": "Your previous reply asked too many questions. Ask at most one or two questions.",
     "amount": "Your previous reply contained an amount of money. Do not write any price, amount or number of rupees; the owner answers prices.",
+    "have_missing": "The customer asked whether the business has or does something: fill the field have as described, with the exact words of the facts in from.",
+    "not_in_facts": "The facts do not name that very thing: say you will ask the owner, neither yes nor no, and set have.answer to unknown.",
 }
+# "do you have / sell / do ...?" in the languages and letters customers use: then the field `have` must be filled
+_HAVE_ASKED = re.compile(
+    r"\b(?:do|does|did)\s+(?:you|u)\s+(?:have|sell|do|make|repair|fix|offer|keep|stock|provide|serve|teach|treat)\b|\bhave\s+(?:you|u)\s+got\b|\b(?:available|availability)\b|\bis\s+there\b|\bare\s+there\b"
+    r"|\b(?:unnaya|unnayaa|vunnaya|undha|unda|undaa|vundha|unnara|chestara|chestaru|chesthara|chestharaa|ammutara|amputara|dorukutunda|hai\s+kya|milega|milegi|milta|milti|milenge|karte\s+(?:ho|hain)|bechte|"
+    r"idiya|ideya|idya|idheya|madtira|maadtira|sigutta|sigutte)\b|ఉన్నాయా|ఉందా|చేస్తారా|అమ్ముతారా|దొరుకుతుందా|मिलेगा|मिलेगी|मिलता|मिलती|करते हो|करते हैं|बेचते|है क्या|ಇದೆಯಾ|ಇವೆಯಾ|ಮಾಡ್ತೀರಾ|ಸಿಗುತ್ತಾ",
+    re.IGNORECASE)
+# words that never name a thing by themselves: a "from" or an "asked" needs at least one other word
+_GENERAL = frozenset("""
+a an the of for with in on at and or also too all any some our your we us you i it its is are be do does did have has sell sells selling sold make makes repair repairs repairing repaired fix fixing service services
+servicing shop shops store item items product products thing things stuff collection collections type types kind kinds variety varieties new old good best available here there please yes no not
+saree sarees sari saris cheera cheeralu cheerala chiralu class classes course courses treatment treatments room rooms dish dishes food foods work works job jobs one ones""".split())
+_SMALL = frozenset("a an the of for with in on at and or also too all any some our your we us you it its is are be do does did have has sell sells selling sold make makes new old good best available here there please yes no not one ones".split())
+_NEGATION = re.compile(r"\b(?:no|not|never|don'?t|doesn'?t|do\s+not|does\s+not|cannot|can'?t|nahi|nahin|nai|ledu|ledhu|illa|beda|closed|discontinued|stopped|unavailable|out\s+of\s+stock)\b|sold\s+out|no\s+longer|లేదు|లేవు|కాదు|నిలిపివేశాం|अब नहीं|नहीं|नही|बंद|ಇಲ್ಲ|ಮುಚ್ಚಿದೆ", re.IGNORECASE)
+
+
+def _norm(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", str(text)).lower().replace("\u200c", "").replace("\u200d", "").split())
+
+
+def _real_words(text: str, general: bool = False) -> set[str]:
+    """The words of a phrase that name something (three letters or more, not a general word), plural endings taken off, the shop word of another language as its English word (pattu: silk).
+    general: the general nouns too ("saree", "repair"), never the small words."""
+    from app.autoreply.prices import _SAME_WORDS
+
+    out = set()
+    for w in re.findall(r"[^\W\d_]{3,}", _norm(text)):
+        w = _SAME_WORDS.get(w, w)
+        w = w[:-1] if w.isascii() and len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+        if w not in _GENERAL or (general and w not in _SMALL):
+            out.add(w)
+    return out
+
+
+def have_checked(data: dict[str, Any], facts: str, asked_have: bool) -> str | None:
+    """The guard against a false yes or no (29 Dec 2026, "laptop repair chestara" at a phone repair shop got "yes, laptops too"): a yes or a no stands only on the facts' own words.
+    None: fine. "have_missing": the customer asked "do you have / do ...?" and the field is not filled. "not_in_facts": the words are not in the facts, name nothing of their own, do not hold the
+    asked thing (when code can read it), or a "no" that the facts do not say."""
+    have = data.get("have")
+    if not isinstance(have, dict):
+        return "have_missing" if asked_have else None
+    answer = have.get("answer")
+    if answer not in ("yes", "no", "unknown"):
+        return "have_missing"
+    if answer == "unknown":
+        return None
+    source = _norm(have.get("from") or "")
+    known = _norm(facts)
+    if not source or source not in known:
+        return "not_in_facts"
+    clause = next((c for c in re.split(r"[.!?;\n]", known) if source in c), source)   # the sentence of the facts the words stand in: "We don't sell cotton sarees" is no yes for cotton
+    asked = str(have.get("asked") or "")
+    named, wanted = _real_words(source), _real_words(asked)
+    if not named:   # words that name nothing of their own ("repair", "our shop")
+        return "not_in_facts"
+    if wanted and not wanted & named:   # another thing ("Mobile phone repair" for a laptop)
+        return "not_in_facts"
+    if not wanted and not _real_words(asked, general=True) & _real_words(source, general=True):   # only a general word asked ("sarees"): it must stand in those words ("silk sarees")
+        return "not_in_facts"
+    if answer == "no" and not _NEGATION.search(clause):
+        return "not_in_facts"   # "no" only when the facts say no
+    if answer == "yes" and _NEGATION.search(clause):
+        return "not_in_facts"   # never yes on "not sold", "no longer available", "closed", "sold out"
+    return None
 
 
 def parse(raw: str, language: Language, also: Language | None = None) -> Draft | None:
@@ -184,7 +266,7 @@ def parse(raw: str, language: Language, also: Language | None = None) -> Draft |
     return parse_why(raw, language, also)[0]
 
 
-def parse_why(raw: str, language: Language, also: Language | None = None, allowed: frozenset[int] = frozenset()) -> tuple[Draft | None, str | None]:
+def parse_why(raw: str, language: Language, also: Language | None = None, allowed: frozenset[int] = frozenset(), facts: str = "", asked_have: bool = False) -> tuple[Draft | None, str | None]:
     """(the Draft, None), or (None, why) with why one of REFUSED. `also`: a customer who writes Telugu, Hindi or Kannada in English letters ("price entha andi") may be answered in English
     letters or in that language's own script; the Draft then carries the language it was written in."""
     from app.assistant.runner import draft_amounts
@@ -221,6 +303,8 @@ def parse_why(raw: str, language: Language, also: Language | None = None, allowe
     said = draft_amounts(text)
     if said and not (allowed and set(said) <= allowed):
         return None, "amount"   # an amount is never written by the model by itself; one the owner did not write or save is never kept
+    if (wrong := have_checked(data, facts, asked_have)) is not None:
+        return None, wrong
     return Draft(text, language, gloss[:1500], max(0.0, min(1.0, confidence)), bool(data.get("wants_person")), _product(data.get("interested_in")), data.get("promises") is True,
                  tuple(asked) if isinstance(asked := data.get("not_answered"), list) else (), money_hold=bool(said)), None
 
@@ -300,16 +384,18 @@ class AnthropicDrafter:
         """One reply; an answer that cannot be used is asked for ONCE more, with the reason in fixed words (both calls are counted). `self.why` keeps the last reason (REFUSED, or "unreachable")."""
         text = str(context.get("text", ""))
         language = detect_language(text)
-        roman = detect_owner_language(text) if language == "en" else language
-        also = roman if roman in ("te", "hi", "kn") and roman != language else None   # Tenglish, Hinglish, Kanglish
+        roman = roman_language(text, language)
+        also = roman if roman in ("te", "hi", "kn") else None   # Tenglish, Hinglish, Kanglish
         system, user = build_prompt(context, language)
+        facts = "\n".join(str(f.get("text") or "") for f in context.get("facts") or [] if isinstance(f, dict))
+        asked_have = _HAVE_ASKED.search(text) is not None
         tokens = self._max_tokens + (300 if context.get("keep_questions") else 0)
         for attempt in range(2):
             raw = self._ask(system, user if attempt == 0 else f"{user}\n\n{RETRY_HINTS[str(self.why)]}", tokens)
             if raw is None:
                 self.why = "unreachable"
                 return None
-            made, why = parse_why(raw, language, also, frozenset(int(a) for a in context.get("allowed_amounts") or () if isinstance(a, int)))
+            made, why = parse_why(raw, language, also, frozenset(int(a) for a in context.get("allowed_amounts") or () if isinstance(a, int)), facts, asked_have)
             if made is not None:
                 self.why = None
                 return made

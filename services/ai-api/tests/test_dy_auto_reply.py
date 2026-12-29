@@ -552,5 +552,5 @@ def test_a_message_from_before_the_replies_were_switched_on_is_left_for_the_owne
 def test_a_customer_who_types_their_language_in_english_letters_is_answered_the_same_way(text: str, name: str | None) -> None:
     system, _ = build_prompt({**CONTEXT, "text": text}, detect_language(text))
     assert ("in ENGLISH LETTERS" in system) is (name is not None)
-    assert name is None or f"answer in {name} too" in system
+    assert name is None or f"answer in {name} in English letters" in system
     assert "NOT KNOWING is not NO" in system and "never ask for something the customer has already said" in system
