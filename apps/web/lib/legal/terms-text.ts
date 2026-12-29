@@ -4,6 +4,7 @@ import type { LegalText } from "./types";
  * The Terms of Use for LAUNCH (owner, 14 Dec 2026): pay per use from credits, 30 days' notice before we stop the service, unused paid credits refunded only if we stop the service or charge by mistake, and the data facts C1 checked
  * (~/Desktop/stack19-jobs/reports/legal-launch-drafts-14dec.md, section A). Plain and about one page (no lawyer before the first pilots). Names and e-mail addresses are {tokens} filled from lib/site/business.ts. This English text counts;
  * its translations are terms-text.{te,hi,kn}.ts and follow it sentence by sentence. The page opens with a short summary.
+ * 29 Dec 2026, AWAITS THE OWNER, version 2026-12-30 (docs/releases/legal-version-2026-12-30.md): extra lines, automatic WhatsApp replies, Meta's own fees, and what happens without credits (sections 1 and 2).
  */
 export const TERMS: LegalText = {
   title: "Terms of Use",
@@ -15,7 +16,7 @@ export const TERMS: LegalText = {
       id: "what",
       title: "1. What this is",
       blocks: [
-        { p: "{brand} is an AI assistant for your business. You pay per use, from credits you add: call minutes, your business number and WhatsApp messages, at the prices on our pricing page. You do not need a card to sign up. You pay in rupees only when you add credits, and we show the price before you pay. The assistant is an AI: it reads your business's records to answer questions and to prepare drafts, and it works within your rules." },
+        { p: "{brand} is an AI assistant for your business. You pay per use, from credits you add: call minutes, your business number, extra lines if you add them, and automatic WhatsApp replies after the free ones, at the prices on our pricing page. You do not need a card to sign up. You pay in rupees only when you add credits, and we show the price before you pay. The assistant is an AI: it reads your business's records to answer questions and to prepare drafts, and it works within your rules." },
       ],
     },
     {
@@ -25,10 +26,10 @@ export const TERMS: LegalText = {
         {
           ul: [
             "Calls: by the minute, counted in steps of 30 seconds. A call that is not answered costs nothing.",
-            "Your business number: a monthly amount, taken from your credits. Real phone calls need a business number; we help you get one. The phone company has to approve your business first.",
-            "WhatsApp messages that your business starts: at Meta's rates, taken from your credits.",
+            "Your business number: a monthly amount, taken from your credits. It comes with one line, so one call at a time. Each extra line you add is a further monthly amount, also taken from your credits. Real phone calls need a business number; we help you get one. The phone company has to approve your business first.",
+            "Automatic WhatsApp replies (replies the assistant sends by itself): with a paid business number, a fixed number of them is free each month; each one after that is taken from your credits. Without a paid number, every one is taken from your credits. How many are free, and the price, are on our pricing page. Replies you write or approve yourself are free, and we take no credits for any other WhatsApp message. WhatsApp's own fees are not in our prices: your business pays them directly to Meta.",
             "Free credit (the free start, or a code we give you) is used first. It is never refunded and does not pay an earlier balance below zero.",
-            "You can set a spending limit. When your credits run out, calls and messages that cost money stop until you add more; everything else keeps working.",
+            "You can set a spending limit. When your credits run out, until you add more: the assistant makes no calls; an automatic reply that would cost credits is not sent, and the message waits for you; free automatic replies go on. Incoming calls are still answered for a short time; what they cost is taken first from the credits you add next. An extra line stops a few days after its monthly amount could not be taken. Everything else keeps working.",
             "Prices are shown on our pricing page and in the app before you pay. If we change a price, we tell you first. Refunds work as written on our refund page.",
           ],
         },
