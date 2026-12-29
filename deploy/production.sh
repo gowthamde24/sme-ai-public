@@ -199,7 +199,7 @@ if $do_worker; then
     # (the owner's launch sentences). A later fence is a typed value here PLUS the line WHATSAPP_ALLOWED_RECIPIENTS=@ignore in worker.env and in api.env (@worker-job: as staging), so that both services hold it.
     [ -z "${WHATSAPP_ALLOWED_RECIPIENTS-}" ] || W_ENV="$W_ENV,WHATSAPP_ALLOWED_RECIPIENTS=${WHATSAPP_ALLOWED_RECIPIENTS}"
     W_SECRETS="$W_SECRETS,WHATSAPP_ACCESS_TOKEN=sme-whatsapp-token:latest"
-    [ "${PROD_WORKER_AUTO_REPLY:-0}" != 1 ] || { W_ENV="$W_ENV,AUTO_REPLY_ENABLED=true,AUTO_REPLY_MODEL=claude-haiku-5-5"; W_SECRETS="$W_SECRETS,ANTHROPIC_API_KEY=sme-anthropic-api-key:latest"; }
+    [ "${PROD_WORKER_AUTO_REPLY:-0}" != 1 ] || { W_ENV="$W_ENV,AUTO_REPLY_ENABLED=true,AUTO_REPLY_MODEL=claude-haiku-5-5,AUTO_REPLY_SINCE=${PROD_AUTO_REPLY_SINCE:?PROD_AUTO_REPLY_SINCE (a time with its zone, the same as worker.env) is required with PROD_WORKER_AUTO_REPLY=1}"; W_SECRETS="$W_SECRETS,ANTHROPIC_API_KEY=sme-anthropic-api-key:latest"; }
     [ "${PROD_WORKER_TOKEN_EXPIRY:-0}" != 1 ] || W_ENV="$W_ENV,TOKEN_EXPIRY_CHECK=true"
     [ "${PROD_WORKER_TEMPLATE_SYNC:-0}" != 1 ] || W_ENV="$W_ENV,TEMPLATE_SYNC=true"
   fi

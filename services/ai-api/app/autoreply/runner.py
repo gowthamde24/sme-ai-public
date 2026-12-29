@@ -223,6 +223,8 @@ class AutoReplyRunner:
         text, point = str(item.get("text") or ""), getattr(self._drafter, "pick", None)
         if point is None or not names_a_price(text):   # a price nobody asked for is never said: it is not even read
             return False, None
+        if item.get("near_media") is True:   # 998871: the message is, quotes or follows a photo or video in this chat: it is about THAT piece, a person answers
+            return False, None
         prices = self._prices(token, item)
         if not asked(text, prices) or is_identity_question(text):
             return False, prices.held_for(text)
@@ -230,6 +232,10 @@ class AutoReplyRunner:
         offered = prices.offered(text, *earlier)
         pick = prices.meant(point(item, offered, prices.closed), offered, text, earlier)
         chosen = prices.chosen(pick, offered)
+        if chosen:   # "pattu saree price": never a semi, art or soft silk variety (review of #1863)
+            chosen = prices.pure_silk(text, chosen)
+            if not chosen:
+                return False, None
         if chosen:   # "laddu kg entha?" of a laddu saved per piece: that price is not the answer; "Class 5 yearly fee?": only the yearly one (#1854 review)
             same_unit = prices.in_unit(text, chosen)
             if same_unit is None:

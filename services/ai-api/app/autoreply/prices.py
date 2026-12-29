@@ -20,7 +20,9 @@ from typing import Any
 from app.agents.register.address import clean
 from app.assistant.language import detect_language, detect_owner_language
 from app.autoreply import price_texts as texts
+from app.autoreply.customer_words import TITLES
 from app.outgoing.goal import normalise
+from app.stock_words import cut
 from app.telephony.fact_pack import PERIODS, UNITS, rupees_in
 
 MAX_SHOWN = 30     # at most this many names reach the model, those that share words with the conversation first
@@ -77,6 +79,23 @@ _OTHER = _rx(
     r"|కట్టాను|కట్టేశ|కట్టేసా|సబ్మిట్|(?:కి|కు|కే)\s+ఇ(?:స్తారా|వ్వండి|స్తావా)|వందల|వెయ్యి|(?<![\u0c00-\u0c7f])వేల|కట్టాం|చెల్లించ|పేమెంట్|పే చేశ|రసీదు|రిసీట్|రిసిప్ట్|బిల్లు|బిల్|రిటర్న్|వాపస్|వాపసు|తిరిగి|చిరిగ|చినిగ|పాడై|పాడయ|డ్యామేజ్|తప్పు|మార్చ|ఎక్స్\s?చేంజ్|డీలర్|రీసెల్|రీ సెల్|ఏజెంట్|కమిషన్|వ్యాపారి|వద్దు|ొద్దు|పంపకండి|కొన్నా|కొన్నద|తీసుకున్న|ఆర్డర్ చేశ|నిన్న|మొన్న|ఎందుకు|క్యాన్సిల్|రద్దు|పెరిగ"
     rf"|भर दी|भर दिया|भर दिए|भरी है|जमा|सबमिट|में (?:दोगे|देंगे|दे दो|दीजिए)|{_W0}सौ{_W1}|हजार|भुगतान|पेमेंट|पेमेन्ट|रसीद|{_W0}(?:बिल|मत|था|थी|थे|कल|ना){_W1}|वापस|लौटा|रिटर्न|फट|खराब|टूट|गलत|बदल|एक्सचेंज|डीलर|रीसेल|एजेंट|कमीशन|व्यापारी|नहीं|खरीद|दुकानदार|क्यों|कैंसिल|शिकायत|दे दी|दे दिए"
     r"|ಸಬ್ಮಿಟ್|(?:ಗೆ|ಕ್ಕೆ)\s+ಕೊಡ(?:್ತೀರಾ|ುತ್ತೀರಾ|ಿ)|ನೂರು|ಸಾವಿರ|ಕಟ್ಟಿದ|ಕಟ್ಟಿದ್ದ|ಪಾವತಿ|ಪೇಮೆಂಟ್|ರಸೀದಿ|ರಸೀತಿ|ಬಿಲ್|ವಾಪಸ್|ವಾಪಾಸ್|ಹಿಂತಿರು|ಹಿಂದಿರು|ರಿಟರ್ನ್|ಹರಿದ|ಹಾಳಾ|ಡ್ಯಾಮೇಜ್|ತಪ್ಪು|ಬದಲಾ|ಬದಲಿ|ಎಕ್ಸ್\s?ಚೇಂಜ್|ಡೀಲರ್|ರೀಸೆಲ್|ಏಜೆಂಟ್|ಕಮಿಷನ್|ವ್ಯಾಪಾರಿ|ಬೇಡ|ಖರೀದಿ|ತಗೊಂಡ|ತಗೊಂಡಿ|ತೆಗೆದುಕೊಂಡ|ನಿನ್ನೆ|ಯಾಕೆ|ಏಕೆ|ಕ್ಯಾನ್ಸಲ್|ದೂರು")
+# a price question about ONE piece the customer points at: a photo, a colour, "this one" / "that one" / "the one" (planner's rule, 29 Dec 2026): a list price is for a variety, never for the piece in the
+# picture, so a person answers, whatever the model says. Read after the saved names are taken out, so a colour in a variety's own name ("Self gold") is no reason
+_TIME = r"(?:today|roju|roj|day|month|week|year|season|time|festival|diwali|sankranti|ugadi|wedding|nela|mahine|mahina|saal|varsham|tingalu|vaara)"   # "this month", "ee nela": a time, not a piece
+_COLOURS = (r"red|blue|green|pink|yellow|black|white|orange|purple|violet|maroon|grey|gray|brown|navy|cream|peach|magenta|beige|golden|gold|silver|mustard|rani|wine|teal|lavender|turquoise"
+            r"|erupu|erra|errani|ernani|pachha|pacha|neelam|neeli|pasupu|nalupu|nalla|telupu|tella|gulabi|laal|lal|hara|hari|hare|neela|neele|peela|peeli|kala|kaala|kaali|safed|baingani"
+            r"|kempu|hasiru|haladi|kappu|bili|bilee|nerale")
+_POINTED = _rx(
+    rf"{_W0}(?:this|that|ee|aa|ye|yeh|wo|woh)(?!\s+{_TIME}){_W1}"
+    rf"|{_W0}(?:photos?|fotos?|pics?|pix|pictures?|images?|screenshots?|snaps?|these|those|the one|same one|colou?rs?|shades?|rang|rangu|idi|adi|ivi|avi|iska|iski|iske|uska|uski|uske|yah|wala|wali|wale|idu|adu|idara|adara|{_COLOURS}){_W1}"
+    r"|(?<![\u0c00-\u0c7f])(?:ఫోటో|ఫొటో|ఫోటొ|పిక్|ఇమేజ్|చిత్రం|స్క్రీన్\s?షాట్|రంగు|కలర్|ఎరుపు|ఎర్ర|ఆకుపచ్చ|పచ్చ|నీలం|నీలి|పసుపు|నలుపు|నల్ల|తెలుపు|తెల్ల|గులాబీ|ఊదా|మెరూన్|రెడ్|బ్లూ|గ్రీన్|పింక్|ఎల్లో|బ్లాక్|వైట్|ఇది|అది|ఇవి|అవి)"
+    r"|(?<![\u0c00-\u0c7f])(?:ఈ|ఆ)(?![\u0c00-\u0c7f])(?!\s*(?:రోజు|నెల|వారం|సంవత్సర|ఏడాది|సీజన్|పండగ|పండుగ|సారి))"
+    r"|(?<![\u0900-\u097f])(?:फोटो|फ़ोटो|फोटू|तस्वीर|पिक|इमेज|स्क्रीनशॉट|रंग|कलर|लाल|हरा|हरी|हरे|नीला|नीली|नीले|पीला|पीली|पीले|काला|काली|काले|सफेद|सफ़ेद|गुलाबी|बैंगनी|मैरून|रेड|ब्लू|ग्रीन|पिंक|इसका|इसकी|इसके|उसका|उसकी|उसके|वाला|वाली|वाले)"
+    r"|(?<![\u0900-\u097f])(?:यह|ये|वह|वो|इस|उस)(?![\u0900-\u097f])(?!\s*(?:महीन|हफ्त|साल|वर्ष|सीजन|सीज़न|त्योहार|बार|समय))"
+    r"|(?<![\u0c80-\u0cff])(?:ಫೋಟೋ|ಫೊಟೊ|ಫೋಟೊ|ಪಿಕ್|ಇಮೇಜ್|ಚಿತ್ರ|ಸ್ಕ್ರೀನ್\s?ಶಾಟ್|ಬಣ್ಣ|ಕಲರ್|ಕೆಂಪು|ಹಸಿರು|ನೀಲಿ|ಹಳದಿ|ಕಪ್ಪು|ಬಿಳಿ|ಗುಲಾಬಿ|ನೇರಳೆ|ಮರೂನ್|ರೆಡ್|ಬ್ಲೂ|ಗ್ರೀನ್|ಪಿಂಕ್|ಇದು|ಅದು|ಇದರ|ಅದರ|ಇವು|ಅವು)"
+    r"|(?<![\u0c80-\u0cff])(?:ಈ|ಆ)(?![\u0c80-\u0cff])(?!\s*(?:ದಿನ|ತಿಂಗಳ|ವಾರ|ವರ್ಷ|ಸೀಸನ್|ಹಬ್ಬ|ಸಲ|ಬಾರಿ))")
+
+
 _HOW_MANY_RUPEES = _rx(rf"{_W0}kitn[aei]\s+(?:paise|paisa|rupaye|rupay|rupees|rs){_W1}|{_W0}entha\s+(?:rupayalu|dabbu|dabbulu){_W1}|ఎన్ని\s+రూపాయలు|ఎంత\s+డబ్బు|कितन[ाे]\s*(?:पैसे|पैसा|रुपये|रुपए)|ಎಷ್ಟು\s*(?:ಹಣ|ದುಡ್ಡು|ರೂಪಾಯಿ)")
 _NUMBER = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?")
 
@@ -101,18 +120,119 @@ def asked(text: str, prices: Prices) -> bool:
 
     if not prices or len(text) > MAX_ASKED or not names_a_price(text) or prices.names_a_closed_one(_asking(text)) or gst_named(text):
         return False
-    t = _asking(text)
+    t = prices.respelled(_asking(text))
     rest = _HOW_MANY_RUPEES.sub(" ", t)
     for entry in prices.entries:
         rest = entry.name_rx.sub(" ", rest)
-    if _OTHER.search(rest):   # (before the price words are taken out: "please rate us")
+    if _OTHER.search(rest) or _POINTED.search(rest):   # (before the price words are taken out: "please rate us"); one piece pointed at: a person answers
         return False
-    rest = _NOUN.sub(" ", rest)
-    words = set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", t))   # ("5th class", "2bhk": the number of a name, when the message has another word of that name too)
-    if any(entry.unit == "dozen" and entry.name_rx.search(t) for entry in prices.entries):   # it is sold by the dozen: that word is no quantity ("2 dozen" is, by its number)
-        rest = _UNIT["dozen"].sub(" ", rest)
-    named = {n for entry in prices.entries if words & set(re.findall(rf"[^\W\d_{_IN}]{{3,}}|[{_IN}]{{2,}}", _plain(entry.name))) for n in _NUMBER.findall(entry.name)}
-    return _MORE.search(rest) is None and not money_needs_the_owner(rest) and all(n in named for n in _NUMBER.findall(rest))
+    bare = _NOUN.sub(" ", rest)
+    if _MORE.search(bare) is not None or money_needs_the_owner(bare):
+        return False
+    return prices.understood(rest, t)
+
+
+# ---------------------------------------------------------------- every word understood (planner, 29 Dec 2026): a price is told by itself only when the reply code knows EVERY word of the question
+# the words of a price question that the code knows, besides the shop's saved names and the general words for what shops sell (_KINDS); in en, te, hi, kn and those in English letters.
+# A word that is not here (and not in a saved name) makes the question wait for a person: "దీని", "పంపిన", "same", "sent", "parcel", "booking", "టోటల్", "holesale".
+_KNOWN = TITLES | frozenset(_plain("""
+price prices pricing rate rates cost costs mrp fee fees charge charges amount range ranges details detail list
+dhara dharalu dharlu dharalni ratelu rateu rate khareedu keemat kimat qeemat daam dam bhaav bhav bele beleyu belegalu kimmat
+how much what whats which is are was the a an of for in on at to and or your you u ur yours our do does have has can could will would i we me us my need want know like see tell give share say send
+hi hii hiii hello helo hey namaste namasthe namaskar namaskaram namaskara maa ma anna akka ji garu gaaru andi babu dear team
+please pls plz kindly thanks thank thankyou ok okay good morning evening afternoon now today
+entha enta yentha yenta enti emiti kitna kitne kitni kya kaisa kaise eshtu yeshtu estu eshta enu yenu
+undi unnayi untundi untayi avuthundi avutundi cheppandi cheppu cheppagalara chepandi kavali kavalandi telusukovali pampandi
+hai hain hoga hogi batao bataiye bataye batana bata dijiye chahiye mujhe hume humein ka ki ke ko se tak sab sabhi
+ide idhe ive heli helri helthira beku kodi tilisi nimma nimmalli nanage namage
+roju aaj ivattu ivaththu ee
+నెల నెలలో వారం రోజు ఈరోజు महीने महीना हफ्ते आज ತಿಂಗಳು ತಿಂಗಳ ವಾರ ದಿನ ಇವತ್ತು
+it its per each one lagega lagegi lagta lagti padega padta hoga milega undhi untadi avtundi aguthe agutte aagutte aagatte
+ఎంతకి ఎంతకు ఇస్తారు ఏ ఏవి ఏమి ఏమేమి వాటి వాటికి రకాలు రకాల కౌన్ पास कौन कौनसी सी सा से और उनके उनका उनकी किस किसका ಯಾವ ಯಾವುದು ಯಾವ್ಯಾವ ಅವುಗಳ ಮತ್ತು and also लगेगा लगेगी पड़ेगा पडेगा मिलेगा ಎಷ್ಟಕ್ಕೆ ಎಷ್ಟಾಗುತ್ತೆ
+ధర ధరలు ధరలో ధరను రేటు రేట్లు రేట్ ఖరీదు ఫీజు చార్జ్ ఛార్జ్ ప్రైస్ ఎంత ఎంతో ఏంటి ఏమిటి ఉంది ఉన్నాయి ఉంటుంది ఉంటాయి అవుతుంది చెప్పండి చెప్పు చెప్పగలరా కావాలి తెలుసుకోవాలి పంపండి
+అండి అండీ గారు అన్న అక్క నమస్తే నమస్కారం హలో హాయ్ దయచేసి ప్లీజ్ మీ మీరు మాకు నాకు దగ్గర వద్ద లో కి కు ఈరోజు రోజు
+कीमत दाम रेट भाव फीस चार्ज प्राइस कितना कितने कितनी क्या है हैं होगा होगी बताइए बताओ बताएं बताये बताना दीजिए चाहिए मुझे हमें जी नमस्ते नमस्कार हेलो हैलो प्लीज
+आपके आपकी आपका आप का की के को से तक सब सभी में पर आज
+ಬೆಲೆ ಬೆಲೆಗಳು ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ ಚಾರ್ಜ್ ಪ್ರೈಸ್ ಎಷ್ಟು ಎಷ್ಟಿದೆ ಏನು ಇದೆ ಇವೆ ಇರುತ್ತೆ ಆಗುತ್ತೆ ಆಗುತ್ತದೆ ಹೇಳಿ ಹೇಳ್ತೀರಾ ಬೇಕು ಕಳಿಸಿ ದಯವಿಟ್ಟು ಪ್ಲೀಸ್ ನಮಸ್ತೆ ನಮಸ್ಕಾರ ಹಲೋ ಅಣ್ಣ ಅಕ್ಕ ನಿಮ್ಮ ನಿಮ್ಮಲ್ಲಿ ನನಗೆ ನಮಗೆ ಗೆ ಇವತ್ತು""").split())
+_LESSER_SILK = frozenset({"semi", "art", "soft", "artificial", "synthetic", "fancy"})
+# the only words of _KNOWN that may take a case ending ("ధరలు", "ధరకి", "ರೇಟ್‌ಗೆ"): the words for price and for a time; never a verb ("ಕಳಿಸಿ" is known, "ಕಳಿಸಿದ" (sent) is not)
+_ENDING_STEMS = frozenset(_plain("ధర రేటు రేట్ ఖరీదు ఫీజు కీమత కీమత్ कीमत दाम रेट भाव फीस ಬೆಲೆ ರೇಟ್ ದರ ಫೀಸ್ ಶುಲ್ಕ నెల రోజు వారం महीन हफ्त ತಿಂಗಳ ವಾರ ದಿನ").split())
+# a number word, or "is"/"us" said before a thing ("rendu cheeralu", "is saree ka price"): a quantity or one piece pointed at
+_COUNT_WORDS = frozenset(_plain("two three four five six seven eight nine ten dozen rendu moodu mudu naalugu aidu padi teen char chaar paanch das eradu mooru naalku hattu రెండు మూడు నాలుగు ఐదు పది तीन चार पांच पाँच दस ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಹತ್ತು").split())
+_THIS_BEFORE = frozenset({"do", "दो", "is", "iss", "us", "uss", "es", "yeh", "ye", "wo", "woh", "ee", "aa", "idu", "adu", "same", "that", "this"})
+# the same shop word in the customer's language (only used when the English word stands in a saved name)
+_SAME_WORDS = {_plain(k): v for k, v in {"pattu": "silk", "పట్టు": "silk", "resham": "silk", "reshmi": "silk", "रेशम": "silk", "रेशमी": "silk", "ರೇಷ್ಮೆ": "silk", "silku": "silk", "సిల్క్": "silk", "सिल्क": "silk", "ಸಿಲ್ಕ್": "silk",
+                                         "chenetha": "handloom", "chenatha": "handloom", "చేనేత": "handloom", "हथकरघा": "handloom", "ಕೈಮಗ್ಗ": "handloom"}.items()}
+_SAME_WORD = re.compile(rf"(?<![\w{_IN}])(?:{'|'.join(sorted(map(re.escape, _SAME_WORDS), key=len, reverse=True))})(?![\w{_IN}])")
+_WORD = re.compile(rf"[{_IN}\u200c\u200d]+|\d+[^\W\d_]*|[^\W\d_]+")
+
+
+def _words_of(text: str) -> list[str]:
+    return [w.replace("\u200c", "").replace("\u200d", "") for w in _WORD.findall(text)]
+
+
+def _known_word(word: str, names: frozenset[str]) -> bool:
+    w = word.lower()
+    if w in _FILLERS and w not in _THIS_BEFORE:   # (the words of a price question that name nothing, as Prices.meant reads them)
+        return True
+    if units_named(w):   # a unit or period ("per kg", "నెలకి"): known; Prices.in_unit decides whether a price saved for it may be told
+        return True
+    if w in _KNOWN or w in names or (w.endswith("s") and w[:-1] in (_KNOWN | names)) or any(rx.fullmatch(w) for rx in _KINDS.values()):
+        return True
+    if not w.isascii():   # a case ending after a known word ("ధరలు", "చీరకి", "ಸೀರೆಗೆ"), at most three signs
+        return any(w.startswith(k) and 0 < len(w) - len(k) <= 3 for k in _ENDING_STEMS | names if len(k) >= 2 and not k.isascii())
+    return _near_name(w, names) is not None   # "color" of a saved "Colour"
+
+
+def _near_name(word: str, names: Iterable[str], stops: bool = False) -> str | None:
+    """The ONE saved name word that is one letter apart from this word (English letters, both at least five long); None when there is none or more than one, and never for a word the
+    reply code reads itself: a pointing, quantity, money or other stop word, or a known word ("photos", "these", "total" are never turned into a saved name)."""
+    stop = word in _KNOWN or word in _COUNT_WORDS or bool(_POINTED.search(word) or _MORE.search(word) or _OTHER.search(word) or _REFUSED.search(word))
+    if not word.isascii() or (stop and not stops) or word in names:
+        return None
+    near = {n for n in names if n != word and any(word in g and n in g for g in _SPELLINGS)}   # (a fixed list of spellings, not any word one letter apart)
+    return next(iter(near)) if len(near) == 1 else None
+
+
+def _number_fits(number: str, after: str, before: str, ordinal: bool, said: set[str], one: Entry) -> bool:
+    """A number in the question is a word of this saved name: the word that follows it in the name follows it in the question ("4 cord"), and the word before it in the name, if any, stands in
+    the question too ("pure silk 4 cord" needs "silk": "5 books" is no "Class 5 books"). A name with no word after its number lets the word before count ("class 5", "5th class")."""
+    ws = [w.lower() for w in _words_of(_plain(f"{one.name} {one.category} {one.label}"))]
+    for k, w in enumerate(ws):
+        if w != number and not (w.startswith(number) and not w[len(number):].isdigit() and w[len(number):] == after):
+            continue
+        glued_after = w[len(number):] if w != number else ""
+        name_after = glued_after or (ws[k + 1] if k + 1 < len(ws) else "")
+        name_before = ws[k - 1] if k else ""
+        if name_after:
+            if after == name_after and (not name_before or name_before in said):
+                return True
+            if ordinal and name_before and after == name_before and name_after in said:   # "5th class books" of a saved "Class 5 books"
+                return True
+        elif name_before and (before == name_before or (ordinal and after == name_before)):
+            return True
+    return False
+
+
+# words that are no price question for a list: where it is sent, a repair, a shop of their own (a dealer), a sale, "starting", a model, "its" / "their" (one piece of the talk before)
+_HOLD_WORD = re.compile(_plain(
+    r"send|sending|sent|delivery|shipping|courier|parcel|repair|repairs|repairing|రిపేర్|రిపేరు|रिपेयर|ರಿಪೇರಿ|shop|shops|store|dukan|dukaan|दुकान|షాప్|షాపు|షాపులో|దుకాణం|ಅಂಗಡಿ|ಅಂಗಡಿಯಲ್ಲಿ|ಶಾಪ್"
+    r"|starting|start|starts|sale|sales|सेल|సేల్|ಸೇಲ್|model|models|మోడల్|मॉडल|ಮಾಡೆಲ್|its|వాటి|వాటికి|దాని|उनका|उनकी|उनके|इसका|इसकी|ಅದರ|ಕಳಿಸಿದ|ಕಳುಹಿಸಿದ|పంపిన|भेजी|भेजा|भेजे"
+    r"|charge|charges|చార్జ్|ఛార్జ్|చార్జి|चार्ज|ಚಾರ್ಜ್"))
+# one spelling of a saved word for another (a fixed list: never any word one letter apart, "black" is no "Block", "mutton" no "Button")
+_SPELLINGS = [frozenset(g.split()) for g in ("colour color colours colors", "saree sari saris sarees sarie", "grey gray", "centre center", "metre meter metres meters", "litre liter litres liters",
+                                            "jewellery jewelry", "favourite favorite", "organza organja", "kanchi kanchipuram kanjeevaram kanjivaram", "banarasi benarasi banarsi", "lehenga lehnga lengha",
+                                            "dupatta duppatta", "blouse blouses", "pattu pattu")]
+
+
+def _one_apart(a: str, b: str) -> bool:
+    """One letter added, left out or changed."""
+    if abs(len(a) - len(b)) > 1 or a == b:
+        return a == b
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b, strict=True)) == 1
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
 
 
 # ---------------------------------------------------------------- the saved prices
@@ -259,9 +379,13 @@ def _same(name: str) -> str:
     return " ".join(sorted(_key(name).split()))
 
 
-def _split(row: Mapping[str, Any]) -> tuple[str, str]:
-    """(name, category) of a row; the category is what stands in brackets at the end."""
-    name = " ".join(str(row.get("name") or "").split())
+def _split(row: Mapping[str, Any], is_range: bool = False) -> tuple[str, str] | None:
+    """(name, category) of a row; the category is what stands in brackets at the end. A count the owner typed into the name ("Silk sarees - about 100 pieces", "100+ pcs", "20 in stock", and
+    the same in te, hi, kn) is never said: the assistant never tells how many pieces the shop has (owner's rule, app/stock_words.py). A range row loses such a tail; an exact price only one that
+    says it is a stock ("about", "+", "in stock"): "Bangles 12 pcs" is what is sold. None: a tail that cannot be cut cleanly, and the row is not told."""
+    name = cut(" ".join(str(row.get("name") or "").split()), is_range)
+    if name is None:
+        return None
     found = _CATEGORY.match(name)
     return (found.group(1), " ".join(found.group(2).split())) if found else (name, "")
 
@@ -358,11 +482,28 @@ def held(row: Mapping[str, Any]) -> str | None:
     return None
 
 
+# a row that is a remark and no variety: "Sarees, all collections - price depends on design, colour, threads and zari" is never said as the name of something the shop sells
+_REMARK = _rx(
+    rf"{_W0}(?:depends?|depending|dependent|varies|vary|varying|on request|ask for (?:the )?price|call for (?:the )?price|all (?:collections?|varieties|items|products|designs)){_W1}"
+    r"|ఆధారపడి|బట్టి ఉంటుంది|అన్ని రకాలు|निर्भर|पर निर्भर|सभी कलेक्शन|सारी वैरायटी|ಅವಲಂಬಿಸಿ|ಮೇಲೆ ಅವಲಂಬಿತ|ಎಲ್ಲಾ ಕಲೆಕ್ಷನ್")
+
+
+def _remark(name: str) -> bool:
+    """A remark, not a variety: it says what a price depends on or that it stands for everything, or a word for price stands behind a dash or comma ("Sarees - rate on design")."""
+    plain = _plain(name)
+    return _REMARK.search(plain) is not None or any(_NOUN.search(part) for part in re.split(r"\s[-–—]\s|,", plain)[1:])
+
+
 def _entry(row: Mapping[str, Any], is_range: bool) -> Entry | None:
     if held(row) is not None:
         return None
     gst = f"{row['gst_bps'] / 100:g}" if row.get("gst") == "extra" else None
-    name, category = _split(row)
+    split = _split(row, is_range)
+    if split is None:
+        return None
+    name, category = split
+    if _remark(f"{name} {category}"):
+        return None
     label = " ".join(str(row.get("label") or "").split())[:40]
     low, high = _whole(row.get("from_rupees" if is_range else "rupees")), _whole(row.get("up_to_rupees")) if is_range else None
     if low is None or not 2 <= len(name) <= 90 or not re.search(rf"[^\W\d_]|[{_IN}]", name) or (high is not None and high < low) or (is_range and row.get("up_to_rupees") is not None and high is None):
@@ -456,7 +597,7 @@ class Prices:
                     why[name] = reason
 
         for row, is_range in rows:
-            names = {_same(_split(row)[0]), _same(str(row.get("name") or ""))}
+            names = {_same((_split(row, is_range) or (str(row.get("name") or ""), ""))[0]), _same(str(row.get("name") or ""))}
             reason = held(row)
             if reason == "wholesale":   # a minimum order above 1: never told by itself, and it silences nobody (998869)
                 wholesale |= names
@@ -513,6 +654,51 @@ class Prices:
                 rest = one.name_rx.sub(" ", rest)
         return words <= set(_key(rest).split())
 
+    def respelled(self, text: str) -> str:
+        """A word one letter apart from a word of a saved name, written as the name writes it ("hair color" of a saved "Hair Colour"), so that the name is found and its words are no stop; a stop
+        word ("color") only when the whole saved name then stands there. And the shop word of the customer's language for a saved English word ("pattu cheeralu" of saved "silk" sarees)."""
+        names = {w.lower() for one in self.entries for w in _words_of(_plain(f"{one.name} {one.category}")) if w.isascii()}
+        text = _SAME_WORD.sub(lambda m: _SAME_WORDS[m.group(0)] if _SAME_WORDS[m.group(0)] in names and m.group(0) not in names else m.group(0), text)
+        long_names = {n for n in names if len(n) >= 5}
+        text = re.sub(r"[a-z]{5,}", lambda m: _near_name(m.group(0), long_names) or m.group(0), text)
+        for m in reversed(list(re.finditer(r"[a-z]{5,}", text))):
+            near = _near_name(m.group(0), long_names, stops=True)
+            if near and m.group(0) != near:
+                tried = text[: m.start()] + near + text[m.end():]
+                if any(x.start() <= m.start() < x.end() for one in self.entries for x in one.name_rx.finditer(tried)):
+                    text = tried
+        return text
+
+    def pure_silk(self, text: str, chosen: Sequence[Entry]) -> tuple[Entry, ...]:
+        """A question about silk ("silk", "pattu", "సిల్క్" ...) without "semi", "art" or "soft": never a semi, art or soft silk variety in the answer."""
+        words = set(_words_of(self.respelled(_asking(text)).lower()))
+        if "silk" not in words or words & _LESSER_SILK:
+            return tuple(chosen)
+        return tuple(one for one in chosen if not set(_words_of(_plain(f"{one.name} {one.category}").lower())) & _LESSER_SILK)
+
+    def understood(self, rest: str, whole: str = "") -> bool:
+        """Is EVERY word of the question (the saved names already taken out) known? A number only beside its own word of a saved name ("4 cord", "class 5", "2bhk"), never a count ("2 sarees")."""
+        names = frozenset(w.lower() for one in self.entries for w in _words_of(_plain(f"{one.name} {one.category} {one.label}")))
+        words = _words_of(rest)
+        said = {w.lower() for w in _words_of(whole)} if whole else {w.lower() for w in words}
+        for i, w in enumerate(words):
+            if w[0].isdigit():
+                number, glued = re.match(r"(\d+)(.*)", w.lower()).groups()  # type: ignore[union-attr]
+                after = glued if glued and glued not in ("st", "nd", "rd", "th") else (words[i + 1].lower() if i + 1 < len(words) else "")
+                before = words[i - 1].lower() if i else ""
+                if not any(_number_fits(number, after, before, glued in ("st", "nd", "rd", "th"), said, one) for one in self.entries):
+                    return False
+                continue
+            if w.lower() in _COUNT_WORDS or (w.lower() in _THIS_BEFORE and i + 1 < len(words) and (words[i + 1].lower() in names or any(rx.fullmatch(words[i + 1].lower()) for rx in _KINDS.values()))):
+                return False
+            if (w.lower() in _THIS_BEFORE or w in ("ఈ", "ఆ", "इस", "उस", "ಈ", "ಆ")) and i + 1 < len(words) and re.fullmatch(_TIME + r".*|(?:రోజు|నెల|వారం|महीन|हफ्त|ತಿಂಗಳ|ವಾರ|ದಿನ).*", words[i + 1].lower()):   # "this month", "ee roju", "ఈ నెల": a time
+                continue
+            if _HOLD_WORD.fullmatch(w.lower()) or (w.lower() in ("is", "iss", "us", "uss", "इस", "उस") and i + 1 < len(words) and words[i + 1].lower() in ("ka", "ki", "ke", "का", "की", "के")):
+                return False   # ("is ka rate": the price of this one)
+            if not _known_word(w, names):
+                return False
+        return True
+
     def offered(self, *said: str) -> dict[str, Entry]:
         """What the model may point at, at most MAX_SHOWN: what shares words with the conversation first, then the ranges, then the rest."""
         stems = set(_key(" ".join(said)).split())
@@ -550,6 +736,8 @@ class Prices:
         if pick.general:
             some: list[Entry] = []
             for one in sorted(self.entries, key=lambda one: (not one.is_range, pick.kind not in _kinds(one.name))):
+                if _db_unit_in(one):   # ("1 gram sarees": the database would refuse the whole reply)
+                    continue
                 if len(some) < MAX_PICKS and sum(x.amounts for x in some) + one.amounts <= MAX_AMOUNTS:
                     some.append(one)
             return tuple(some)
@@ -571,10 +759,12 @@ class Prices:
         """The last look at the finished text, read as the database reads it: a line for each chosen thing that begins with its name and holds exactly its amounts and nothing else that is a number; an amount
         with GST on top only as "Rs <amount>[ per <unit>] + <rate>% GST" at its own rate, never as it stands, and no GST word anywhere else; no number in any other line."""
         first, *lines, last = text.split("\n") if "\n" in text else ("", "")
-        if len(lines) != len(chosen) or any(one not in self.entries for one in chosen) or not 1 <= sum(one.amounts for one in chosen) <= MAX_AMOUNTS:
+        together = _same_price(chosen)
+        rows = [(chosen[0], ", ".join(one.title for one in chosen))] if together else [(one, one.title) for one in chosen]
+        if len(lines) != len(rows) or any(one not in self.entries for one in chosen) or not 1 <= sum(one.amounts for one, _ in rows) <= MAX_AMOUNTS or any(_db_unit_in(one) for one in chosen):
             return False
-        for one, line in zip(chosen, lines, strict=True):
-            start = f"{one.title}: "
+        for (one, title), line in zip(rows, lines, strict=True):
+            start = f"{title}: "
             behind = line[len(start):]
             want = [rupees_in(x * 100).removeprefix("Rs ") for x in (one.low, one.high) if x is not None]
             plus = [x for m in _RANGE_PLUS.finditer(behind) for x in ((m[1], m[2], m[7]), (m[4], m[5], m[7]))]
@@ -587,11 +777,31 @@ class Prices:
         return not any(c.isdecimal() for c in first + (last.replace(chosen[0].name, "") if len(chosen) == 1 else last))
 
 
+def _same_price(chosen: Sequence[Entry]) -> bool:
+    """Several things with exactly the same saved price (amounts, unit, GST): said ONCE, behind all their names (planner, 29 Dec 2026). Prices that differ keep a line each; no price is ever made up."""
+    return len(chosen) > 1 and len({(one.low, one.high, one.is_range, one.unit, one.gst) for one in chosen}) == 1
+
+
+def _lines(chosen: Sequence[Entry], lang: str) -> list[str]:
+    if _same_price(chosen):
+        return [f"{', '.join(one.title for one in chosen)}: {_price(chosen[0], lang)}"]
+    return [f"{one.title}: {_price(one, lang)}" for one in chosen]
+
+
+# the unit words the database reads in a price reply (app.price_unit_words, 998869); in a NAME it would ask for a saved price in that unit and refuse the reply
+_DB_UNITS = re.compile(r"(?<![a-z0-9_])(?:metres?|meters?|mtr|kgs?|kilo|grams?|dozens?|sets?|pairs?|litres?|box|packet)(?![a-z0-9_])")
+
+
+def _db_unit_in(one: Entry) -> bool:
+    """A unit word in the name itself (not in the price's label, which the database reads as that price's unit)."""
+    return _DB_UNITS.search(f"{one.name} {one.category}".lower()) is not None
+
+
 def _written(chosen: Sequence[Entry], lang: str, some: bool, photos: bool) -> str:
     first = texts.SOME if some else texts.ONE if len(chosen) == 1 else texts.MANY
     one_thing = len({(one.name, one.category) for one in chosen}) == 1
     last = texts.WHICH if not one_thing else texts.PHOTOS if photos else texts.MORE
-    return "\n".join([first[lang], *(f"{one.title}: {_price(one, lang)}" for one in chosen), last[lang].replace("{words}", texts.PHOTO_WORDS.replace("{name}", chosen[0].name))])
+    return "\n".join([first[lang], *_lines(chosen, lang), last[lang].replace("{words}", texts.PHOTO_WORDS.replace("{name}", chosen[0].name))])
 
 
 def _price(one: Entry, lang: str) -> str:

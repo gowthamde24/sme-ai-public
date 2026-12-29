@@ -41,11 +41,15 @@ def test_coexistence_is_on_for_the_api_only() -> None:
     assert "WHATSAPP_COEXISTENCE" not in pairs("worker.env")
 
 
-def test_the_fence_and_automatic_replies_are_not_declared_anywhere() -> None:
+def test_the_fence_is_not_declared_and_automatic_replies_are_declared_exactly() -> None:
     for name in ("api.env", "worker.env"):
         declared = pairs(name)
-        for off in ("WHATSAPP_ALLOWED_RECIPIENTS", "AUTO_REPLY_ENABLED", "AUTO_REPLY_MODEL", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_WABA_ID", "WHATSAPP_MANUAL_ACCOUNT"):
+        for off in ("WHATSAPP_ALLOWED_RECIPIENTS", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_WABA_ID", "WHATSAPP_MANUAL_ACCOUNT", "AUTO_REPLY_LISTS"):
             assert off not in declared, f"{name}: {off}"
+    # AUTOMATIC WHATSAPP REPLIES (owner line AUTO-REPLY-ON): on in both; the worker's start time is set at the release (PROD_AUTO_REPLY_SINCE), so its value is not for git
+    assert pairs("api.env")["AUTO_REPLY_ENABLED"] == "true" and "AUTO_REPLY_SINCE" not in pairs("api.env")
+    worker = pairs("worker.env")
+    assert {k: worker[k] for k in ("AUTO_REPLY_ENABLED", "AUTO_REPLY_MODEL", "AUTO_REPLY_SINCE", "ANTHROPIC_API_KEY")} == {"AUTO_REPLY_ENABLED": "true", "AUTO_REPLY_MODEL": "claude-haiku-5-5", "AUTO_REPLY_SINCE": "@ignore", "ANTHROPIC_API_KEY": "secret:sme-anthropic-api-key:latest"}
     for name in ("api.env", "worker.env", "api.secrets"):   # the sending switch is a database statement, not a setting
         assert "operator_set_outbox" not in "\n".join(line for line in (PROD / name).read_text().splitlines() if not line.startswith("#")), name
 

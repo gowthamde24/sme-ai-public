@@ -112,7 +112,7 @@ LINES: dict[str, dict[str, str]] = {
 # above the item names in the WhatsApp message (the names and nothing else come from the business's own list; no price)
 INTRO = {
     "en": "Here are the photos you asked for on the phone:",
-    "te": "మీరు phone లో అడిగిన photos ఇవిగో అండీ:",
+    "te": "మీరు phone లో అడిగిన photos పంపిస్తున్నాం అండీ:",
     "hi": "आपने phone पर जो photos माँगे थे, ये रहे:",
     "kn": "ನೀವು ಫೋನ್ ನಲ್ಲಿ ಕೇಳಿದ ಫೋಟೋಸ್ ಇಲ್ಲಿವೆ:",
 }
