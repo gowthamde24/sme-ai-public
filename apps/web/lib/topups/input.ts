@@ -1,5 +1,4 @@
 import type { SettingsInput } from "./types";
-import { GROUPED } from "@/lib/grouped-commas";
 
 /** The most a monthly limit can be: 10 lakh rupees, in paise (a typing mistake is refused, not saved). */
 export const MAX_CAP_PAISE = 100_000_000;
@@ -24,7 +23,7 @@ export function parseSettingsInput(input: unknown): SettingsInput | null {
 export function rupeesToPaise(text: string): number | null {
   const g = text.replace(/^\s*rs\.?|\/-\s*$|[\s₹]/gi, "");
   const t = g.replace(/,/g, "");
-  if (!GROUPED.test(g) || !/^\d{1,8}(\.\d{1,2})?$/.test(t)) return null;
+  if (!/^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d*)?$/.test(g) || !/^\d{1,8}(\.\d{1,2})?$/.test(t)) return null;
   const [whole, frac = ""] = t.split(".");
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }

@@ -24,5 +24,5 @@ Only this is kept about a student. There is no place for a date of birth, a phot
 Pending in all ₹37,000.00 [Open this student's fees](/app/tenants/22222222-2222-2222-2222-222222222222/fees/students/5d000000-0000-4000-8000-000000000001)
 {label="Erase this child"}
 ## Erase this child
-On a parent's request. The name and the admission number are removed for good; the row and the money records stay, because accounts point to them.
+On a parent's request. The name and the admission number are removed for good; the row and the money records stay, because accounts point to them. Your business can no longer message the parents about this child.
 [button type=button: Erase this child]
