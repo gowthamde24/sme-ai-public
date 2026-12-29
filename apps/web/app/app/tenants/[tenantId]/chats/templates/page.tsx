@@ -53,7 +53,7 @@ export default async function TemplatesPage({ params }: PageProps<"/app/tenants/
     escalate(error);
     throw error;
   }
-  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working", "jobs.tb.s3.account", "jobs.tb.s3.today"]);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={t(templatesPlain() ? "wa.tpl.plain.title" : "chats6.tab.templates")} sub={t("chats6.tab.templates.sub")} />
@@ -64,6 +64,8 @@ export default async function TemplatesPage({ params }: PageProps<"/app/tenants/
             plain={templatesPlain()}
             words={words}
             items={templates.data}
+            business={tenant.name}
+            lang={lang}
             actions={{ create: createTemplateAction.bind(null, tenantId), submitDrafts: submitDraftsAction.bind(null, tenantId), submitOne: submitTemplateAction.bind(null, tenantId), sync: syncTemplatesAction.bind(null, tenantId) }}
           />
         ) : (

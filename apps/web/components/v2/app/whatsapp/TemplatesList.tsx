@@ -11,6 +11,7 @@ import { makeT, type Words } from "../words";
 import { waSentence } from "./wa-model";
 import type { TemplateActions } from "./wa-types";
 import { cardBox } from "../Card";
+import { BlankText } from "./BlankText";
 import { NewTemplate } from "./NewTemplate";
 import { StarterTemplates } from "./StarterTemplates";
 import { quietButton } from "@/components/v2/quiet-button";
@@ -21,7 +22,7 @@ const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-xl 
 /**
  * The message templates (job CC, screen 5): a template is what may be sent to a customer whose 24 hours are over, and only an approved one is ever used. The Owner and an Admin can send the drafts to WhatsApp for review (all of them, after a question that names how many, or one row at a time) and ask what WhatsApp answered; each answer redraws the status pills from the templates the API returns. Sending needs the second factor, which the API asks: a refusal says so and links to Security. Nothing is sent to a customer from here. A Sales member only reads.
  */
-export function TemplatesList({ words, items: initial, actions = null, plain = false, bare = false }: { /** TEMPLATES_PLAIN: plain rows instead of the table. */ plain?: boolean; /** drawn inside a box that is already there (no box of its own) */ bare?: boolean; words: Words; items: Template[]; /** null = read only (no buttons) */ actions?: TemplateActions | null }) {
+export function TemplatesList({ words, items: initial, actions = null, plain = false, bare = false, business, lang }: { /** the business's name, for the preview of a new template */ business?: string; /** the language of the screen */ lang?: string; /** TEMPLATES_PLAIN: plain rows instead of the table. */ plain?: boolean; /** drawn inside a box that is already there (no box of its own) */ bare?: boolean; words: Words; items: Template[]; /** null = read only (no buttons) */ actions?: TemplateActions | null }) {
   const t = makeT(words);
   // the rows are the page's until an answer from the API replaces them; a new page read (initial changes) wins again
   const [own, setOwn] = React.useState<{ from: Template[]; rows: Template[] }>({ from: initial, rows: initial });
@@ -46,7 +47,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
   };
   const form = actions?.create ? (
     <div className="flex flex-col gap-3">
-      <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} />
+      <NewTemplate words={words} taken={items} create={actions.create} onSaved={added} business={business} lang={lang} />
       <StarterTemplates words={words} taken={items} create={actions.create} onSaved={added} />
     </div>
   ) : null;
@@ -124,7 +125,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
             >
               {t("wa.tpl.send_one")}
             </button>
-            <button type="button" className="text-[15px] font-semibold text-muted underline underline-offset-4" onClick={() => setAsking(false)}>
+            <button type="button" className={quietButton} onClick={() => setAsking(false)}>
               {t("wa.tpl.cancel")}
             </button>
           </div>
@@ -161,7 +162,9 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
                     {!words[`wa.tpl.plain.${name}`] && rows[0].body ? (
                       <>
                         <p className="m-0 mt-1 break-all font-mono text-sm text-muted" data-part="tpl-technical">{rows[0].name}</p>
-                        <p className="m-0 mt-1 whitespace-pre-wrap break-words text-[15px] text-ink" data-part="tpl-body">{rows[0].body}</p>
+                        <p className="m-0 mt-1 whitespace-pre-wrap break-words text-[15px] text-ink" data-part="tpl-body">
+                          <BlankText body={rows[0].body} t={t} />
+                        </p>
                       </>
                     ) : null}
                   </div>
@@ -190,7 +193,7 @@ export function TemplatesList({ words, items: initial, actions = null, plain = f
         )}
         {actions ? (
           <p className="m-0">
-            <button type="button" className="text-[15px] font-semibold text-muted underline underline-offset-4" disabled={busy !== null} onClick={() => void go("sync", actions.sync, (r) => ((r.changed ?? 0) > 0 ? t("wa.tpl.done.sync", { n: r.changed ?? 0 }) : t("wa.tpl.done.nochange")), true)}>
+            <button type="button" className={quietButton} disabled={busy !== null} onClick={() => void go("sync", actions.sync, (r) => ((r.changed ?? 0) > 0 ? t("wa.tpl.done.sync", { n: r.changed ?? 0 }) : t("wa.tpl.done.nochange")), true)}>
               {busy === "sync" ? t("dta.btn.working") : t("wa.tpl.sync")}
             </button>
           </p>

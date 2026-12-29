@@ -9,6 +9,7 @@ import { FailureNote } from "../cc/FailureNote";
 import { type Failed } from "../cc/kit";
 import { cardBox } from "../Card";
 import { makeT, type Words } from "../words";
+import { BlankText } from "./BlankText";
 import { waSentence } from "./wa-model";
 import type { TemplateActions } from "./wa-types";
 
@@ -51,7 +52,9 @@ export function StarterTemplates({ words, taken, create, onSaved }: { words: Wor
             <div className="min-w-0 flex-1">
               <p className="m-0 text-[16px] font-semibold text-ink">{t(`wa.tpl.st.${s.id}`)}</p>
               {STARTER_LANGUAGES.map((l) => (
-                <p key={l} className="m-0 mt-1 text-[14px] text-muted" lang={l}>{s[l]}</p>
+                <p key={l} className="m-0 mt-1 text-[14px] text-muted" lang={l}>
+                  <BlankText body={s[l]} t={t} />
+                </p>
               ))}
             </div>
             <button type="button" className={btn} disabled={busy !== null} onClick={() => void add(s)} aria-label={`${t("wa.tpl.st.add")}: ${t(`wa.tpl.st.${s.id}`)}`}>
