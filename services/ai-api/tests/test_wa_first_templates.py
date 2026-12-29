@@ -78,6 +78,13 @@ def test_meta_gets_the_body_with_its_samples_and_a_marketing_template_also_its_o
     assert offer[0]["example"] == {"body_text": [["Ravi", "Sri Lakshmi Silks", "Diwali"]]} and offer[1] == {"type": "BUTTONS", "buttons": [{"type": "QUICK_REPLY", "text": "Stop promotions"}]}
 
 
+def test_a_reminder_template_with_one_place_is_reviewed_with_a_whole_text_in_it() -> None:
+    """It carries a campaign's whole text (docs/adr/0076): a name there would show Meta "a reminder from the shop: Ravi"."""
+    frame = "Hello, a reminder from the shop: {{1}} Thank you."
+    assert first_templates.sample_values(frame, "dues_reminder", "reminder") == [first_templates.SAMPLE_REMINDER] and len(first_templates.SAMPLE_REMINDER) > 30
+    assert first_templates.sample_values(frame, "our_words", "info") == ["Ravi"] and first_templates.sample_values("Hello {{1}}, from {{2}}: soon.", "x", "reminder") == ["Ravi", "Sri Lakshmi Silks"]
+
+
 @pytest.mark.parametrize(("body", "samples"), [
     ("Hello {{1}}, we are open on Sunday too. Reply here to know more.", ["Ravi"]),
     ("Hello {{1}}, thank you for coming to {{2}}. Reply here if you need anything.", ["Ravi", "Sri Lakshmi Silks"]),
