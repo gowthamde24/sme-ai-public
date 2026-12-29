@@ -1,7 +1,7 @@
 import { makeT, type Words } from "../words";
 
 /**
- * "How paying works" on Billing (owner, 14 Dec 2026: how does a customer pay for the phone number?): three plain lines. Rupees only when credits are added (Cashfree); calls, messages and the business number's monthly
+ * "How paying works" on Billing (owner, 14 Dec 2026: how does a customer pay for the phone number?): three plain lines. Rupees only when credits are added (Cashfree); calls and the business number's monthly
  * fee are then taken from the credits (the number by the monthly rent, NUMBER_RENT); real phone calls need a business number, which our team helps to get; free credit is used first, never refunded, and pays no
  * earlier debt (C1's docs/contracts/promo-codes.md). Server markup; the number's fee is the site's own fact, never typed here.
  * `lineFee` (EXTRA_LINES, planner 24 Dec 2026): the extra line's monthly price, only while the switch is on (null or absent = off: no line, no price said).
