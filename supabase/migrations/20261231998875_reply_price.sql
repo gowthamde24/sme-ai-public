@@ -143,6 +143,15 @@ end $$;
 create function pricing.reply_lock(p_tenant uuid) returns void language sql set search_path = '' as
 $$ select pg_advisory_xact_lock(hashtextextended('reply-price:' || p_tenant::text, 0)) $$;
 
+-- write the running month down, with the numbers of now
+create function pricing.reply_month_keep(m pricing.reply_months) returns void language sql set search_path = '' as
+$$
+  insert into pricing.reply_months as x (tenant_id, starts_at, ends_at, numbers) values (m.tenant_id, m.starts_at, m.ends_at, m.numbers)
+  on conflict (tenant_id, starts_at) do update set
+    ends_at = excluded.ends_at, numbers = excluded.numbers,
+    told_80_at = case when excluded.numbers = x.numbers then x.told_80_at end, told_100_at = case when excluded.numbers = x.numbers then x.told_100_at end;   -- one number more: a new free amount, told again
+$$;
+
 create function pricing.reply_count(p_tenant uuid, p_message uuid) returns void language plpgsql set search_path = '' as
 $$
 declare
@@ -165,10 +174,7 @@ begin
   m := pricing.reply_month(p_tenant);
   v_free := m.numbers * s.reply_free_per_number;
   v_price := s.reply_price_per_100_paise / 100;
-  insert into pricing.reply_months as x (tenant_id, starts_at, ends_at, numbers) values (p_tenant, m.starts_at, m.ends_at, m.numbers)
-  on conflict (tenant_id, starts_at) do update set
-    ends_at = excluded.ends_at, numbers = excluded.numbers,
-    told_80_at = case when excluded.numbers = x.numbers then x.told_80_at end, told_100_at = case when excluded.numbers = x.numbers then x.told_100_at end;   -- one number more: a new free amount, told again
+  perform pricing.reply_month_keep(m);
   if m.free_used < v_free or v_price = 0 then
     v_state := 'free';
   elsif pricing.is_exempt(p_tenant) then
@@ -229,7 +235,7 @@ $$
                     and not exists (select 1 from public.store_visits v where v.tenant_id = m.tenant_id and v.lead_id = m.lead_id
                                       and (v.created_at between e.received_at and m.created_at or v.time_set_at between e.received_at and m.created_at or v.closed_at between e.received_at and m.created_at)))
 $$;
-revoke all on function pricing.paid_numbers(uuid), pricing.reply_month(uuid), pricing.is_exempt(uuid), pricing.reply_low(uuid), pricing.replies_go_alone(uuid), pricing.reply_stopped(uuid), pricing.reply_lock(uuid), pricing.reply_count(uuid, uuid),
+revoke all on function pricing.paid_numbers(uuid), pricing.reply_month(uuid), pricing.is_exempt(uuid), pricing.reply_low(uuid), pricing.replies_go_alone(uuid), pricing.reply_stopped(uuid), pricing.reply_lock(uuid), pricing.reply_month_keep(pricing.reply_months), pricing.reply_count(uuid, uuid),
   pricing.reply_return(uuid, uuid), pricing.reply_counts(public.outbox_messages) from public, anon, authenticated, service_role;
 
 -- a fault in the counting never stops or repeats a customer's message: it is a warning in the log and a reply that was free
@@ -255,9 +261,29 @@ begin
   end;
   return new;
 end $$;
-revoke all on function app.reply_price_sent(), app.reply_price_not_delivered() from public, anon, authenticated, service_role;
+-- a number is deleted: its month is written down first, also when no reply was counted in it. So its free replies stay until the month is over, and the end is known when the shop begins to pay from the first reply
+create function app.reply_price_number_gone() returns trigger language plpgsql security definer set search_path = '' as
+$$
+declare
+  m pricing.reply_months;
+begin
+  begin
+    if (select s.reply_price_since from pricing.settings s) is not null then
+      perform pricing.reply_lock(old.tenant_id);
+      m := pricing.reply_month(old.tenant_id);
+      if m.numbers > 0 then
+        perform pricing.reply_month_keep(m);
+      end if;
+    end if;
+  exception when others then
+    raise warning 'reply price: the month of a deleted number was not kept (%)', sqlstate;
+  end;
+  return old;
+end $$;
+revoke all on function app.reply_price_sent(), app.reply_price_not_delivered(), app.reply_price_number_gone() from public, anon, authenticated, service_role;
 create trigger outbox_messages_reply_price after update of status on public.outbox_messages for each row
   when (new.status = 'sent' and old.status is distinct from 'sent' and new.source = 'assistant' and new.category = 'reply_to_inbound') execute function app.reply_price_sent();
+create trigger phone_numbers_reply_price before delete on public.phone_numbers for each row execute function app.reply_price_number_gone();
 create trigger wa_message_status_reply_price after insert or update of status on integrations.wa_message_status for each row
   when (new.status = 'failed' and new.delivered_at is null and new.read_at is null) execute function app.reply_price_not_delivered();
 
@@ -299,19 +325,21 @@ end $$;
 revoke all on function public.auto_reply_usage(uuid) from public, anon, service_role;
 grant execute on function public.auto_reply_usage(uuid) to authenticated;
 
--- when a shop without a paid number began to pay from the first reply: the price, its automatic replies or the automatic sending switched on (updated_at moves with any of those settings: rather told twice than never), its last
--- number's month over, or the last credits it added before the first charge. The card stays 7 days from the latest of these
+-- when a shop without a paid number began to pay from the first reply; the card stays 7 days from then. It is the price switched on or the end of its last number's month; or later, but only before the first reply was charged:
+-- its automatic replies or its automatic sending switched on (updated_at moves with quiet hours and the daily limit too), or credits added. Once a reply was charged, none of these begins it again
 create function pricing.reply_paid_since(p_tenant uuid) returns timestamptz language plpgsql stable set search_path = '' as
 $$
 declare
-  v_start timestamptz;
+  v_start   timestamptz;
+  v_charged timestamptz;
 begin
-  select greatest(s.reply_price_since, (select a.changed_at from workspace.auto_reply a where a.workspace_id = p_tenant), (select o.updated_at from public.outbox_settings o where o.tenant_id = p_tenant),
-                  (select max(x.ends_at) from pricing.reply_months x where x.tenant_id = p_tenant and x.numbers > 0 and x.ends_at <= app.outbox_now()),
+  select greatest(s.reply_price_since, (select max(x.ends_at) from pricing.reply_months x where x.tenant_id = p_tenant and x.numbers > 0 and x.ends_at <= app.outbox_now()),
                   (select max(n.held_at) from pricing.number_rent n where n.tenant_id = p_tenant))
     into v_start from pricing.settings s;
-  return greatest(v_start, (select max(l.created_at) from pricing.wallet_lots l where l.tenant_id = p_tenant and l.source <> 'refund'
-    and l.created_at <= coalesce((select min(u.at) from pricing.usage u where u.tenant_id = p_tenant and u.kind = 'auto_reply' and u.at >= v_start), app.outbox_now())));
+  v_charged := coalesce((select min(u.at) from pricing.usage u where u.tenant_id = p_tenant and u.kind = 'auto_reply' and u.at >= v_start), 'infinity');
+  return greatest(v_start, (select a.changed_at from workspace.auto_reply a where a.workspace_id = p_tenant and a.changed_at <= v_charged),
+                  (select o.updated_at from public.outbox_settings o where o.tenant_id = p_tenant and o.updated_at <= v_charged),
+                  (select max(l.created_at) from pricing.wallet_lots l where l.tenant_id = p_tenant and l.source <> 'refund' and l.created_at <= v_charged));
 end $$;
 revoke all on function pricing.reply_paid_since(uuid) from public, anon, authenticated, service_role;
 
@@ -350,7 +378,7 @@ begin
     when m.free_used < v_free then case when m.told_80_at > v_now - interval '7 days' and m.free_used::bigint * 100 >= v_free::bigint * 80 then 'reply_free_80' end
     when v_free > 0 and not v_runs and v_low then 'reply_free_used_add_credits'
     when v_empty then 'reply_credits_empty'
-    when v_low and v_runs then 'reply_credits_low'
+    when v_low and (v_runs or m.numbers = 0) then 'reply_credits_low'   -- without a number every reply is paid: one card about the credits, not two
     when v_free > 0 and m.told_100_at > v_now - interval '7 days' then 'reply_free_used'
     when v_first > v_now - interval '7 days' then 'reply_paid_from_first' end;
   if kind is null then

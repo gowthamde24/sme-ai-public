@@ -242,8 +242,8 @@ select is(pg_temp.ans() ->> 'used', '0', 'N3 on again: from zero');
 -- O. a second number, bought after the free replies are used: 300 more from that moment, and nothing that was charged comes back
 create function pg_temp.fresh(p_numbers integer) returns void language plpgsql as $$
 begin
+  delete from public.phone_numbers where tenant_id = tests.tid('a');   -- (writes its month down: before the months are emptied)
   delete from pricing.auto_replies; delete from pricing.reply_months; delete from pricing.usage where tenant_id = tests.tid('a') and kind = 'auto_reply';
-  delete from public.phone_numbers where tenant_id = tests.tid('a');
   insert into public.phone_numbers (id, tenant_id, number, created_at) select tests.rid('o' || g), tests.tid('a'), '+91804444041' || g, app.outbox_now() - interval '9 days' from generate_series(1, p_numbers) g;
   update pricing.wallet_lots set remaining_paise = 0 where tenant_id = tests.tid('a');
   perform pricing.credit(tests.tid('a'), 'topup', 'fresh_' || nextval('n'), 100000);
@@ -306,7 +306,10 @@ select pg_temp.set_days(100, 100, 100);
 update pricing.usage set at = app.outbox_now() - interval '5 days' where kind = 'auto_reply' and ref = pg_temp.m('p1');
 update pricing.wallet_lots set created_at = app.outbox_now() - interval '1 day' where tenant_id = tests.tid('a');
 select is(coalesce(pg_temp.cards(), '-'), '-', 'P7 credits added after replies were charged already: not told again');
+select pg_temp.set_days(1, 1, 100);
+select is(coalesce(pg_temp.cards(), '-'), '-', 'P7b nor when quiet hours, a limit or the switch are saved again');
 delete from pricing.usage where kind = 'auto_reply' and ref = pg_temp.m('p1');
+select pg_temp.set_days(100, 100, 1);
 select is(pg_temp.cards(), 'reply_paid_from_first', 'P8 the first credits come later, nothing charged yet: told then');
 select pg_temp.set_days(100, 100, 100);
 delete from pricing.auto_replies; delete from pricing.reply_months;
@@ -318,7 +321,17 @@ select is(coalesce(pg_temp.cards(), '-'), '-', 'P10 automatic replies off: nothi
 update workspace.auto_reply set enabled = true where workspace_id = tests.tid('a');
 insert into public.phone_numbers (id, tenant_id, number, created_at) values (tests.rid('o1'), tests.tid('a'), '+918044440411', app.outbox_now());
 select is(coalesce(pg_temp.cards(), '-'), '-', 'P11 with a paid number: not this one');
+delete from pricing.reply_months;
 delete from public.phone_numbers where tenant_id = tests.tid('a');
+select is((select numbers || '/' || used from pricing.reply_months) || ' ' || (pg_temp.ans() ->> 'free_limit') || ' ' || coalesce(pg_temp.cards(), '-'), '1/0 300 -', 'P12a a number deleted before any reply: its month is kept, and its free replies');
+update pricing.settings set reply_price_since = app.outbox_now() - interval '60 days';
+select pg_temp.set_days(100, 100, 100);
+update pricing.reply_months set starts_at = app.outbox_now() - interval '20 days', ends_at = app.outbox_now() - interval '1 day';
+select is(pg_temp.cards(), 'reply_paid_from_first', 'P12b when that month is over: told before the next reply is paid');
+update pricing.wallet_lots set remaining_paise = 1900 where tenant_id = tests.tid('a') and remaining_paise > 0;
+select is(pg_temp.cards(), 'reply_credits_low', 'P12c 19 credits: one card, the low one, although nothing was charged yet');
+update pricing.wallet_lots set remaining_paise = 2000 where tenant_id = tests.tid('a') and remaining_paise > 0;
+select is(pg_temp.cards(), 'reply_paid_from_first', 'P12d 20 credits, the threshold: the price, and nothing beside it');
 select pg_temp.empty_wallet();
 select is(pg_temp.cards(), 'reply_credits_empty', 'P12 no credits: the empty card');
 

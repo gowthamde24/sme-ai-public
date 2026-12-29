@@ -9,7 +9,7 @@ A reply the assistant wrote and sent by itself, once WhatsApp has accepted it (o
 Not: a failed send, one WhatsApp later reports as not delivered (it is taken out again and paid back), held and approved drafts, typed messages, templates, campaigns, the away message, a visit's booking / move / cancel / confirmation / reminder, photos after a call.
 
 ## The month
-It ends when the paid month of the oldest paid number ends; without a number, on the 1st in India. Free = 300 x the most paid numbers in that month. The first number bought opens a new month at once. One that ends keeps its 300 until the month is over. Switched on in the middle: the full free amount for the rest.
+It ends when the paid month of the oldest paid number ends; without a number, on the 1st in India. Free = 300 x the most paid numbers in that month. The first number bought opens a new month at once. One that ends or is deleted keeps its 300 until the month is over, also when no reply was sent yet. Switched on in the middle: the full free amount for the rest.
 
 **One number more = 300 more free replies from that moment**, however many were already paid: only replies that took a free place are held against the free amount. What was charged stays charged (900 replies with one number = 600 paid; the second number then gives 300 more free ones).
 
@@ -28,11 +28,11 @@ It ends when the paid month of the oldest paid number ends; without a number, on
 | `reply_free_80` | 80 % of the free replies used | up to 7 days, until 100 % |
 | `reply_free_used` | all used, enough credits: told before the first charge | 7 days |
 | `reply_free_used_add_credits` | all used, credits under the threshold, nothing charged yet | until credits are added |
-| `reply_credits_low` | replies were charged since the free ones ran out, credits under the threshold | until credits are added |
+| `reply_credits_low` | replies were charged since the free ones ran out, or there is no paid number; credits under the threshold | until credits are added |
 | `reply_credits_empty` | not enough for one more reply | until credits are added |
-| `reply_paid_from_first` | no paid number, enough credits: every reply costs, from the first one (`used` and `free_limit` are 0) | 7 days |
+| `reply_paid_from_first` | no paid number, credits above the threshold: every reply costs, from the first one (`used` and `free_limit` are 0) | 7 days |
 
-`reply_paid_from_first` begins with the latest of: the price switched on; the shop's automatic replies or automatic sending switched on; its last number's month over; credits added before anything was charged. (Any change of the sending settings, such as quiet hours, also begins it again: the database keeps one date for all of them.)
+`reply_paid_from_first` begins with the latest of: the price switched on; the shop's automatic replies or automatic sending switched on; its last number's month over; credits added. Once a reply was charged since the shop last had a number, only a new price switch or a new number's end can begin it again; saving quiet hours or a daily limit does not.
 
 After a second number the notices begin again: 80 % and 100 % of the 600.
 
