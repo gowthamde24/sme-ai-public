@@ -32,6 +32,12 @@ describe("the two production web settings files", () => {
     const wrong = Object.keys(deployed).filter((k) => !NOT_FLAGS(k) && declared[k] !== deployed[k]);
     expect(wrong).toEqual([]);
   });
+  it("PRICE_SAVE_SCREENS and CATEGORY_SCREENS (the price page and the categories) are in both: this branch is only ever merged with the owner's own typed line", () => {
+    for (const k of ["PRICE_SAVE_SCREENS", "CATEGORY_SCREENS"]) {
+      expect(declared[k], `${k} declared`).toBe("1");
+      expect(deployed[k], `${k} deployed`).toBe("1");
+    }
+  });
   it("AUTO_REPLY_SCREENS is in both (the Automatic replies page is live)", () => {
     expect(declared.AUTO_REPLY_SCREENS).toBe("1");
     expect(deployed.AUTO_REPLY_SCREENS).toBe("1");
