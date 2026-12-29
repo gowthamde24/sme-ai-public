@@ -78,6 +78,35 @@ def test_meta_gets_the_body_with_its_samples_and_a_marketing_template_also_its_o
     assert offer[0]["example"] == {"body_text": [["Ravi", "Sri Lakshmi Silks", "Diwali"]]} and offer[1] == {"type": "BUTTONS", "buttons": [{"type": "QUICK_REPLY", "text": "Stop promotions"}]}
 
 
+def test_a_reminder_template_with_one_place_is_reviewed_with_a_whole_text_in_it() -> None:
+    """It carries a campaign's whole text (docs/adr/0076): a name there would show Meta "a reminder from the shop: Ravi"."""
+    frame = "Hello, a reminder from the shop: {{1}} Thank you."
+    assert first_templates.sample_values(frame, "dues_reminder", "reminder") == [first_templates.SAMPLE_REMINDER] and len(first_templates.SAMPLE_REMINDER) > 30
+    assert first_templates.sample_values(frame, "our_words", "info") == ["Ravi"] and first_templates.sample_values("Hello {{1}}, from {{2}}: soon.", "x", "reminder") == ["Ravi", "Sri Lakshmi Silks"]
+
+
+@pytest.mark.parametrize(("body", "samples"), [
+    ("Hello {{1}}, we are open on Sunday too. Reply here to know more.", ["Ravi"]),
+    ("Hello {{1}}, thank you for coming to {{2}}. Reply here if you need anything.", ["Ravi", "Sri Lakshmi Silks"]),
+    ("Hello {{1}}, {{2}} is waiting for you on {{3}}. Reply here to change the time.", ["Ravi", "Sri Lakshmi Silks", "Sat 04 Jan, 05:30 PM"]),
+    ("Hello {{1}}, your visit is on {{3}}. See you soon at {{2}}, thank you.", ["Ravi", "Sri Lakshmi Silks", "Sat 04 Jan, 05:30 PM"]),   # by the variable's number, not by where it stands
+])
+def test_a_template_a_business_wrote_itself_goes_to_meta_with_real_looking_samples(w: World, body: str, samples: list[str]) -> None:
+    """29 Dec 2026: Meta was to read "Hello a sample message, ..." for a body with only the name, and the plain word "sample" for the visit's day and time."""
+    own = "/whatsapp/templates/f1000000-0000-4000-8000-0000000000a1"
+    saved = w.call("PUT", T + own, "a_owner", {"name": "our_own_words", "language": "en", "category": "utility", "purpose": "info", "body": body})
+    assert saved.status_code == 200, saved.text
+    assert w.call("POST", T + own + "/submit", "a_owner").status_code == 200
+    (sent,) = w.graph.templates_created
+    assert sent["components"] == [{"type": "BODY", "text": body, "example": {"body_text": [samples]}}]
+
+
+def test_the_third_sample_of_an_offer_is_a_label_and_never_a_time() -> None:
+    body = "Hello {{1}}, {{2}} has something new: {{3}}. Reply STOP to unsubscribe."
+    assert first_templates.sample_values(body, "our_own_offer", "offer") == ["Ravi", "Sri Lakshmi Silks", "Silk sarees"]
+    assert first_templates.sample_values(body, "festival_offer", "offer")[2] == "Diwali" and first_templates.sample_values(body, "continue_chat", "followup")[2] == "silk sarees"
+
+
 LABEL_CASES = [
     ("Silk sarees", None), ("Diwali", None), ("దీపావళి", None), ("Silk", None), ("A", "length"), ("a" * 31, "length"), ("a" * 30, None), (" Diwali", "length"), (None, "length"),
     ("Silk\nsarees", "text"), ("Silk  sarees", "text"), ("www.shop.in", "link"), ("https://x.in", "link"), ("shop.com", "link"), ("call@me", "link"),

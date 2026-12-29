@@ -7,7 +7,7 @@ What it does with one claimed message (the database has already decided that it 
                                                                        characters), else one `text` message
   * the window is CLOSED (Meta allows only an approved template)    -> the approved template the database named (its variables are the values the database filled: first name and business name; an older single-variable template takes the message text); no template -> failed
                                                                        `template_required`; a message with photos -> failed `window_closed` (photos cannot go in a template)
-  * Meta refuses: 131047 (outside the window) -> `window_closed`; 131026 (cannot be delivered to that number) -> `recipient_unreachable`; 190 / 401 (token) -> `not_configured`;
+  * Meta refuses: 131047 (outside the window) -> `window_closed`; 131026 (cannot be delivered to that number) -> `recipient_unreachable`; 131042 (no payment method at Meta) -> `payment_needed`; 190 / 401 (token) -> `not_configured`;
                   429, 5xx, 130429 / 131056 / 80007 (rate / pair rate / throughput) or the network -> transient (offered again, up to MAX_SEND_ATTEMPTS); any other 4xx -> `rejected`
 
 IDEMPOTENCY. Meta documents no idempotency key for sends. The message id travels as `biz_opaque_callback_data` (and "<id>:<n>" for a photo); the delivery webhook returns it, and the database then
@@ -37,6 +37,7 @@ _SPACES = re.compile(r"\s+")
 _RATE_CODES = {130429, 131056, 80007, 131048}
 _UNREACHABLE_CODES = {131026}
 _TOKEN_CODES = {190, 10}
+_PAYMENT_CODE = 131042   # no payment method at Meta: it delivers nothing that costs, a first message or a reply past the month's free ones
 
 
 def allow_list(raw: str | None) -> frozenset[str] | None:
@@ -86,6 +87,8 @@ def failure_of(result: GraphResult) -> SendResult:
     code = result.error_code
     if code == 131047:
         return SendResult(False, None, "window_closed")
+    if code == _PAYMENT_CODE:
+        return SendResult(False, None, "payment_needed")
     if code in _UNREACHABLE_CODES:
         return SendResult(False, None, "recipient_unreachable")
     if code in _TOKEN_CODES or result.status in (401, 403):

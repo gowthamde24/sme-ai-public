@@ -820,15 +820,15 @@
   }
  },
  "how.waits.1": {
-  "en": "Prices, discounts, advances and refunds",
-  "te": "ధరలు, డిస్కౌంట్లు, అడ్వాన్సులు, రీఫండ్‌లు",
-  "hi": "कीमतें, डिस्काउंट, एडवांस और पैसे वापस करना",
-  "kn": "ಬೆಲೆಗಳು, ಡಿಸ್ಕೌಂಟ್, ಅಡ್ವಾನ್ಸ್ ಮತ್ತು ಹಣ ವಾಪಸ್ ಕೊಡುವುದು",
-  "ta": "விலைகள், discounts, advances, refunds",
+  "en": "Last prices, discounts, advances and refunds",
+  "te": "ఆఖరి ధరలు, డిస్కౌంట్లు, అడ్వాన్సులు, రీఫండ్‌లు",
+  "hi": "आख़िरी कीमत, डिस्काउंट, एडवांस और पैसे वापस करना",
+  "kn": "ಕೊನೆಯ ಬೆಲೆಗಳು, ಡಿಸ್ಕೌಂಟ್, ಅಡ್ವಾನ್ಸ್ ಮತ್ತು ಹಣ ವಾಪಸ್ ಕೊಡುವುದು",
+  "ta": "இறுதி விலைகள், discounts, advances, refunds",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed",
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
    "ta": "draft"
   }
  },
@@ -8148,14 +8148,14 @@
   }
  },
  "h2.after.sub": {
-  "en": "Follow one enquiry. The only stop on the way is the moment money is involved. That waits for you.",
-  "te": "ఒక ఎంక్వైరీని అనుసరించండి. దారిలో ఆగేది డబ్బు విషయం వచ్చినప్పుడే. అది మీ కోసం ఎదురుచూస్తుంది.",
-  "hi": "एक एंक्वायरी के साथ चलिए। रास्ते में रुकना सिर्फ़ तब, जब पैसे की बात हो। वह आपका इंतज़ार करती है।",
-  "kn": "ಒಂದು ವಿಚಾರಣೆಯನ್ನು ಹಿಂಬಾಲಿಸಿ. ದಾರಿಯಲ್ಲಿ ನಿಲ್ಲುವುದು ಹಣದ ವಿಷಯ ಬಂದಾಗ ಮಾತ್ರ. ಅದು ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
+  "en": "Follow one enquiry. A simple price question is answered with your saved prices. A last price, a discount, a quote or a promise waits for you.",
+  "te": "ఒక ఎంక్వైరీని అనుసరించండి. మామూలు ధర అడిగితే మీరు సేవ్ చేసిన ధరలతో జవాబు వస్తుంది. ఆఖరి ధర, డిస్కౌంట్, కోట్ లేదా మాట ఇవ్వడం మీ కోసం ఆగుతాయి.",
+  "hi": "एक एंक्वायरी के साथ चलिए। सीधा दाम पूछने पर आपके सेव किए दाम से जवाब मिलता है। आख़िरी दाम, छूट, कोटेशन या कोई वादा आपका इंतज़ार करता है।",
+  "kn": "ಒಂದು ವಿಚಾರಣೆಯನ್ನು ಹಿಂಬಾಲಿಸಿ. ಸಾಮಾನ್ಯ ಬೆಲೆ ಕೇಳಿದರೆ ನೀವು ಉಳಿಸಿದ ಬೆಲೆಗಳಿಂದ ಉತ್ತರ ಸಿಗುತ್ತದೆ. ಕೊನೆಯ ಬೆಲೆ, ರಿಯಾಯಿತಿ, ಕೋಟ್ ಅಥವಾ ಭರವಸೆ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "h2.after.stop": {
@@ -8905,14 +8905,14 @@
   }
  },
  "h2.faq.5.a": {
-  "en": "Not on its own. Anything about money or promises waits in Needs you until you approve it.",
-  "te": "తనంతట కాదు. డబ్బు లేదా మాట ఇవ్వడం గురించి ఏదైనా, మీరు OK చెప్పే వరకు 'మీ కోసం'లో ఎదురుచూస్తుంది.",
-  "hi": "अपने आप नहीं। पैसे या वादे की कोई भी बात, आपके OK करने तक 'आपके लिए' में रुकी रहती है।",
-  "kn": "ತಾನಾಗಿ ಅಲ್ಲ. ಹಣ ಅಥವಾ ಮಾತಿನ ಬಗ್ಗೆ ಯಾವುದೇ ವಿಷಯ, ನೀವು ಓಕೆ ಮಾಡುವವರೆಗೆ 'ನಿಮಗಾಗಿ'ಯಲ್ಲಿ ಕಾಯುತ್ತದೆ.",
+  "en": "Not on its own. A discount, a last price or a delivery date waits in Needs you until you approve it. A simple price question is answered with the prices you saved.",
+  "te": "తనంతట కాదు. డిస్కౌంట్, ఆఖరి ధర లేదా డెలివరీ తేదీ మీరు OK చెప్పే వరకు 'మీ కోసం'లో ఎదురుచూస్తాయి. మామూలు ధర అడిగితే మీరు సేవ్ చేసిన ధరలతో జవాబు వస్తుంది.",
+  "hi": "अपने आप नहीं। छूट, आख़िरी दाम या डिलीवरी की तारीख़ आपके OK करने तक 'आपके लिए' में रुकी रहती है। सीधा दाम पूछने पर आपके सेव किए दाम से जवाब मिलता है।",
+  "kn": "ತಾನಾಗಿ ಅಲ್ಲ. ರಿಯಾಯಿತಿ, ಕೊನೆಯ ಬೆಲೆ ಅಥವಾ ಡೆಲಿವರಿ ದಿನಾಂಕ ನೀವು ಓಕೆ ಮಾಡುವವರೆಗೆ 'ನಿಮಗಾಗಿ'ಯಲ್ಲಿ ಕಾಯುತ್ತದೆ. ಸಾಮಾನ್ಯ ಬೆಲೆ ಕೇಳಿದರೆ ನೀವು ಉಳಿಸಿದ ಬೆಲೆಗಳಿಂದ ಉತ್ತರ ಸಿಗುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "h2.faq.6.q": {
@@ -19462,6 +19462,58 @@
    "ta": "draft"
   },
   "ta": "Pay per use"
+ },
+ "reply.wa": {
+  "en": "Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free_replies} a month free, then {reply_price} credits per 100.",
+  "te": "WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్.",
+  "hi": "WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "ta": "WhatsApp கட்டணம் Meta-வுக்குச் செல்கிறது, நாங்கள் எதுவும் சேர்ப்பதில்லை. Assistant எழுதி அனுப்பும் பதில்கள்: பணம் செலுத்திய எண் இருந்தால் மாதம் {free_replies} இலவசம், பிறகு 100-க்கு {reply_price} credits.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "v9.price.fine.replies": {
+  "en": "Prices in INR, excluding GST. Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free_replies} a month free, then {reply_price} credits per 100. Calls and WhatsApp are set up with you during early access.",
+  "te": "ధరలు రూపాయల్లో, GST అదనం. WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్. కాల్స్, WhatsApp ఎర్లీ యాక్సెస్‌లో మీతో కలిసి సెటప్ చేస్తాం.",
+  "hi": "कीमतें रुपयों में, GST अलग। WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट। कॉल और WhatsApp अर्ली एक्सेस में आपके साथ मिलकर सेट करते हैं।",
+  "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ. ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್. ಕಾಲ್, ವಾಟ್ಸಾಪ್ ಅನ್ನು ಅರ್ಲಿ ಆಕ್ಸೆಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಸೇರಿ ಸೆಟಪ್ ಮಾಡುತ್ತೇವೆ.",
+  "ta": "விலைகள் ரூபாயில், GST தனி. WhatsApp கட்டணம் Meta-வுக்குச் செல்கிறது, நாங்கள் எதுவும் சேர்ப்பதில்லை. Assistant எழுதி அனுப்பும் பதில்கள்: பணம் செலுத்திய எண் இருந்தால் மாதம் {free_replies} இலவசம், பிறகு 100-க்கு {reply_price} credits. Calls, WhatsApp ஆரம்ப அணுகலில் உங்களுடன் சேர்ந்து அமைக்கிறோம்.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "post.v9.price.fine.replies": {
+  "en": "Prices in INR, excluding GST. Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free_replies} a month free, then {reply_price} credits per 100. Our team helps you set up calls and WhatsApp.",
+  "te": "ధరలు రూపాయల్లో, GST అదనం. WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free_replies} ఫ్రీ, తర్వాత 100కి {reply_price} క్రెడిట్స్. కాల్స్, WhatsApp సెటప్‌లో మా టీమ్ హెల్ప్ చేస్తుంది.",
+  "hi": "कीमतें रुपयों में, GST अलग। WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free_replies} फ़्री, फिर 100 के {reply_price} क्रेडिट। कॉल और WhatsApp के सेटअप में हमारी टीम मदद करती है।",
+  "kn": "ಬೆಲೆಗಳು ರೂಪಾಯಿಯಲ್ಲಿ, ಜಿಎಸ್‌ಟಿ ಪ್ರತ್ಯೇಕ. ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free_replies} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {reply_price} ಕ್ರೆಡಿಟ್ಸ್. ಕಾಲ್ಸ್ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಸೆಟಪ್‌ಗೆ ನಮ್ಮ ತಂಡ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+  "ta": "விலைகள் ரூபாயில், GST தனி. WhatsApp கட்டணம் Meta-வுக்குச் செல்கிறது, நாங்கள் எதுவும் சேர்ப்பதில்லை. Assistant எழுதி அனுப்பும் பதில்கள்: பணம் செலுத்திய எண் இருந்தால் மாதம் {free_replies} இலவசம், பிறகு 100-க்கு {reply_price} credits. Calls, WhatsApp அமைக்க எங்கள் குழு உதவும்.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
+ },
+ "reply.pp.sh.6": {
+  "en": "No charge for AI actions, only for automatic WhatsApp replies",
+  "te": "AI యాక్షన్స్‌కి ఛార్జ్ లేదు, ఆటోమేటిక్ WhatsApp రిప్లైలకి మాత్రమే ఉంటుంది",
+  "hi": "AI के कामों का कोई चार्ज नहीं, सिर्फ़ ऑटोमैटिक WhatsApp जवाबों का है",
+  "kn": "ಎಐ ಮಾಡುವ ಕೆಲಸಗಳಿಗೆ ಚಾರ್ಜ್ ಇಲ್ಲ, ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್‌ಗೆ ಮಾತ್ರ ಇದೆ",
+  "ta": "AI actions-க்குக் கட்டணம் இல்லை, தானியங்கி WhatsApp பதில்களுக்கு மட்டும் உண்டு",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft",
+   "ta": "draft"
+  }
  },
  "post.v9.price.fine": {
   "en": "Prices in INR, excluding GST. WhatsApp messages are charged at Meta's rates. Our team helps you set up calls and WhatsApp.",

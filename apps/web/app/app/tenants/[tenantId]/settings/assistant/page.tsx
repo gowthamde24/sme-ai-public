@@ -15,6 +15,8 @@ import { readAssistantNameForEdit } from "@/lib/assistant/source";
 import { CALL_LANG_NAMES, type CallLang } from "@/lib/assistant/types";
 import { autonomyChoice } from "@/lib/assistant/autonomy";
 import { getAutonomy } from "@/lib/api/autonomy";
+import { readReplyPrice } from "@/lib/api/reply-price";
+import { ReplyPriceForOwner } from "@/components/v2/app/billing/ReplyPriceForOwner";
 import { getHowSpeaks } from "@/lib/api/how-speaks";
 import { getOutboxSettings } from "@/lib/api/outbox";
 import { readAutoReply } from "@/lib/auto-reply/source";
@@ -53,7 +55,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
   const t = (k: string, vars?: Record<string, string>) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => vars?.[n] ?? "");
   const training = `${base}/ai-team/training`;
   const tw = wordsFor(lang, ["vo.style.d."], ["vc.tone.friendly", "vc.tone.respectful", "vc.tone.quick", "otp.style.professional", "otp.style.calm_caring", "otp.style.cheerful", "otp.style.confident"]);
-  const [profile, name, picker, auto, speaks, limits, autonomy, sending] = await Promise.all([
+  const [profile, name, picker, auto, speaks, limits, autonomy, sending, replyPrice] = await Promise.all([
     soft(() => getWorkspaceProfile(user.accessToken, tenantId)),
     assistantScreens() === "on" ? soft(() => readAssistantNameForEdit(ctx)) : Promise.resolve(null),
     voicePickerScreens() !== "off" ? soft(() => readVoicePicker(ctx)) : Promise.resolve(null),
@@ -62,6 +64,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
     soft(() => readLimitsRaw(ctx)),
     soft(() => getAutonomy(user.accessToken, tenantId)),
     soft(() => getOutboxSettings(user.accessToken, tenantId)),
+    soft(() => readReplyPrice(user.accessToken, tenantId)),
   ]);
   // the one tone: `talk_training.doc.tone` (the voice card's How it talks, Talk training and Adjust all write it); an old value stays readable (warm is friendly)
   const toneName = (id: string) => (tw[`vc.tone.${id}`] ?? tw[`otp.style.${id}`] ?? id);
@@ -107,7 +110,7 @@ export default async function AssistantGroup({ params }: PageProps<"/app/tenants
       ) : null}
       {autonomy ? (
         <section data-part="autonomy-section" className={surface}>
-          <AutonomyChoice words={words} initial={autonomy} canEdit={role === "owner"} save={saveAutonomyAction.bind(null, tenantId)} rulesHref={`${training}?section=rules`} setupHref={`${base}/settings/all?section=assistant`} />
+          <AutonomyChoice words={words} initial={autonomy} canEdit={role === "owner"} save={saveAutonomyAction.bind(null, tenantId)} cost={replyPrice ? <ReplyPriceForOwner price={replyPrice} lang={lang} base={base} owner={role === "owner"} /> : null} rulesHref={`${training}?section=rules`} setupHref={`${base}/settings/all?section=assistant`} />
         </section>
       ) : null}
     </>

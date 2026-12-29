@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -234,3 +234,16 @@ class InvoiceOut(_Out):
 class InvoicesOut(_Out):
     items: list[InvoiceOut]
 
+
+class AutoRepliesOut(_Out):
+    """GET /billing/auto-replies (docs/contracts/reply-price.md): the automatic WhatsApp replies of the running month and what they cost. `enabled` false: replies cost nothing, show no price."""
+
+    enabled: bool
+    used: int
+    free_limit: int                # all paid numbers together: two = 600
+    has_paid_number: bool
+    resets_on: date                # the day in India on which the count starts again
+    price_credits_per_100: float
+    charged_credits: float         # this month
+    wallet_credits: float
+    low_credits: bool              # the threshold of the low-balance notice; never true for a billing-exempt workspace

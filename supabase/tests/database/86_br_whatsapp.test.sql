@@ -97,7 +97,7 @@ select is(pg_temp.j(pg_temp.sc('a_owner', format($q$select public.whatsapp_accou
 -- ---------------------------------------------------------------------------------------------
 -- D. templates
 -- ---------------------------------------------------------------------------------------------
-create function pg_temp.tpl(p_user text, p_id text, p_name text default 'shop_update', p_lang text default 'en', p_purpose text default 'followup', p_body text default 'An update from our shop: {{1}} Reply STOP to stop.') returns text language sql as $$
+create function pg_temp.tpl(p_user text, p_id text, p_name text default 'followup_nudge', p_lang text default 'en', p_purpose text default 'followup', p_body text default 'Hello {{1}}, an update from {{2}}. Reply STOP to stop.') returns text language sql as $$
   select pg_temp.sc(p_user, format($q$select public.wa_template_save(%L, %L, %L, %L, 'utility', %L, %L)$q$, tests.rid(p_id), tests.tid('a'), p_name, p_lang, p_purpose, p_body)) $$;
 select is(pg_temp.tpl('a_sales', 't1'), 'ERR:42501', 'D: Sales cannot make a template');
 select is(pg_temp.j(pg_temp.tpl('a_admin', 't1'), 'status'), 'draft', 'D: an Admin makes a draft');
@@ -220,7 +220,7 @@ select is(pg_temp.j(pg_temp.sub('m2', (select (r ->> 'lead_id')::uuid from br_w)
 create temp table br_c2 as select pg_temp.sch(format('select public.scheduler_claim_due(%L, 10)', tests.tid('a')))::jsonb as r;
 select is((select jsonb_array_length(r) from br_c2), 2, 'F: the worker claims it (and the first message again, still unmarked)');
 select is((select x -> 'wa' ->> 'window_open' from br_c2, jsonb_array_elements(r) x where x ->> 'id' = tests.rid('m2')::text), 'false', 'F: the window is closed 25 hours after the customer''s message');
-select is((select x -> 'wa' -> 'template' ->> 'name' from br_c2, jsonb_array_elements(r) x where x ->> 'id' = tests.rid('m2')::text), 'shop_update', 'F: the approved template of the kind "followup" in English is named');
+select is((select x -> 'wa' -> 'template' ->> 'name' from br_c2, jsonb_array_elements(r) x where x ->> 'id' = tests.rid('m2')::text), 'followup_nudge', 'F: the approved template of the kind "followup" in English is named');
 select is((select x -> 'wa' -> 'template' ->> 'language' from br_c2, jsonb_array_elements(r) x where x ->> 'id' = tests.rid('m2')::text), 'en', 'F: ...with its language');
 select is(pg_temp.j(pg_temp.sub('m3', (select (r ->> 'lead_id')::uuid from br_w), 'Your order is on its way.', 'order_status'), 'status'), 'queued', 'F: an order-status message');
 select pg_temp.pin('2026-10-06T15:34:00+05:30');

@@ -51,4 +51,19 @@ describe("Needs you: WhatsApp cannot start conversations (the account at Meta ha
   it("the sentence is our own words in every language (te/hi/kn draft), made from ref 'payment'", () => {
     expect(needsSentence({ kind: "whatsapp_payment_needed", ref: "payment", summary: API_ITEM.summary } as never, WORDS, () => "")).toBe("Your WhatsApp account at Meta has no payment method. Add one in WhatsApp Manager, then send your first message again.");
   });
+
+  it("while replies are refused too (ref 'payment_replies') it says so, on the row and as the sentence, with the same two buttons", () => {
+    const summary = "WhatsApp is not delivering your messages. Add a payment method at Meta.";
+    const card = classic({ kind: "whatsapp_payment_needed", ref: "payment_replies", customer: "WhatsApp", city: null, agent: "followup_desk", summary, amount_paise: null, target: { type: "whatsapp", id: U }, href: CHATS });
+    render(
+      <NeedsProvider initial={[{ ...card, key: `whatsapp_payment_needed-${U}` }]} waiting={1}>
+        <NeedsYou words={WORDS} role="owner" actions={fakeActions()} now={NOW} lang="en" />
+      </NeedsProvider>,
+    );
+    const row = document.querySelector("[data-needs-row]") as HTMLElement;
+    expect(row).toHaveTextContent(summary);
+    expect(row).not.toHaveTextContent("first message");
+    expect(within(row).getByRole("link", { name: "Add payment" })).toHaveAttribute("href", META_PAYMENT_URL);
+    expect(needsSentence({ kind: "whatsapp_payment_needed", ref: "payment_replies", summary } as never, WORDS, () => "")).toBe(summary);
+  });
 });

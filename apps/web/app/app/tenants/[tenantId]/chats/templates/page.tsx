@@ -27,8 +27,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * /app/tenants/[tenantId]/chats/templates: the third tab of Chats (owner, 16 Nov: moved out of the WhatsApp connection page). The WhatsApp message templates, the same table with "Send drafts to WhatsApp for review" and "Check WhatsApp's answer" (Owner and Admin; sending needs the second factor, which the API asks). The WhatsApp connection page keeps only the number.
+ ?new=1 opens the page with the "New template" form open.
  */
-export default async function TemplatesPage({ params }: PageProps<"/app/tenants/[tenantId]/chats/templates">) {
+export default async function TemplatesPage({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/chats/templates">) {
   const user = await requireUser();
   const { tenantId } = await params;
   if (!isCanonicalUuid(tenantId)) notFound();
@@ -53,7 +54,7 @@ export default async function TemplatesPage({ params }: PageProps<"/app/tenants/
     escalate(error);
     throw error;
   }
-  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working"]);
+  const words = wordsFor(lang, ["wa.", "apierr.", "problem.", "today.lang."], ["dta.btn.working", "jobs.tb.s3.account", "jobs.tb.s3.today"]);
   return (
     <main className={pageMain} lang={lang}>
       <PageTop title={t(templatesPlain() ? "wa.tpl.plain.title" : "chats6.tab.templates")} sub={t("chats6.tab.templates.sub")} />
@@ -64,6 +65,9 @@ export default async function TemplatesPage({ params }: PageProps<"/app/tenants/
             plain={templatesPlain()}
             words={words}
             items={templates.data}
+            business={tenant.name}
+            lang={lang}
+            startOpen={(await searchParams)?.new === "1"}
             actions={{ create: createTemplateAction.bind(null, tenantId), submitDrafts: submitDraftsAction.bind(null, tenantId), submitOne: submitTemplateAction.bind(null, tenantId), sync: syncTemplatesAction.bind(null, tenantId) }}
           />
         ) : (

@@ -168,7 +168,7 @@ function parseEvents(v: unknown): OutboxEvent[] | null {
   });
 }
 
-export const OUTBOX_FAILURES = ["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured"] as const;
+export const OUTBOX_FAILURES = ["adapter_error", "timeout", "rejected", "window_closed", "template_required", "recipient_unreachable", "rate_limited", "not_configured", "payment_needed"] as const;
 export type OutboxFailure = (typeof OUTBOX_FAILURES)[number] | "other";
 /** A closed word: one of `known`, `other` for a word this screen does not know yet (a newer API), a contract error only when it is not a word at all. */
 function word<const T extends readonly string[]>(known: T, v: unknown, field: string): T[number] | "other" {

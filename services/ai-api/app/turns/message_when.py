@@ -238,6 +238,7 @@ _GROUP = {
     **dict.fromkeys(("no_opt_in",), "consent"),
     **dict.fromkeys(("daily_limit", "auto_limit", "rate_limited", "throughput", "spam_limited"), "limit"),
     **dict.fromkeys(("not_configured", "token_expired"), "connect"),
+    "payment_needed": "payment",
 }
 WHY: dict[str, dict[str, str]] = {
     "en": {
@@ -249,6 +250,7 @@ WHY: dict[str, dict[str, str]] = {
         "consent": "They have not agreed to WhatsApp messages yet. Ask for their consent first, or wait until they write.",
         "limit": "The limit of messages is reached for now. Try again tomorrow.",
         "connect": "WhatsApp is not connected any more. Connect it again in Settings.",
+        "payment": "WhatsApp is not delivering your messages. Add a payment method at Meta, then try again.",
         "other": "WhatsApp did not take it. Open the chat to see why and what to do.",
     },
     "te": {
@@ -260,6 +262,7 @@ WHY: dict[str, dict[str, str]] = {
         "consent": "WhatsApp మెసేజ్‌లకు వాళ్ళు ఇంకా ఒప్పుకోలేదు. ముందు వాళ్ళ అనుమతి అడగండి, లేదా వాళ్ళు రాసే వరకు ఆగండి.",
         "limit": "ప్రస్తుతానికి మెసేజ్‌ల పరిమితి అయిపోయింది. రేపు మళ్ళీ ప్రయత్నించండి.",
         "connect": "WhatsApp కనెక్షన్ తెగిపోయింది. సెట్టింగ్స్‌లో మళ్ళీ కనెక్ట్ చేయండి.",
+        "payment": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేసి, మళ్ళీ ట్రై చేయండి.",
         "other": "WhatsApp దాన్ని తీసుకోలేదు. ఎందుకో, ఏం చేయాలో చూడడానికి చాట్ తెరవండి.",
     },
     "hi": {
@@ -271,6 +274,7 @@ WHY: dict[str, dict[str, str]] = {
         "consent": "उन्होंने WhatsApp मैसेज के लिए अभी हाँ नहीं कहा है। पहले उनकी सहमति लीजिए, या उनके लिखने का इंतज़ार कीजिए।",
         "limit": "अभी मैसेज की सीमा पूरी हो गई है। कल फिर कोशिश कीजिए।",
         "connect": "WhatsApp अब जुड़ा हुआ नहीं है। सेटिंग्स में फिर से जोड़िए।",
+        "payment": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें, फिर दोबारा कोशिश करें।",
         "other": "WhatsApp ने इसे नहीं लिया। क्यों, और क्या करना है, यह चैट खोलकर देखिए।",
     },
     "kn": {
@@ -282,6 +286,7 @@ WHY: dict[str, dict[str, str]] = {
         "consent": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್‌ಗೆ ಅವರು ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ. ಮೊದಲು ಅವರ ಒಪ್ಪಿಗೆ ಕೇಳಿ, ಅಥವಾ ಅವರು ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
         "limit": "ಸದ್ಯಕ್ಕೆ ಮೆಸೇಜ್‌ಗಳ ಮಿತಿ ಮುಗಿದಿದೆ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         "connect": "ವಾಟ್ಸಾಪ್ ಸಂಪರ್ಕ ಕಡಿದಿದೆ. ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",
+        "payment": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         "other": "ವಾಟ್ಸಾಪ್ ಅದನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ. ಯಾಕೆ, ಏನು ಮಾಡಬೇಕು ಎಂದು ನೋಡಲು ಚಾಟ್ ತೆರೆಯಿರಿ.",
     },
 }

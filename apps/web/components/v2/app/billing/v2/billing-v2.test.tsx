@@ -43,6 +43,17 @@ describe("Billing v2: the wallet", () => {
     expect(line("find_customers")).toHaveTextContent("After that, each search is 39 credits.");
     expect(line("whatsapp")).toHaveTextContent("WhatsApp costs what Meta charges. We add nothing.");
   });
+  it("while automatic replies cost credits it says so beside Meta's fee, and no longer that answers cost nothing", () => {
+    render(<BillingV2 {...props("normal", { replies: { free: "90", price: "23" } })} />);
+    expect(line("whatsapp")).toHaveTextContent("Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number 90 a month free, then 23 credits per 100.");
+    expect(document.body.textContent).not.toContain("Nothing is charged for the assistant's actions or answers.");
+    cleanup();
+    render(<BillingV2 {...props("normal", { replies: { free: null, price: "23" } })} />);
+    expect(line("whatsapp")).toHaveTextContent("charged from the first one: 23 credits per 100");
+    cleanup();
+    render(<BillingV2 {...props()} />);
+    expect(document.body.textContent).toContain("Nothing is charged for the assistant's actions or answers.");
+  });
   it("a normal month shows no chip and no upgrade hint", () => {
     render(<BillingV2 {...props()} />);
     expect(document.querySelectorAll(".bl-chip")).toHaveLength(2) /* Preview and Most popular */;

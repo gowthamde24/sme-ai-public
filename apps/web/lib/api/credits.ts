@@ -48,7 +48,7 @@ export function parseTopups(json: unknown): Topup[] {
     return { orderId: str(x.order_id, "order_id", 80), state, addedText: text(x.added_text, "added_text"), totalText: text(x.total_text, "total_text"), failureText: optStr(x.failure_text, "failure_text", 200), createdAt: str(x.created_at, "created_at", 40), paidAt: optStr(x.paid_at, "paid_at", 40), invoiceNumber: optStr(x.invoice_number, "invoice_number", 20), refunded: x.refunded === true };
   }, 50);
 }
-export type StatementItem = { at: string; kind: "credit" | "usage" | "refund" | "expiry"; label: string; amountPaise: number; amountText: string; balanceAfterText: string; invoiceNumber: string | null };
+export type StatementItem = { at: string; kind: "credit" | "usage" | "refund" | "expiry"; label: string; amountPaise: number; amountText: string; balanceAfterText: string; invoiceNumber: string | null; /** automatic WhatsApp replies (`ref`): how many the line is for, or "back" = one was not delivered and is paid back; worded in the person's language */ replies?: number | "back" };
 /** `openingText` / `closingText`: the balance at the start and the end of the period (C1: the closing line equals the balance when no `to` is given); null when the API does not send them. */
 export type Statement = { items: StatementItem[]; hasMore: boolean; nextBefore: string | null; balanceText: string; openingText: string | null; closingText: string | null };
 /** A period of the statement: two real dates (India time, both days included), `from` not after `to`. */
@@ -61,13 +61,19 @@ export const isDay = (v: unknown): v is string => {
 };
 export const rangeOf = (from: unknown, to: unknown): StatementRange | null => (isDay(from) && isDay(to) && from <= to ? { from, to } : null);
 const KINDS = ["credit", "usage", "refund", "expiry"] as const;
+/** `auto_replies:<day>:<how many>` or `reply:<id>` (docs/contracts/reply-price.md); any other line keeps the API's own label. */
+function repliesOf(ref: unknown): Pick<StatementItem, "replies"> {
+  if (typeof ref !== "string") return {};
+  const n = /^auto_replies:[^:]{1,40}:(\d{1,7})$/.exec(ref);
+  return n ? { replies: Number(n[1]) } : /^reply:.+/.test(ref) ? { replies: "back" } : {};
+}
 export function parseStatement(json: unknown): Statement {
   const x = rec(json, "statement");
   return {
     items: readRows(x.items, "items", (r) => {
       const i = rec(r, "item");
       const kind = (KINDS as readonly string[]).includes(i.kind as string) ? (i.kind as StatementItem["kind"]) : "credit";
-      return { at: str(i.at, "at", 40), kind, label: str(i.label, "label", 160), amountPaise: int(i.amount_paise, "amount_paise", -10_000_000_00, 10_000_000_00), amountText: text(i.amount_text, "amount_text"), balanceAfterText: text(i.balance_after_text, "balance_after_text"), invoiceNumber: optStr(i.invoice_number, "invoice_number", 20) };
+      return { at: str(i.at, "at", 40), kind, label: str(i.label, "label", 160), amountPaise: int(i.amount_paise, "amount_paise", -10_000_000_00, 10_000_000_00), amountText: text(i.amount_text, "amount_text"), balanceAfterText: text(i.balance_after_text, "balance_after_text"), invoiceNumber: optStr(i.invoice_number, "invoice_number", 20), ...repliesOf(i.ref) };
     }, 100),
     hasMore: x.has_more === true,
     nextBefore: optStr(x.next_before, "next_before", 80),

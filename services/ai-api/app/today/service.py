@@ -75,6 +75,16 @@ def india_time(iso: str) -> str:
     return f"{t.strftime('%a')} {t.day} {t.strftime('%b')}, {t.strftime('%H:%M')}"
 
 
+_REPLY_PRICE = {   # what an automatic WhatsApp reply costs (docs/contracts/reply-price.md)
+    "reply_free_80": "{used} of your {free} free automatic replies this month are used. After that, 100 replies cost {price} credits, taken from your credits.",
+    "reply_free_used": "Your {free} free automatic replies this month are used. From now on 100 replies cost {price} credits, taken from your credits. You have {wallet} credits.",
+    "reply_free_used_add_credits": "Your {free} free automatic replies this month are used and you have {wallet} credits. Add credits, or your customers' messages wait for you.",
+    "reply_credits_low": "Your credits are almost used up: {wallet} are left. Automatic replies and calls use them. Add credits so they do not stop.",
+    "reply_credits_empty": "Your credits are used up, so the assistant does not answer on WhatsApp by itself. Your customers' messages wait for you. Add credits and it answers again.",
+    "reply_paid_from_first": "Automatic WhatsApp replies cost {price} credits per 100, taken from your credits. You have {wallet} credits. With a phone number from us, 300 replies a month are free.",
+}
+
+
 def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -> str:
     if kind == "quote_approval":
         total = format_rupees(amount) if amount is not None else "an amount to check"
@@ -108,12 +118,17 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
         return "Add your prices so the phone assistant can answer them: a price on each item, or a price list. Until then it tells callers the team will call back."
     if kind == "indiamart_key_expired":
         return "IndiaMART no longer accepts your key, so no new IndiaMART leads are coming in. A key lasts 7 days: paste a new one on the Connectors page."
+    if kind == "whatsapp_payment_needed" and ref == "payment_replies":
+        return "WhatsApp is not delivering your messages. Add a payment method at Meta."
     if kind == "whatsapp_payment_needed":
         return "WhatsApp cannot start conversations: your account at Meta has no payment method. Add one there, then send a message again."
     if kind == "auto_replies_paused" and ref == "away_message":
         return "The away message is paused: very many messages in the last 24 hours. You can answer your customers yourself. It starts again by itself."
     if kind == "auto_replies_paused":
         return "Automatic replies are paused: very many messages in the last 24 hours. You can answer your customers yourself. They start again by themselves."
+    if kind in _REPLY_PRICE:   # ref: "used|free_limit|price_credits_per_100|wallet_credits|resets_on"
+        used, free, price, wallet = (ref.split("|") + ["", "", "", ""])[:4]
+        return _REPLY_PRICE[kind].format(used=used, free=free, price=price, wallet=wallet)
     if kind == "crm_push_failing":
         return f"{_TOOLS.get(ref, 'A connected tool')} is not receiving your results: some could not be sent after several tries. Open Connectors to see why."
     if kind == "credits_low":

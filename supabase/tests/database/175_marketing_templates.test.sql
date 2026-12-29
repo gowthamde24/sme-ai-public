@@ -67,20 +67,21 @@ select pg_temp.sc('a_owner', format($q$select public.whatsapp_account_save(%L, '
 select pg_temp.sc('a_owner', format($q$select public.whatsapp_account_set_status(%L, 'active')$q$, tests.tid('a')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'submitted')$q$, tests.tid('a'), tests.rid('t1')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'approved')$q$, tests.tid('a'), tests.rid('t1')));
-select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, 'info_with_button', 'en', 'marketing', 'info', 'Hello {{1}}, this is {{2}} with a short note for you.', 'Stop promotions')$q$, tests.rid('t4'), tests.tid('a')));
+select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, 'followup_nudge', 'en', 'marketing', 'followup', 'Hello {{1}}, this is {{2}} with a short note for you.', 'Stop promotions')$q$, tests.rid('t4'), tests.tid('a')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'submitted')$q$, tests.tid('a'), tests.rid('t4')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'approved')$q$, tests.tid('a'), tests.rid('t4')));
 create function pg_temp.ctx(p_category text) returns jsonb language sql as $$
   select app.wa_send_context(jsonb_populate_record(null::public.outbox_messages, jsonb_build_object('id', gen_random_uuid(), 'tenant_id', tests.tid('a'), 'lead_id', tests.rid('a_lead'), 'contact_id', tests.rid('a_contact'), 'category', p_category, 'language', 'en')), now()) $$;
 update public.contacts set marketing_consent = 'granted', marketing_consent_at = now(), marketing_consent_via = 'owner_recorded', marketing_consent_note = 'said yes in shop', marketing_consent_by = tests.uid('a_owner') where id = tests.rid('a_contact');   -- a marketing template needs it when it goes (998804)
-select is(pg_temp.ctx('info') -> 'template' ->> 'opt_out', 'true', 'C1 the message of a template with a button is sent with the button');
-select is(pg_temp.ctx('info') -> 'template' ->> 'name', 'info_with_button', 'C2 ... and names the template');
-select is(jsonb_array_length(pg_temp.ctx('info') -> 'template' -> 'variables'), 2, 'C3 ... with the same two structured values as before');
+select is(pg_temp.ctx('followup') -> 'template' ->> 'opt_out', 'true', 'C1 the message of a template with a button is sent with the button');
+select is(pg_temp.ctx('followup') -> 'template' ->> 'name', 'followup_nudge', 'C2 ... and names the template');
+select is(jsonb_array_length(pg_temp.ctx('followup') -> 'template' -> 'variables'), 2, 'C3 ... with the same two structured values as before');
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'disabled')$q$, tests.tid('a'), tests.rid('t4')));
-select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, 'info_plain', 'en', 'utility', 'info', 'Hello {{1}}, this is {{2}} with a short note for you.')$q$, tests.rid('t5'), tests.tid('a')));
+select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, 'after_visit_thanks', 'en', 'utility', 'followup', 'Hello {{1}}, this is {{2}} with a short note for you.')$q$, tests.rid('t5'), tests.tid('a')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'submitted')$q$, tests.tid('a'), tests.rid('t5')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'approved')$q$, tests.tid('a'), tests.rid('t5')));
-select is(pg_temp.ctx('info') -> 'template' ->> 'opt_out', null, 'C4 a template without a button does not say so');
+select is(pg_temp.ctx('followup') -> 'template' ->> 'name', 'after_visit_thanks', 'C4a the next one goes');
+select is(pg_temp.ctx('followup') -> 'template' ->> 'opt_out', null, 'C4 a template without a button does not say so');
 
 -- D. a tap on "Stop promotions"
 create function pg_temp.inb(p_wamid text, p_from text, p_kind text, p_text text, p_optout boolean default false) returns text language sql as $$

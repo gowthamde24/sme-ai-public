@@ -94,7 +94,7 @@ class OutgoingMessage:
 class SendResult:
     ok: bool
     adapter_message_id: str | None = None
-    # adapter_error | timeout | rejected | window_closed | template_required | recipient_unreachable | rate_limited | not_configured
+    # adapter_error | timeout | rejected | window_closed | template_required | recipient_unreachable | rate_limited | not_configured | payment_needed
     failure_code: str | None = None
     # a transient trouble (the provider is busy or unreachable): the message is not marked failed, it is offered again when its claim lapses, up to MAX_SEND_ATTEMPTS times
     retry: bool = False

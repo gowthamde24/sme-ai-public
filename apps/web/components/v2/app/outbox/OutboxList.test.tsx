@@ -401,6 +401,7 @@ describe("the person first, in every tab (owner, 27 Dec 2026: every card said 'a
     [blocked("no_phone"), "Not sent: no phone number is saved for this customer.", "Add the phone number", "/leads/"],
     [blocked("daily_limit"), "Not sent: this customer already got the most messages allowed in one day.", "Change the sending settings", "/settings?section=agent"],
     [blocked("send_failed", { status: "failed", failure_code: "not_configured" } as never), "WhatsApp is not connected, so it did not go.", "Connect WhatsApp", "/integrations/whatsapp"],
+    [blocked("send_failed", { status: "failed", failure_code: "payment_needed" } as never), "WhatsApp is not delivering your messages. Add a payment method at Meta.", null, null],
     [blocked("send_failed", { status: "failed", failure_code: "window_closed" } as never), "The customer's 24 hours were over, so WhatsApp did not take it.", "Open the chat", "/chats/"],
   ])("Blocked: one plain sentence why, and a real button when there is something to do", (m, why, step, path) => {
     show([m], { tab: "blocked" });

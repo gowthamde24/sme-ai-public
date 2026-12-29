@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { appDict } from "@/i18n/app";
 import type { Template } from "@/lib/api/whatsapp";
-import { STARTER_LANGUAGES, STARTERS, startersAreValid, starterName } from "@/lib/templates/starters";
+import { STARTER_LANGUAGES, STARTERS, starterName } from "@/lib/templates/starters";
+import { bodyProblem } from "@/lib/templates/new-template";
 
 import { TemplatesList } from "./TemplatesList";
 
@@ -16,7 +17,7 @@ const actions = (create = vi.fn(async (i: { id: string; name: string; language: 
 
 describe("ready-made messages", () => {
   it("every message passes the form's own checks in all four languages, names no business type, and has one name for the customer", () => {
-    expect(startersAreValid()).toBe(true);
+    for (const s of STARTERS) for (const l of STARTER_LANGUAGES) expect(bodyProblem(s[l]), `${s.id} ${l}`).toBeNull();
     expect(STARTERS.map((s) => s.id)).toEqual(["festival_offer", "new_stock", "visit_reminder", "payment_reminder"]);
     for (const s of STARTERS) {
       expect(`${s.en} ${s.te} ${s.hi} ${s.kn}`).not.toMatch(/saree|silk|cloth|shop|stock|दुकान|షాప్|సరుకు|ಅಂಗಡಿ|ಸರಕು/i);

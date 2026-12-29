@@ -56,6 +56,13 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   // Cartesia voice near or past its limit (C1, 6 Nov): the API's own sentence, and Plan & usage
   voice_credits: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   credits_low: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" }, // C1's balance-low item (target {type: "billing"}): opens Credits and billing
+  // what automatic WhatsApp replies cost (29 Dec 2026; target {type: "billing"}): title and sentence are worded on the server (lib/billing/reply-notice.ts)
+  reply_paid_from_first: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_free_80: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_free_used: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_free_used_add_credits: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_credits_low: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_credits_empty: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a connected CRM or sheet gave up on a result (migration 20261231992330, target {type: "connectors"}): opens Connectors
   crm_push_failing: { kind: "today.kind.crm", step: "today.step.crm", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // an extra line could not be renewed (26 Nov 2026, EXTRA_LINES): the API's own sentence, target {type: "billing"}: opens Credits and billing
@@ -318,6 +325,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const enquiryDone = leadId ? () => void decide(() => ctx.actions!.enquiryDone!(leadId), { safe: true }) : null;
   // the heads-up's "customer" is the account itself: said in the person's language (the API sends English)
   const pay = item.kind === "whatsapp_payment_needed";
+  const payKey = item.ref === "payment_replies" ? "today.ns.payment_replies" : "today.ns.payment"; // replies are refused too, or only first messages
   // "Move the visit" / "Cancel the visit" and "Leave it": only where the API said which wish it is and this screen may decide (Owner, Admin, Sales); else the row only opens the call
   const vc = item.kind === "visit_change_requested" && item.visitChange && ctx.role !== "viewer" && ctx.actions?.visitChange ? item.visitChange : null;
   // WHAT changes is said on the row (worded on the server: item.visitChange.line); a move without the agreed new time offers the call as the main button and no "Move the visit"
@@ -359,7 +367,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
   const name = nm;
   // the row is SHORT (owner, 4 Nov: "Quote | Lakshmi · ₹40,000"): the amount when there is one, the hot lead's own gist (English only, as before), else just the name; the API's full sentence is in the opened card
   // a kind whose summary is OUR words (OWN_WORDS: the Lead Finder's "fit 64 · low stock") is short already and shown in every language
-  const reason = rf ? say(words, "today.ns.refusal") : vcLine ? vcLine : pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
+  const reason = rf ? say(words, "today.ns.refusal") : vcLine ? vcLine : pay ? say(words, payKey) : paused ? say(words, `today.ns.${paused}`) : item.rowLine !== undefined ? item.rowLine : item.kind === "enquired_again" ? say(words, "today.sum.enquired.row") : OWN_WORDS.includes(item.kind) ? item.summary : item.amount_paise !== null ? formatRupeesShort(item.amount_paise) : item.kind === "hot_lead_waiting" && ctx.lang === "en" ? item.summary : item.kind === "voice_credits" ? item.summary : "";
   const tag = item.prospect?.needsOk ? say(words, "today.prospect.needsok") : null;
   if (ctx.compact && !open) {
     return (
@@ -383,7 +391,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
           </>
         ) : item.href === "" ? null : (
           <Link prefetch={false} href={item.href} className={rowPrimary}>
-            {say(words, paused ? k.step : `${k.step}.row`)}
+            {say(words, paused || item.kind.startsWith("reply_") ? k.step : `${k.step}.row`)}
           </Link>
         )}
         {enquiryDone ? (
@@ -409,7 +417,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
       <p className="text-base text-muted [overflow-wrap:anywhere]">
         {say(words, `agent.${item.agent}`)} · {ago(item.at, ctx.now)}
       </p>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{pay ? say(words, "today.ns.payment") : paused ? say(words, `today.ns.${paused}`) : item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{pay ? say(words, payKey) : paused ? say(words, `today.ns.${paused}`) : item.kind === "enquired_again" ? say(words, "today.sum.enquired") : ctx.lang !== "en" ? <CardSentence item={item} words={words} lang={ctx.lang} /> : item.summary}</p>
       {item.kind === "plan_upsell" ? null : (
       <dl className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-surface-2 p-3">
         {facts.map(([label, value]) => (

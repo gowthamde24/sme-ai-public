@@ -7586,6 +7586,17 @@
    "kn": "draft"
   }
  },
+ "outbox.failure.payment_needed": {
+  "en": "WhatsApp is not delivering your messages. Add a payment method at Meta.",
+  "te": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేయండి.",
+  "hi": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "outbox.failure.other": {
   "en": "It did not go. The reason is not known.",
   "te": "ఇది వెళ్ళలేదు. కారణం తెలియదు.",
@@ -33143,10 +33154,10 @@
   }
  },
  "help.guide.agent.2": {
-  "en": "Automatic sending: on means visit reminders and other routine messages go out by themselves; off means every new message waits for you. Answering customers' WhatsApp messages by itself is coming soon.",
-  "te": "“ఆటోమేటిక్‌గా పంపడం”: ఆన్ అంటే విజిట్ రిమైండర్లు, మామూలు మెసేజ్‌లు వాటంతట అవే వెళ్తాయి; ఆఫ్ అంటే ప్రతి కొత్త మెసేజ్ మీ కోసం ఆగుతుంది. కస్టమర్ల WhatsApp మెసేజ్‌లకి దానంతట అదే జవాబివ్వడం త్వరలో వస్తుంది.",
-  "hi": "“अपने आप भेजना”: चालू का मतलब विज़िट रिमाइंडर और रोज़ के मैसेज अपने आप जाते हैं; बंद का मतलब हर नया मैसेज आपके इंतज़ार में रुकता है। ग्राहकों के WhatsApp मैसेज का अपने आप जवाब देना जल्द आ रहा है।",
-  "kn": "“ತಾನಾಗಿ ಕಳುಹಿಸುವುದು”: ಆನ್ ಎಂದರೆ ಭೇಟಿ ರಿಮೈಂಡರ್ಸ್ ಮತ್ತು ಸಾಮಾನ್ಯ ಮೆಸೇಜಸ್ ತಾನಾಗಿ ಹೋಗುತ್ತವೆ; ಆಫ್ ಎಂದರೆ ಪ್ರತಿ ಹೊಸ ಮೆಸೇಜ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ. ಗ್ರಾಹಕರ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್‌ಗೆ ತಾನಾಗಿ ಉತ್ತರಿಸುವುದು ಬೇಗ ಬರುತ್ತದೆ.",
+  "en": "Automatic sending: on means visit reminders and other routine messages go out by themselves; off means every new message waits for you. Automatic replies answer customers' WhatsApp messages by themselves: a simple price question is answered with the prices you saved; a last price, a discount or a promise waits for you.",
+  "te": "“ఆటోమేటిక్‌గా పంపడం”: ఆన్ అంటే విజిట్ రిమైండర్లు, మామూలు మెసేజ్‌లు వాటంతట అవే వెళ్తాయి; ఆఫ్ అంటే ప్రతి కొత్త మెసేజ్ మీ కోసం ఆగుతుంది. ఆటోమేటిక్ రిప్లైలు కస్టమర్ల WhatsApp మెసేజ్‌లకి దానంతట అదే జవాబిస్తాయి: మామూలు ధర అడిగితే మీరు సేవ్ చేసిన ధరలతో; ఆఖరి ధర, డిస్కౌంట్ లేదా మాట ఇవ్వడం మీ కోసం ఆగుతాయి.",
+  "hi": "“अपने आप भेजना”: चालू का मतलब विज़िट रिमाइंडर और रोज़ के मैसेज अपने आप जाते हैं; बंद का मतलब हर नया मैसेज आपके इंतज़ार में रुकता है। ऑटोमैटिक रिप्लाई ग्राहकों के WhatsApp मैसेज का अपने आप जवाब देते हैं: सीधा दाम पूछने पर आपके सेव किए दाम से; आख़िरी दाम, छूट या कोई वादा आपका इंतज़ार करता है।",
+  "kn": "“ತಾನಾಗಿ ಕಳುಹಿಸುವುದು”: ಆನ್ ಎಂದರೆ ಭೇಟಿ ರಿಮೈಂಡರ್ಸ್ ಮತ್ತು ಸಾಮಾನ್ಯ ಮೆಸೇಜಸ್ ತಾನಾಗಿ ಹೋಗುತ್ತವೆ; ಆಫ್ ಎಂದರೆ ಪ್ರತಿ ಹೊಸ ಮೆಸೇಜ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ. ಸ್ವಯಂ ಉತ್ತರಗಳು ಗ್ರಾಹಕರ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜಸ್‌ಗೆ ತಾನಾಗಿ ಉತ್ತರಿಸುತ್ತವೆ: ಸಾಮಾನ್ಯ ಬೆಲೆ ಕೇಳಿದರೆ ನೀವು ಉಳಿಸಿದ ಬೆಲೆಗಳಿಂದ; ಕೊನೆಯ ಬೆಲೆ, ರಿಯಾಯಿತಿ ಅಥವಾ ಭರವಸೆ ನಿಮಗಾಗಿ ಕಾಯುತ್ತದೆ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -40632,6 +40643,17 @@
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "wa.fcode.payment_needed": {
+  "en": "WhatsApp is not delivering your messages. Add a payment method at Meta.",
+  "te": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేయండి.",
+  "hi": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "integrations.whatsapp.cta": {
   "en": "Connect WhatsApp",
@@ -73385,14 +73407,14 @@
   }
  },
  "tu.wait.body": {
-  "en": "Calls are queued and start again by themselves after you add credits or when the new month begins. Leads are still captured, and free WhatsApp replies within 24 hours carry on.",
-  "te": "కాల్స్ క్యూలో ఉన్నాయి; క్రెడిట్స్ యాడ్ చేశాక లేదా కొత్త నెల మొదలైనప్పుడు వాటంతటవే మళ్లీ మొదలవుతాయి. లీడ్స్ ఇప్పటికీ నమోదవుతాయి, 24 గంటల్లోపు ఉచిత WhatsApp జవాబులు కొనసాగుతాయి.",
-  "hi": "कॉल कतार में रहती हैं और क्रेडिट जोड़ने के बाद या नया महीना शुरू होने पर अपने आप फिर शुरू हो जाएँगी। लीड्स अब भी सेव होती रहती हैं, और 24 घंटे के अंदर मुफ़्त WhatsApp जवाब चलते रहते हैं।",
-  "kn": "ಕಾಲ್ಸ್ ಸರದಿಯಲ್ಲಿವೆ; ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿದ ಮೇಲೆ ಅಥವಾ ಹೊಸ ತಿಂಗಳು ಶುರುವಾದಾಗ ತಾನಾಗಿ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ. ಲೀಡ್ಸ್ ಈಗಲೂ ದಾಖಲಾಗುತ್ತವೆ, 24 ಗಂಟೆಯೊಳಗಿನ ಉಚಿತ ವಾಟ್ಸಾಪ್ ಉತ್ತರಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.",
+  "en": "Calls are queued and start again by themselves after you add credits or when the new month begins. Leads are still captured, and WhatsApp replies within 24 hours carry on.",
+  "te": "కాల్స్ క్యూలో ఉన్నాయి; క్రెడిట్స్ యాడ్ చేశాక లేదా కొత్త నెల మొదలైనప్పుడు వాటంతటవే మళ్లీ మొదలవుతాయి. లీడ్స్ ఇప్పటికీ నమోదవుతాయి, 24 గంటల్లోపు WhatsApp రిప్లైలు కొనసాగుతాయి.",
+  "hi": "कॉल कतार में रहती हैं और क्रेडिट जोड़ने के बाद या नया महीना शुरू होने पर अपने आप फिर शुरू हो जाएँगी। लीड्स अब भी सेव होती रहती हैं, और 24 घंटे के अंदर WhatsApp जवाब चलते रहते हैं।",
+  "kn": "ಕಾಲ್ಸ್ ಸರದಿಯಲ್ಲಿವೆ; ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿದ ಮೇಲೆ ಅಥವಾ ಹೊಸ ತಿಂಗಳು ಶುರುವಾದಾಗ ತಾನಾಗಿ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ. ಲೀಡ್ಸ್ ಈಗಲೂ ದಾಖಲಾಗುತ್ತವೆ, 24 ಗಂಟೆಯೊಳಗಿನ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್ ಮುಂದುವರಿಯುತ್ತವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "tu.packs.title": {
@@ -114332,6 +114354,17 @@
    "kn": "draft"
   }
  },
+ "today.ns.payment_replies": {
+  "en": "WhatsApp is not delivering your messages. Add a payment method at Meta.",
+  "te": "WhatsApp మీ మెసేజ్‌లు డెలివర్ చేయడం లేదు. Meta లో ఒక పేమెంట్ మెథడ్ యాడ్ చేయండి.",
+  "hi": "WhatsApp आपके मैसेज नहीं पहुँचा रहा है। Meta में एक पेमेंट मेथड जोड़ें।",
+  "kn": "ವಾಟ್ಸಾಪ್ ನಿಮ್ಮ ಮೆಸೇಜಸ್ ತಲುಪಿಸುತ್ತಿಲ್ಲ. ಮೆಟಾದಲ್ಲಿ ಒಂದು ಪೇಮೆಂಟ್ ಮೆಥಡ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "today.ns.replies_paused": {
   "en": "Automatic replies are paused: very many messages in the last 24 hours. You can answer your customers yourself. They start again by themselves.",
   "te": "ఆటోమేటిక్ రిప్లైలు ఆగాయి: గత 24 గంటల్లో చాలా ఎక్కువ మెసేజ్‌లు వచ్చాయి. మీ కస్టమర్‌లకు మీరే జవాబు ఇవ్వవచ్చు. అవి మళ్ళీ వాటంతట అవే మొదలవుతాయి.",
@@ -125438,14 +125471,14 @@
   "humanOnly": true
  },
  "chats6.q.help": {
-  "en": "WhatsApp allows free messages for 24 hours after the customer's last message. We'll send a short hello first; your message goes as soon as they reply.",
-  "te": "WhatsApp లో కస్టమర్ ఆఖరి మెసేజ్ తర్వాత 24 గంటలు ఉచితంగా మెసేజ్ పంపవచ్చు. ముందు ఒక చిన్న హలో పంపుతాం; వాళ్ళు రిప్లై ఇవ్వగానే మీ మెసేజ్ వెళ్తుంది.",
-  "hi": "WhatsApp पर कस्टमर के आख़िरी मैसेज के बाद 24 घंटे तक मैसेज मुफ़्त भेज सकते हैं। पहले हम एक छोटा हेलो भेजेंगे; वे जवाब देते ही आपका मैसेज चला जाएगा।",
-  "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಸ್ಟಮರ್‌ನ ಕೊನೆಯ ಮೆಸೇಜ್ ನಂತರ 24 ಗಂಟೆ ಉಚಿತವಾಗಿ ಮೆಸೇಜ್ ಕಳುಹಿಸಬಹುದು. ಮೊದಲು ಒಂದು ಚಿಕ್ಕ ಹಲೋ ಕಳುಹಿಸುತ್ತೇವೆ; ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದ ತಕ್ಷಣ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
+  "en": "You can write your own message only within 24 hours of the customer's last message. We'll send a short hello first; your message goes as soon as they reply.",
+  "te": "కస్టమర్ ఆఖరి మెసేజ్ తర్వాత 24 గంటల్లోపు మాత్రమే మీ సొంత మెసేజ్ పంపవచ్చు. ముందు ఒక చిన్న హలో పంపుతాం; వాళ్ళు రిప్లై ఇవ్వగానే మీ మెసేజ్ వెళ్తుంది.",
+  "hi": "कस्टमर के आख़िरी मैसेज के बाद सिर्फ़ 24 घंटे तक ही आप अपना मैसेज भेज सकते हैं। पहले हम एक छोटा हेलो भेजेंगे; वे जवाब देते ही आपका मैसेज चला जाएगा।",
+  "kn": "ಕಸ್ಟಮರ್‌ನ ಕೊನೆಯ ಮೆಸೇಜ್ ನಂತರ 24 ಗಂಟೆಯೊಳಗೆ ಮಾತ್ರ ನಿಮ್ಮ ಸ್ವಂತ ಮೆಸೇಜ್ ಕಳುಹಿಸಬಹುದು. ಮೊದಲು ಒಂದು ಚಿಕ್ಕ ಹಲೋ ಕಳುಹಿಸುತ್ತೇವೆ; ಅವರು ರಿಪ್ಲೈ ಮಾಡಿದ ತಕ್ಷಣ ನಿಮ್ಮ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "chats6.q.call": {
@@ -127591,6 +127624,17 @@
    "kn": "reviewed"
   },
   "humanOnly": true
+ },
+ "bill.wa.rule.replies": {
+  "en": "Meta's WhatsApp fee is paid to Meta, with no markup from us. Replies the assistant writes and sends: with a paid number {free} a month free, then {price} credits per 100.",
+  "te": "WhatsAppకి Meta తీసుకునే ఫీజు Metaకే వెళ్తుంది, మేం ఏమీ కలపం. అసిస్టెంట్ రాసి పంపే రిప్లైలు: పెయిడ్ నంబర్ ఉంటే నెలకు {free} ఫ్రీ, తర్వాత 100కి {price} క్రెడిట్స్.",
+  "hi": "WhatsApp की फ़ीस Meta को जाती है, हम कुछ नहीं जोड़ते। असिस्टेंट के भेजे जवाब: पेड नंबर के साथ महीने के {free} फ़्री, फिर 100 के {price} क्रेडिट।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಮೆಟಾಗೆ ಹೋಗುತ್ತದೆ, ನಾವು ಏನೂ ಸೇರಿಸುವುದಿಲ್ಲ. ಅಸಿಸ್ಟೆಂಟ್ ಬರೆದು ಕಳುಹಿಸುವ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  },
  "bill.wa.rule": {
   "en": "WhatsApp costs what Meta charges. We add nothing.",
@@ -141275,6 +141319,28 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "cr.history.autoReplies": {
+  "en": "Automatic WhatsApp replies: {n}",
+  "te": "ఆటోమేటిక్ WhatsApp రిప్లైలు: {n}",
+  "hi": "ऑटोमैटिक WhatsApp जवाब: {n}",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "cr.history.replyBack": {
+  "en": "Reply not delivered, credits back",
+  "te": "రిప్లై చేరలేదు, క్రెడిట్స్ తిరిగి వచ్చాయి",
+  "hi": "जवाब नहीं पहुँचा, क्रेडिट वापस आ गए",
+  "kn": "ರಿಪ್ಲೈ ತಲುಪಲಿಲ್ಲ, ಕ್ರೆಡಿಟ್ಸ್ ವಾಪಸ್ ಬಂದಿವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "cr.note": {
@@ -159096,6 +159162,358 @@
    "te": "reviewed",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "wa.tpl.nf.tap": {
+  "en": "Tap what changes for each customer",
+  "te": "ప్రతి కస్టమర్‌కి మారేది నొక్కండి",
+  "hi": "हर कस्टमर के लिए जो बदलता है, उसे दबाएँ",
+  "kn": "ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೆ ಬದಲಾಗುವುದನ್ನು ಒತ್ತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.blank.1": {
+  "en": "Customer's name",
+  "te": "కస్టమర్ పేరు",
+  "hi": "कस्टमर का नाम",
+  "kn": "ಕಸ್ಟಮರ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.blank.2": {
+  "en": "Your business name",
+  "te": "మీ బిజినెస్ పేరు",
+  "hi": "आपके बिज़नेस का नाम",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.blank.3": {
+  "en": "Visit day and time",
+  "te": "విజిట్ రోజు, టైమ్",
+  "hi": "विज़िट का दिन और टाइम",
+  "kn": "ವಿಸಿಟ್ ದಿನ ಮತ್ತು ಟೈಮ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.visit_note": {
+  "en": "only offered for customers with a visit coming.",
+  "te": "విజిట్ రాబోతున్న కస్టమర్లకు మాత్రమే ఈ మెసేజ్ కనిపిస్తుంది.",
+  "hi": "यह मैसेज सिर्फ़ उन कस्टमर के लिए दिखेगा जिनकी विज़िट आने वाली है।",
+  "kn": "ವಿಸಿಟ್ ಬರಲಿರುವ ಕಸ್ಟಮರ್ಸ್‌ಗೆ ಮಾತ್ರ ಈ ಮೆಸೇಜ್ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.colour_note": {
+  "en": "The marked words are filled in for each customer. One backspace removes the whole word.",
+  "te": "గుర్తు పెట్టిన మాటలు ప్రతి కస్టమర్‌కి తగ్గట్టు నిండుతాయి. ఒక్కసారి బ్యాక్‌స్పేస్ నొక్కితే మొత్తం మాట పోతుంది.",
+  "hi": "निशान वाले शब्द हर कस्टमर के हिसाब से भर जाते हैं। एक बार बैकस्पेस दबाने से पूरा शब्द हट जाता है।",
+  "kn": "ಗುರುತು ಮಾಡಿದ ಪದಗಳು ಪ್ರತಿ ಕಸ್ಟಮರ್‌ಗೆ ತಕ್ಕಂತೆ ತುಂಬುತ್ತವೆ. ಒಮ್ಮೆ ಬ್ಯಾಕ್‌ಸ್ಪೇಸ್ ಒತ್ತಿದರೆ ಪೂರ್ತಿ ಪದ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.title": {
+  "en": "Start with a ready example",
+  "te": "రెడీగా ఉన్న ఉదాహరణతో మొదలుపెట్టండి",
+  "hi": "तैयार उदाहरण से शुरू करें",
+  "kn": "ರೆಡಿ ಇರುವ ಉದಾಹರಣೆಯಿಂದ ಶುರುಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.offer": {
+  "en": "New arrivals or an offer",
+  "te": "కొత్తవి వచ్చాయి లేదా ఆఫర్",
+  "hi": "कुछ नया या ऑफ़र",
+  "kn": "ಹೊಸದು ಬಂದಿದೆ ಅಥವಾ ಆಫರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.thanks": {
+  "en": "Thank you",
+  "te": "థాంక్యూ",
+  "hi": "धन्यवाद",
+  "kn": "ಥ್ಯಾಂಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.visit": {
+  "en": "Reminder of a visit",
+  "te": "విజిట్ రిమైండర్",
+  "hi": "विज़िट का रिमाइंडर",
+  "kn": "ವಿಸಿಟ್ ರಿಮೈಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.closed": {
+  "en": "Closed on a day",
+  "te": "ఒక రోజు సెలవు",
+  "hi": "किसी दिन बंद",
+  "kn": "ಒಂದು ದಿನ ರಜೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.closed.tip": {
+  "en": "Change the day to yours before you save.",
+  "te": "సేవ్ చేసే ముందు రోజును మీకు తగినట్టు మార్చండి.",
+  "hi": "सेव करने से पहले दिन अपने हिसाब से बदलें।",
+  "kn": "ಸೇವ್ ಮಾಡುವ ಮೊದಲು ದಿನವನ್ನು ನಿಮಗೆ ಬೇಕಾದಂತೆ ಬದಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.ex.back": {
+  "en": "Bring back my text",
+  "te": "నేను రాసింది తిరిగి తెండి",
+  "hi": "मेरा लिखा वापस लाएँ",
+  "kn": "ನಾನು ಬರೆದದ್ದನ್ನು ವಾಪಸ್ ತನ್ನಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.preview": {
+  "en": "What the customer gets",
+  "te": "కస్టమర్‌కి ఇలా వస్తుంది",
+  "hi": "कस्टमर को यह मिलेगा",
+  "kn": "ಕಸ್ಟಮರ್‌ಗೆ ಹೀಗೆ ಬರುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.preview.empty": {
+  "en": "Your message shows here as you write.",
+  "te": "మీరు రాస్తుంటే మెసేజ్ ఇక్కడ కనిపిస్తుంది.",
+  "hi": "आप लिखेंगे तो मैसेज यहाँ दिखेगा।",
+  "kn": "ನೀವು ಬರೆಯುತ್ತಿದ್ದಂತೆ ಮೆಸೇಜ್ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.polite": {
+  "en": "If we don't know the name, the customer gets a polite word instead.",
+  "te": "పేరు తెలియకపోతే, దాని బదులు మర్యాదగా పిలిచే మాట వెళ్తుంది.",
+  "hi": "नाम पता न हो तो उसकी जगह एक आदर वाला शब्द जाता है।",
+  "kn": "ಹೆಸರು ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ, ಅದರ ಬದಲು ಗೌರವದ ಪದ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.kind": {
+  "en": "What is this message about?",
+  "te": "ఈ మెసేజ్ దేని గురించి?",
+  "hi": "यह मैसेज किस बारे में है?",
+  "kn": "ಈ ಮೆಸೇಜ್ ಯಾವುದರ ಬಗ್ಗೆ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.kind.marketing": {
+  "en": "News or an offer",
+  "te": "కొత్త విషయం లేదా ఆఫర్",
+  "hi": "नई खबर या ऑफ़र",
+  "kn": "ಹೊಸ ಸುದ್ದಿ ಅಥವಾ ಆಫರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.kind.utility": {
+  "en": "Information, not an offer",
+  "te": "సమాచారం, ఆఫర్ కాదు",
+  "hi": "जानकारी, ऑफ़र नहीं",
+  "kn": "ಮಾಹಿತಿ, ಆಫರ್ ಅಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.name": {
+  "en": "The customer's name is missing.",
+  "te": "కస్టమర్ పేరు లేదు.",
+  "hi": "कस्टमर का नाम नहीं है।",
+  "kn": "ಕಸ್ಟಮರ್ ಹೆಸರು ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.name": {
+  "en": "Add customer's name",
+  "te": "కస్టమర్ పేరు చేర్చండి",
+  "hi": "कस्टमर का नाम जोड़ें",
+  "kn": "ಕಸ್ಟಮರ್ ಹೆಸರು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.business": {
+  "en": "The visit day and time needs your business name too.",
+  "te": "విజిట్ రోజు, టైమ్ పెడితే మీ బిజినెస్ పేరు కూడా ఉండాలి.",
+  "hi": "विज़िट का दिन और टाइम हो तो आपके बिज़नेस का नाम भी चाहिए।",
+  "kn": "ವಿಸಿಟ್ ದಿನ ಮತ್ತು ಟೈಮ್ ಇದ್ದರೆ ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರೂ ಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.business": {
+  "en": "Add your business name",
+  "te": "మీ బిజినెస్ పేరు చేర్చండి",
+  "hi": "अपने बिज़नेस का नाम जोड़ें",
+  "kn": "ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ಹೆಸರು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.side": {
+  "en": "Two marked words are side by side. Put a word or a comma between them.",
+  "te": "గుర్తు పెట్టిన రెండు మాటలు పక్కపక్కనే ఉన్నాయి. మధ్యలో ఒక మాట లేదా కామా పెట్టండి.",
+  "hi": "निशान वाले दो शब्द साथ-साथ हैं। बीच में कोई शब्द या कॉमा लगाएँ।",
+  "kn": "ಗುರುತು ಮಾಡಿದ ಎರಡು ಪದಗಳು ಅಕ್ಕಪಕ್ಕ ಇವೆ. ಮಧ್ಯೆ ಒಂದು ಪದ ಅಥವಾ ಕಾಮಾ ಹಾಕಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.side": {
+  "en": "Add a comma",
+  "te": "కామా పెట్టండి",
+  "hi": "कॉमा लगाएँ",
+  "kn": "ಕಾಮಾ ಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.start": {
+  "en": "The message starts with a marked word. Write a few words before it.",
+  "te": "మెసేజ్ గుర్తు పెట్టిన మాటతో మొదలవుతోంది. దాని ముందు కొన్ని మాటలు రాయండి.",
+  "hi": "मैसेज निशान वाले शब्द से शुरू हो रहा है। उससे पहले कुछ शब्द लिखें।",
+  "kn": "ಮೆಸೇಜ್ ಗುರುತು ಮಾಡಿದ ಪದದಿಂದ ಶುರುವಾಗುತ್ತಿದೆ. ಅದರ ಮೊದಲು ಕೆಲವು ಪದಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.end": {
+  "en": "The message ends with a marked word. Write a few words after it.",
+  "te": "మెసేజ్ గుర్తు పెట్టిన మాటతో ముగుస్తోంది. దాని తర్వాత కొన్ని మాటలు రాయండి.",
+  "hi": "मैसेज निशान वाले शब्द पर खत्म हो रहा है। उसके बाद कुछ शब्द लिखें।",
+  "kn": "ಮೆಸೇಜ್ ಗುರುತು ಮಾಡಿದ ಪದದಿಂದ ಮುಗಿಯುತ್ತಿದೆ. ಅದರ ನಂತರ ಕೆಲವು ಪದಗಳನ್ನು ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.words": {
+  "en": "Add “{words}”",
+  "te": "“{words}” చేర్చండి",
+  "hi": "“{words}” जोड़ें",
+  "kn": "“{words}” ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.curly": {
+  "en": "WhatsApp does not accept curly brackets in a message.",
+  "te": "మెసేజ్‌లో కర్లీ బ్రాకెట్లు ఉంటే WhatsApp ఒప్పుకోదు.",
+  "hi": "मैसेज में कर्ली ब्रैकेट हों तो WhatsApp नहीं मानता।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ಕರ್ಲಿ ಬ್ರ್ಯಾಕೆಟ್ಸ್ ಇದ್ದರೆ ವಾಟ್ಸಾಪ್ ಒಪ್ಪುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.err.hidden": {
+  "en": "The message has a hidden character that WhatsApp does not accept.",
+  "te": "మెసేజ్‌లో WhatsApp ఒప్పుకోని, కనిపించని ఒక అక్షరం ఉంది.",
+  "hi": "मैसेज में एक छिपा हुआ अक्षर है जिसे WhatsApp नहीं मानता।",
+  "kn": "ಮೆಸೇಜ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ಒಪ್ಪದ, ಕಾಣದ ಒಂದು ಅಕ್ಷರವಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.fix.remove": {
+  "en": "Remove it",
+  "te": "తీసేయండి",
+  "hi": "हटाएँ",
+  "kn": "ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "wa.tpl.nf.check": {
+  "en": "WhatsApp checks every message first. This usually takes up to a day.",
+  "te": "WhatsApp ముందు ప్రతి మెసేజ్‌ని చెక్ చేస్తుంది. దీనికి మామూలుగా ఒక రోజు వరకు పడుతుంది.",
+  "hi": "WhatsApp पहले हर मैसेज चेक करता है। इसमें आम तौर पर एक दिन तक लगता है।",
+  "kn": "ವಾಟ್ಸಾಪ್ ಮೊದಲು ಪ್ರತಿ ಮೆಸೇಜ್ ಅನ್ನು ಚೆಕ್ ಮಾಡುತ್ತದೆ. ಇದಕ್ಕೆ ಸಾಮಾನ್ಯವಾಗಿ ಒಂದು ದಿನದವರೆಗೆ ಬೇಕಾಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "wa.tpl.one.submit": {
@@ -177768,14 +178186,14 @@
   }
  },
  "payhow.topup": {
-  "en": "You pay in rupees only when you add credits (through Cashfree). Calls, messages and your business number are then taken from your credits.",
-  "te": "క్రెడిట్స్ వేసుకున్నప్పుడు మాత్రమే రూపాయల్లో పే చేస్తారు (Cashfree ద్వారా). తర్వాత కాల్స్, మెసేజ్‌లు, మీ బిజినెస్ నంబర్ ఖర్చు మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
-  "hi": "आप सिर्फ़ क्रेडिट डालते समय रुपयों में पेमेंट करते हैं (Cashfree से)। उसके बाद कॉल, मैसेज और आपके बिज़नेस नंबर का ख़र्च आपके क्रेडिट से कटता है।",
-  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸುವಾಗ ಮಾತ್ರ ರೂಪಾಯಿಯಲ್ಲಿ ಪೇ ಮಾಡುತ್ತೀರಿ (ಕ್ಯಾಶ್‌ಫ್ರೀ ಮೂಲಕ). ನಂತರ ಕಾಲ್ಸ್, ಮೆಸೇಜಸ್ ಮತ್ತು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಖರ್ಚನ್ನು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "en": "You pay in rupees only when you add credits (through Cashfree). Calls and your business number are then taken from your credits.",
+  "te": "క్రెడిట్స్ వేసుకున్నప్పుడు మాత్రమే రూపాయల్లో పే చేస్తారు (Cashfree ద్వారా). తర్వాత కాల్స్, మీ బిజినెస్ నంబర్ ఖర్చు మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+  "hi": "आप सिर्फ़ क्रेडिट डालते समय रुपयों में पेमेंट करते हैं (Cashfree से)। उसके बाद कॉल और आपके बिज़नेस नंबर का ख़र्च आपके क्रेडिट से कटता है।",
+  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸುವಾಗ ಮಾತ್ರ ರೂಪಾಯಿಯಲ್ಲಿ ಪೇ ಮಾಡುತ್ತೀರಿ (ಕ್ಯಾಶ್‌ಫ್ರೀ ಮೂಲಕ). ನಂತರ ಕಾಲ್ಸ್ ಮತ್ತು ನಿಮ್ಮ ಬಿಸಿನೆಸ್ ನಂಬರ್ ಖರ್ಚನ್ನು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "payhow.number": {
@@ -177794,6 +178212,248 @@
   "te": "ఒకేసారి ఇంకో కాల్ కావాలంటే ఎక్స్‌ట్రా లైన్ యాడ్ చేయండి: ఒక్కోదానికి నెలకి ₹{line}, మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
   "hi": "एक साथ एक और कॉल के लिए एक्स्ट्रा लाइन जोड़ें: हर एक के लिए ₹{line} महीना, आपके क्रेडिट से कटता है।",
   "kn": "ಒಂದೇ ಸಮಯದಲ್ಲಿ ಇನ್ನೊಂದು ಕಾಲ್ ಬೇಕಾದರೆ ಎಕ್ಸ್‌ಟ್ರಾ ಲೈನ್ ಸೇರಿಸಿ: ಪ್ರತಿಯೊಂದಕ್ಕೆ ತಿಂಗಳಿಗೆ ₹{line}, ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "payhow.replies": {
+  "en": "Automatic WhatsApp replies: with a paid phone number the first {free} each month are free, then {price} credits per 100.",
+  "te": "ఆటోమేటిక్ WhatsApp రిప్లైలు: పెయిడ్ ఫోన్ నంబర్ ఉంటే ప్రతి నెల మొదటి {free} ఫ్రీ, తర్వాత 100కి {price} క్రెడిట్స్.",
+  "hi": "ऑटोमैटिक WhatsApp जवाब: पेड फ़ोन नंबर हो तो हर महीने पहले {free} फ़्री, फिर 100 के {price} क्रेडिट।",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್: ಪೇಡ್ ಫೋನ್ ನಂಬರ್ ಇದ್ದರೆ ಪ್ರತಿ ತಿಂಗಳು ಮೊದಲ {free} ಫ್ರೀ, ನಂತರ 100ಕ್ಕೆ {price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "payhow.own": {
+  "en": "Replies you type yourself are free. WhatsApp's own fees you pay directly to Meta.",
+  "te": "మీరే టైప్ చేసే రిప్లైలు ఫ్రీ. WhatsApp ఫీజు మీరు నేరుగా Metaకి పే చేస్తారు.",
+  "hi": "जो जवाब आप खुद लिखते हैं वे फ़्री हैं। WhatsApp की अपनी फ़ीस आप सीधे Meta को देते हैं।",
+  "kn": "ನೀವೇ ಟೈಪ್ ಮಾಡುವ ರಿಪ್ಲೈಸ್ ಫ್ರೀ. ವಾಟ್ಸಾಪ್ ಫೀಸ್ ಅನ್ನು ನೀವು ನೇರವಾಗಿ ಮೆಟಾಗೆ ಕೊಡುತ್ತೀರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.used": {
+  "en": "{used} of {free} free replies used this month.",
+  "te": "ఈ నెల {free} ఫ్రీ రిప్లైలలో {used} వాడారు.",
+  "hi": "इस महीने {free} फ़्री जवाबों में से {used} इस्तेमाल हुए।",
+  "kn": "ಈ ತಿಂಗಳ {free} ಫ್ರೀ ರಿಪ್ಲೈಸ್‌ನಲ್ಲಿ {used} ಬಳಕೆಯಾಗಿವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.then": {
+  "en": "After the free ones: {price} credits per 100 replies.",
+  "te": "ఫ్రీవి అయిపోయాక: 100 రిప్లైలకి {price} క్రెడిట్స్.",
+  "hi": "फ़्री जवाब ख़त्म होने के बाद: 100 जवाब के {price} क्रेडिट।",
+  "kn": "ಫ್ರೀ ಮುಗಿದ ಮೇಲೆ: 100 ರಿಪ್ಲೈಸ್‌ಗೆ {price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.now": {
+  "en": "Now 100 replies cost {price} credits.",
+  "te": "ఇప్పుడు 100 రిప్లైలకి {price} క్రెడిట్స్.",
+  "hi": "अब 100 जवाब के {price} क्रेडिट लगते हैं।",
+  "kn": "ಈಗ 100 ರಿಪ್ಲೈಸ್‌ಗೆ {price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.again": {
+  "en": "The free replies start again on {date}.",
+  "te": "ఫ్రీ రిప్లైలు {date} నుంచి మళ్ళీ మొదలవుతాయి.",
+  "hi": "फ़्री जवाब {date} से फिर शुरू होंगे।",
+  "kn": "ಫ್ರೀ ರಿಪ್ಲೈಸ್ {date} ರಿಂದ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.nonumber": {
+  "en": "You have no paid phone number, so automatic replies are charged from the first one: {price} credits per 100.",
+  "te": "మీకు పెయిడ్ ఫోన్ నంబర్ లేదు, అందుకే ఆటోమేటిక్ రిప్లైలకి మొదటి దాని నుంచే ఛార్జ్ ఉంటుంది: 100 రిప్లైలకి {price} క్రెడిట్స్.",
+  "hi": "आपके पास पेड फ़ोन नंबर नहीं है, इसलिए पहले जवाब से ही चार्ज लगता है: 100 ऑटोमैटिक जवाब के {price} क्रेडिट।",
+  "kn": "ನಿಮ್ಮ ಬಳಿ ಪೇಡ್ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಮೊದಲ ರಿಪ್ಲೈನಿಂದಲೇ ಚಾರ್ಜ್ ಇರುತ್ತದೆ: 100 ಆಟೋಮ್ಯಾಟಿಕ್ ರಿಪ್ಲೈಸ್‌ಗೆ {price} ಕ್ರೆಡಿಟ್ಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.charged": {
+  "en": "Credits taken this month: {charged}.",
+  "te": "ఈ నెల కట్ అయిన క్రెడిట్స్: {charged}.",
+  "hi": "इस महीने कटे क्रेडिट: {charged}।",
+  "kn": "ಈ ತಿಂಗಳು ಕಡಿತವಾದ ಕ್ರೆಡಿಟ್ಸ್: {charged}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.left": {
+  "en": "Credits left: {credits}.",
+  "te": "మిగిలిన క్రెడిట్స్: {credits}.",
+  "hi": "बचे क्रेडिट: {credits}।",
+  "kn": "ಉಳಿದ ಕ್ರೆಡಿಟ್ಸ್: {credits}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rp.low": {
+  "en": "Credits are low. Add credits, or customers' messages will wait for you.",
+  "te": "క్రెడిట్స్ తక్కువగా ఉన్నాయి. యాడ్ చేయండి, లేకపోతే కస్టమర్ మెసేజ్‌లు మీ కోసం ఆగుతాయి.",
+  "hi": "क्रेडिट कम हैं। क्रेडिट जोड़ें, नहीं तो ग्राहकों के मैसेज आपका इंतज़ार करेंगे।",
+  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿಮೆ ಇವೆ. ಸೇರಿಸಿ, ಇಲ್ಲದಿದ್ದರೆ ಗ್ರಾಹಕರ ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_paid_from_first.t": {
+  "en": "Automatic replies cost credits",
+  "te": "ఆటోమేటిక్ రిప్లైలకి క్రెడిట్స్ కట్ అవుతాయి",
+  "hi": "ऑटोमैटिक जवाब पर क्रेडिट कटते हैं",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ರಿಪ್ಲೈಸ್‌ಗೆ ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿತವಾಗುತ್ತವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_paid_from_first.d": {
+  "en": "You have no paid phone number, so {price} credits per 100 automatic replies are taken from your credits, from the first one. With a paid number, {free} a month are free.",
+  "te": "మీకు పెయిడ్ ఫోన్ నంబర్ లేదు, అందుకే మొదటి రిప్లై నుంచే 100 ఆటోమేటిక్ రిప్లైలకి {price} చొప్పున మీ క్రెడిట్స్ నుంచి కట్ అవుతాయి. పెయిడ్ నంబర్ ఉంటే నెలకు {free} ఫ్రీ.",
+  "hi": "आपके पास पेड फ़ोन नंबर नहीं है, इसलिए पहले जवाब से ही हर 100 ऑटोमैटिक जवाब पर आपके {price} क्रेडिट कटते हैं। पेड नंबर हो तो महीने के {free} जवाब फ़्री हैं।",
+  "kn": "ನಿಮ್ಮ ಬಳಿ ಪೇಡ್ ಫೋನ್ ನಂಬರ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಮೊದಲ ರಿಪ್ಲೈನಿಂದಲೇ 100 ಆಟೋಮ್ಯಾಟಿಕ್ ರಿಪ್ಲೈಸ್‌ಗೆ ನಿಮ್ಮ {price} ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿತವಾಗುತ್ತವೆ. ಪೇಡ್ ನಂಬರ್ ಇದ್ದರೆ ತಿಂಗಳಿಗೆ {free} ಫ್ರೀ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_free_80.t": {
+  "en": "Your free replies are almost used",
+  "te": "ఫ్రీ రిప్లైలు దాదాపు అయిపోయాయి",
+  "hi": "फ़्री जवाब ख़त्म होने वाले हैं",
+  "kn": "ಫ್ರೀ ರಿಪ್ಲೈಸ್ ಮುಗಿಯುತ್ತಾ ಬಂದಿವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_free_80.d": {
+  "en": "{used} of {free} free automatic replies are used this month. After that, {price} credits per 100 are taken from your credits, so keep enough.",
+  "te": "ఈ నెల {free} ఫ్రీ ఆటోమేటిక్ రిప్లైలలో {used} అయిపోయాయి. ఆ తర్వాత 100 రిప్లైలకి {price} చొప్పున మీ క్రెడిట్స్ నుంచి కట్ అవుతాయి, సరిపడా ఉంచుకోండి.",
+  "hi": "इस महीने {free} फ़्री ऑटोमैटिक जवाबों में से {used} इस्तेमाल हो गए। उसके बाद हर 100 जवाब पर आपके {price} क्रेडिट कटेंगे, इसलिए उतने क्रेडिट रखें।",
+  "kn": "ಈ ತಿಂಗಳ {free} ಫ್ರೀ ಆಟೋಮ್ಯಾಟಿಕ್ ರಿಪ್ಲೈಸ್‌ನಲ್ಲಿ {used} ಮುಗಿದಿವೆ. ಆಮೇಲೆ 100 ರಿಪ್ಲೈಸ್‌ಗೆ ನಿಮ್ಮ {price} ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿತವಾಗುತ್ತವೆ, ಸಾಕಷ್ಟು ಇಟ್ಟುಕೊಳ್ಳಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_free_used.t": {
+  "en": "Your free replies are used",
+  "te": "ఫ్రీ రిప్లైలు అయిపోయాయి",
+  "hi": "फ़्री जवाब ख़त्म हो गए",
+  "kn": "ಫ್ರೀ ರಿಪ್ಲೈಸ್ ಮುಗಿದಿವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_free_used.d": {
+  "en": "From now on, {price} credits per 100 automatic replies are taken from your credits. Free replies start again on {date}.",
+  "te": "ఇప్పటి నుంచి 100 ఆటోమేటిక్ రిప్లైలకి {price} చొప్పున మీ క్రెడిట్స్ నుంచి కట్ అవుతాయి. ఫ్రీ రిప్లైలు {date} నుంచి మళ్ళీ మొదలవుతాయి.",
+  "hi": "अब से हर 100 ऑटोमैटिक जवाब पर आपके {price} क्रेडिट कटेंगे। फ़्री जवाब {date} से फिर शुरू होंगे।",
+  "kn": "ಇನ್ನು ಮುಂದೆ 100 ಆಟೋಮ್ಯಾಟಿಕ್ ರಿಪ್ಲೈಸ್‌ಗೆ ನಿಮ್ಮ {price} ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿತವಾಗುತ್ತವೆ. ಫ್ರೀ ರಿಪ್ಲೈಸ್ {date} ರಿಂದ ಮತ್ತೆ ಶುರುವಾಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_free_used_add_credits.t": {
+  "en": "Free replies are used, and credits are low",
+  "te": "ఫ్రీ రిప్లైలు అయిపోయాయి, క్రెడిట్స్ తక్కువగా ఉన్నాయి",
+  "hi": "फ़्री जवाब ख़त्म, क्रेडिट भी कम हैं",
+  "kn": "ಫ್ರೀ ರಿಪ್ಲೈಸ್ ಮುಗಿದಿವೆ, ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿಮೆ ಇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_free_used_add_credits.d": {
+  "en": "Your free replies are used: 100 replies now cost {price} credits, and you have {credits}. When credits run out, messages wait for you, the assistant cannot make calls, and soon it stops taking calls too.",
+  "te": "ఫ్రీ రిప్లైలు అయిపోయాయి: ఇప్పుడు 100 రిప్లైలకి {price} క్రెడిట్స్, మీ దగ్గర {credits} ఉన్నాయి. క్రెడిట్స్ అయిపోతే మెసేజ్‌లు మీ కోసం ఆగుతాయి, అసిస్టెంట్ కాల్ చేయలేదు, కొద్దిసేపటికి వచ్చే కాల్స్ కూడా తీసుకోదు.",
+  "hi": "फ़्री जवाब ख़त्म हो गए: अब 100 जवाब के {price} क्रेडिट लगते हैं, आपके पास {credits} हैं। क्रेडिट ख़त्म हुए तो मैसेज आपका इंतज़ार करेंगे, असिस्टेंट कॉल नहीं कर पाएगा और थोड़े समय में आने वाली कॉल लेना भी बंद कर देगा।",
+  "kn": "ಫ್ರೀ ರಿಪ್ಲೈಸ್ ಮುಗಿದಿವೆ: ಈಗ 100 ರಿಪ್ಲೈಸ್‌ಗೆ {price} ಕ್ರೆಡಿಟ್ಸ್, ನಿಮ್ಮ ಬಳಿ {credits} ಇವೆ. ಕ್ರೆಡಿಟ್ಸ್ ಮುಗಿದರೆ ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ, ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ, ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ ಬರುವ ಕಾಲ್ಸ್ ಕೂಡ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_credits_low.t": {
+  "en": "Credits are running low",
+  "te": "క్రెడిట్స్ తక్కువగా ఉన్నాయి",
+  "hi": "क्रेडिट कम हैं",
+  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿಮೆ ಇವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_credits_low.d": {
+  "en": "You have {credits} credits left, for WhatsApp replies and for calls. When they run out, messages wait for you, the assistant cannot make calls, and soon it stops taking calls too.",
+  "te": "WhatsApp రిప్లైలకి, కాల్స్‌కి కలిపి {credits} క్రెడిట్స్ మిగిలాయి. అవి అయిపోతే మెసేజ్‌లు మీ కోసం ఆగుతాయి, అసిస్టెంట్ కాల్ చేయలేదు, కొద్దిసేపటికి వచ్చే కాల్స్ కూడా తీసుకోదు.",
+  "hi": "WhatsApp जवाब और कॉल, दोनों के लिए {credits} क्रेडिट बचे हैं। ख़त्म हुए तो मैसेज आपका इंतज़ार करेंगे, असिस्टेंट कॉल नहीं कर पाएगा और थोड़े समय में आने वाली कॉल लेना भी बंद कर देगा।",
+  "kn": "ವಾಟ್ಸಾಪ್ ರಿಪ್ಲೈಸ್ ಮತ್ತು ಕಾಲ್ಸ್ ಎರಡಕ್ಕೂ {credits} ಕ್ರೆಡಿಟ್ಸ್ ಉಳಿದಿವೆ. ಮುಗಿದರೆ ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತವೆ, ಅಸಿಸ್ಟೆಂಟ್ ಕಾಲ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ, ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ ಬರುವ ಕಾಲ್ಸ್ ಕೂಡ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_credits_empty.t": {
+  "en": "Automatic replies have stopped",
+  "te": "ఆటోమేటిక్ రిప్లైలు ఆగిపోయాయి",
+  "hi": "ऑटोमैटिक जवाब रुक गए हैं",
+  "kn": "ಆಟೋಮ್ಯಾಟಿಕ್ ರಿಪ್ಲೈಸ್ ನಿಂತಿವೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "rn.reply_credits_empty.d": {
+  "en": "Your credits are used up, so the assistant has stopped answering on WhatsApp by itself: messages wait for you, and nothing is lost. It cannot make calls now either, and soon it stops taking calls too.",
+  "te": "క్రెడిట్స్ అయిపోయాయి, అందుకే అసిస్టెంట్ WhatsAppలో తానే జవాబు ఇవ్వడం లేదు: మెసేజ్‌లు మీ కోసం ఆగి ఉన్నాయి, ఏదీ పోలేదు. ఇప్పుడు కాల్స్ కూడా చేయలేదు, కొద్దిసేపటికి వచ్చే కాల్స్ కూడా తీసుకోదు.",
+  "hi": "आपके क्रेडिट ख़त्म हो गए, इसलिए असिस्टेंट WhatsApp पर अपने आप जवाब नहीं दे रहा: मैसेज आपका इंतज़ार कर रहे हैं, कुछ भी खोया नहीं है। वह अभी कॉल भी नहीं कर सकता और थोड़े समय में आने वाली कॉल लेना भी बंद कर देगा।",
+  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಮುಗಿದಿವೆ, ಹಾಗಾಗಿ ಅಸಿಸ್ಟೆಂಟ್ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ತಾನಾಗಿ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ: ಮೆಸೇಜಸ್ ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿವೆ, ಏನೂ ಕಳೆದುಹೋಗಿಲ್ಲ. ಈಗ ಕಾಲ್ ಮಾಡಲೂ ಆಗುವುದಿಲ್ಲ, ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ ಬರುವ ಕಾಲ್ಸ್ ಕೂಡ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
