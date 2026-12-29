@@ -32,6 +32,9 @@ describe("the production web flags (owner, 25 Nov 2026: Customer Zero sees the r
   it("has the Automatic replies page on in production: the owner typed WEB-WALK-28DEC (28 Dec 2026) for AUTO_REPLY_SCREENS=1, and a later deploy from this file must not take it away again", () => {
     expect(prod.AUTO_REPLY_SCREENS).toBe("1");
   });
+  it("has the price page and the categories on (PRICE_SAVE_SCREENS, CATEGORY_SCREENS: only with the owner's own typed line; staging is deliberately left alone until the Meta review is over)", () => {
+    for (const k of ["PRICE_SAVE_SCREENS", "CATEGORY_SCREENS"]) expect(prod[k], k).toBe("1");
+  });
   it("never has a staging-only, demo, test-call, staff, offer or draft-legal flag", () => {
     for (const k of ["PREVIEW_JOBS", "DEMO_CALL", "GUIDED_DEMO", "TEST_CALL_TONE", "OFFER_SCREENS", "LEGAL_DRAFT_PAGES", "ASSISTANT_WORK_TENANTS", "WAITLIST", "SAMPLE_CALLS", "VOICE_GALLERY", "INSTAGRAM_DM_SCREENS", "TALK_FORM", "RAZORPAY_CHECKOUT", "BILLING_V2", "SWEEP_SCREENS", "OWNER_TALK_PREFS", "SETUP_FLOW_SCREENS", "WA_PROVIDER_SCREENS", "SIGNUP_BOUNCES_SCREENS", "GOOGLE_CALENDAR_SCREENS", "ASSISTANT_STYLE_SCREENS"]) expect(Object.keys(prod), k).not.toContain(k);
   });
@@ -64,7 +67,8 @@ describe("the production web flags (owner, 25 Nov 2026: Customer Zero sees the r
     expect(prod.EARLY_ACCESS, "Release 2 (15 Dec 2026): free early access ended, pay per use").toBe("0");
     for (const k of ["CREDITS_SCREENS", "BALANCE_SCREENS"]) expect(prod[k], k).toBe("1");
     for (const k of ["DESIGN_V6", "APP_V4", "TODAY_V5", "JOBS", "PHONE_NUMBER_SCREENS"]) expect(prod[k], k).toBe("1");
-    for (const k of Object.keys(prod)) if (!["EARLY_ACCESS", "REVIEWED_TRANSLATIONS_ONLY"].includes(k)) expect(staging, k).toHaveProperty(k);
+    // PRICE_SAVE_SCREENS and CATEGORY_SCREENS (29 Dec 2026, planner): production only for now, staging stays untouched until the Meta review is over. Delete these two names from this list when staging gets them.
+    for (const k of Object.keys(prod)) if (!["EARLY_ACCESS", "REVIEWED_TRANSLATIONS_ONLY", "PRICE_SAVE_SCREENS", "CATEGORY_SCREENS"].includes(k)) expect(staging, k).toHaveProperty(k);
   });
 });
 
