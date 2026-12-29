@@ -30,13 +30,14 @@ export function TopBar({ memberships, labels, email, signOut, mark, children, pa
   const v4 = frame?.v4 === true;
   return (
     <header data-scrolled="false" className={`print:hidden sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-transparent bg-bg px-4 md:px-8${v4 && current ? " max-md:flex-wrap" : ""}`}>
-      {/* app v4: while a call is live, the dark pill (phone: the first row; desktop: in the group on the right) and the first question about "a call started" notifications */}
-      {v4 && current ? <LiveIsland tenantId={current.id} labels={labels} enabled /> : null}
+      {/* app v4: the first question about "a call started" notifications (the dark pill of a live call stands in the row, see below) */}
       {v4 && current ? <LivePing tenantId={current.id} labels={labels} enabled /> : null}
       <Link href={current ? `/app/tenants/${current.id}` : "/app"} className={current ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg max-[380px]:hidden md:hidden" : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg md:hidden"} aria-label={current?.name ?? "Home"}>
         <BrandMark px={32} />
       </Link>
       {current && palette ? <TopSearch label={word(labels, "frame.search", "Search or ask anything")} memberships={memberships} labels={labels} palette={palette} who={email ?? ""} sidebarAtLg={v4 && frame?.ds !== true} /> : null}
+      {/* app v4, a live call on a phone (29 Dec 2026): the dark pill stands IN this row, between the search button and the bell, in the free space (it shrinks and cuts its words); it used to be a row of its own above the bar, which pushed the whole page down by about 53 px when a call arrived after the page was open (a shift of 0.066) */}
+      {v4 && current ? <LiveIsland tenantId={current.id} labels={labels} enabled /> : null}
       <div className="ml-auto flex min-w-0 items-center gap-2">
         {/* "Start demo" (a demo workspace only) is drawn here by the guided demo */}
         <span id="demo-start-slot" className="contents" />

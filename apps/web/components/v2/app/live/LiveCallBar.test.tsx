@@ -329,3 +329,34 @@ describe("the 768 px rules find the controls they are written for", () => {
     expect(css).toContain('header [data-top="search"] kbd');
   });
 });
+
+describe("the phone pill does not push the page when it arrives late (planner, 29 Dec 2026)", () => {
+  it("stands in the top bar's own row: flexible with no basis, never a full-width row of its own", () => {
+    set([call(1)]);
+    const { container } = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    const row = container.querySelector("[data-live-island-row]") as HTMLElement;
+    expect(row.className).toContain("flex-1");
+    expect(row.className).toContain("basis-0");
+    expect(row.className).toContain("min-w-0");
+    expect(row.className).not.toContain("w-full"); // a full-width item wraps to a row of its own and pushes the page down
+    expect(row.className).toContain("md:hidden");
+    expect(container.querySelector("a[data-live-island]")).toHaveAttribute("href", expect.stringContaining("/calls"));
+  });
+  it("draws nothing without a call: no row is reserved for everyone", () => {
+    set([]);
+    const { container } = render(<LiveIsland tenantId={T} labels={labels} enabled />);
+    expect(container).toBeEmptyDOMElement();
+  });
+  it("the Top bar places it between the search and the bell cluster, in keyboard order", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const bar = readFileSync(join(process.cwd(), "components/v2/app/TopBar.tsx"), "utf8");
+    const search = bar.indexOf("<TopSearch");
+    const island = bar.indexOf("<LiveIsland");
+    const cluster = bar.indexOf('<div className="ml-auto flex min-w-0 items-center gap-2">');
+    expect(search).toBeGreaterThan(0);
+    expect(island).toBeGreaterThan(search);
+    expect(cluster).toBeGreaterThan(island);
+    expect(bar.indexOf("<LiveIsland")).toBe(bar.lastIndexOf("<LiveIsland"));
+  });
+});

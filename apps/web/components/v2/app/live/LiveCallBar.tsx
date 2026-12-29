@@ -115,7 +115,7 @@ export function LiveIsland({ tenantId, labels, enabled }: { tenantId: string; la
   const ringing = one !== null && !one.answered;
   const text = one ? (ringing ? SHOWN(labels, "frame.live.calling", "Calling {name}", { name: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") }) : SHOWN(labels, "frame.live.island", "On a call · {who}", { who: one.who || SHOWN(labels, "frame.live.bar.someone", "a caller") })) : SHOWN(labels, "frame.live.bar.many", "{n} calls live", { n: calls.length });
   return (
-    <div className="flex w-full justify-center pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden" data-live-island-row="">
+    <div className="flex min-w-0 flex-1 basis-0 justify-center md:hidden" data-live-island-row="">
       <Link href={hrefOf(base, calls)} data-live-island="" role="status" aria-live="polite" className="flex max-w-full items-center gap-2 rounded-md bg-[#1e1e24] py-1.5 pl-3 pr-1.5 text-xs font-extrabold text-white no-underline shadow-[0_12px_28px_-12px_rgba(194,65,12,.7),0_0_0_1px_rgba(255,119,60,.35)]">
         <span aria-hidden="true" className="lv-dot" />
         {WAVE}
