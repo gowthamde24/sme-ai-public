@@ -303,4 +303,10 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
     expect(css).toMatch(/max-width: 1100px\)[^@]*\[data-part="words"\] \{\s*max-width: 0;/);
     expect(css).toMatch(/\[data-top="search"\] \{[^}]*flex-shrink: 8;/);
   });
+  it("design/live.css: between 768 and 1100 px the language control is only its globe, so the avatar keeps its place", () => {
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1100px\) \{\s*header select\[data-lang-names\] \{[^}]*width: 2\.75rem;[^}]*color: transparent;/);
+    expect(css).toMatch(/header \[data-top="search"\] kbd \{\s*display: none;/);
+  });
 });
+
