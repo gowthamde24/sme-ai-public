@@ -1,8 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 
 import { chatWindowAction, openChatLeadsAction, searchLeadsAction, sendCatalogueAction } from "./catalogue-actions";
+import { addCategoryAction, orderCategoriesAction, putInCategoryAction, removeCategoryAction, renameCategoryAction } from "./category-actions";
+import { getCategories } from "@/lib/api/categories";
+import { categoryScreens } from "@/lib/screens/flag";
+import type { Chip } from "@/components/v2/app/catalogue/CategoryBar";
+import type { ComponentProps } from "react";
 import { CatalogueView } from "@/components/v2/app/catalogue/CatalogueView";
-import { parseQuery } from "@/components/v2/app/catalogue/catalogue-logic";
+import { hrefFor, parseQuery } from "@/components/v2/app/catalogue/catalogue-logic";
 import { ApiDownV2 } from "@/components/v2/app/parts";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { pageMain } from "@/components/v2/app/ui";
@@ -85,9 +90,37 @@ export default async function CataloguePage({ params, searchParams }: PageProps<
   }
   const lw = withModuleWords(wordsFor(lang, ["ls."]), pack);
   const top = low ? <LowStock items={low.items} countsAvailable={low.countsAvailable} canCount={admin} base={`/app/tenants/${tenantId}`} words={lw} count={setStockCountAction.bind(null, tenantId)} /> : lowUnread ? <p className="m-0 text-sm text-muted">{lw["ls.unread"]}</p> : null;
+  // the shop's own categories (C1, 998866): the chips are a VIEW kept in the address; Owner and Admin also edit them. Hidden until switched on; a read that fails draws no chips and the catalogue still works.
+  const cw = catalogueWords(lang, jobsScreens() !== "off", pack);
+  let cats: ComponentProps<typeof CatalogueView>["cats"] = null;
+  if (categoryScreens() !== "off") {
+    try {
+      const data = await getCategories(user.accessToken, tenantId);
+      const here = `/app/tenants/${tenantId}`;
+      const keep = { lead: lead?.leadId ?? null };
+      const all = data.items.reduce((n, c) => n + c.products, 0) + data.without.products;
+      const chips: Chip[] = [
+        { key: "all", label: cw["catalogue.cat.all.word"] ?? "All", n: all, href: hrefFor(here, { ...query, category: undefined }, keep), on: !query.category },
+        ...data.items.map((c) => ({ key: c.id, label: c.name, n: c.products, href: hrefFor(here, { ...query, category: c.id }, keep), on: query.category === c.id })),
+        ...(data.without.products > 0 || query.category === "none" ? [{ key: "none", label: cw["catalogue.cat.none.word"] ?? "Without a category", n: data.without.products, href: hrefFor(here, { ...query, category: "none" }, keep), on: query.category === "none" }] : []),
+      ];
+      const found = data.items.find((c) => c.id === query.category);
+      cats = {
+        data,
+        chips,
+        actions: admin ? { add: addCategoryAction.bind(null, tenantId), rename: renameCategoryAction.bind(null, tenantId), order: orderCategoriesAction.bind(null, tenantId), remove: removeCategoryAction.bind(null, tenantId) } : null,
+        put: admin ? { categories: data.items.map((c) => ({ id: c.id, name: c.name })), assign: putInCategoryAction.bind(null, tenantId) } : null,
+        current: query.category === "none" ? "none" : found ? { id: found.id, name: found.name } : null,
+        noneHref: hrefFor(here, { ...query, category: "none" }, keep),
+      };
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      cats = null;
+    }
+  }
   return (
     <main className={pageMain} lang={lang}>
-      <CatalogueView ds={designV6()} top={top} title={await menuTitle("catalogue", lang, user.accessToken, tenantId)} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "catalogue", designV6(), pack)} base={`/app/tenants/${tenantId}`} words={catalogueWords(lang, jobsScreens() !== "off", pack)} role={tenant.role} query={query} items={data.items} more={data.more} paged={after !== null} lead={lead} simple={jobsScreens() !== "off"} product={sellsPhotoItems(pack)} many={tenant.role !== "viewer" ? { search: searchLeadsAction.bind(null, tenantId), send: sendCatalogueAction.bind(null, tenantId), openChats: openChatLeadsAction.bind(null, tenantId), windowOf: chatWindowAction.bind(null, tenantId) } : null} sendNow={admin} />
+      <CatalogueView ds={designV6()} top={top} title={await menuTitle("catalogue", lang, user.accessToken, tenantId)} help={helpTipFor(lang, `/app/tenants/${tenantId}`, "catalogue", designV6(), pack)} base={`/app/tenants/${tenantId}`} words={catalogueWords(lang, jobsScreens() !== "off", pack)} role={tenant.role} query={query} items={data.items} more={data.more} paged={after !== null} lead={lead} simple={jobsScreens() !== "off"} product={sellsPhotoItems(pack)} many={tenant.role !== "viewer" ? { search: searchLeadsAction.bind(null, tenantId), send: sendCatalogueAction.bind(null, tenantId), openChats: openChatLeadsAction.bind(null, tenantId), windowOf: chatWindowAction.bind(null, tenantId) } : null} sendNow={admin} cats={cats} />
     </main>
   );
 }

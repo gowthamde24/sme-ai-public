@@ -54,6 +54,8 @@ export interface Photo {
 export interface ItemBase {
   id: string;
   name: string;
+  /** The saved GST rate (basis points), "price includes GST" and smallest quantity of this item (C1 998870): present ONLY when the API sends all three keys (null = not set); an older API sends none and the page shows no "More". */
+  fields?: { gstBps: number | null; gstIncluded: boolean | null; minQty: number | null };
   /** "product" = an item of a business type with `photo_items`: no fabric, zari, border or occasion, and maybe a description. Left out by an older API: a saree. */
   item_kind?: "saree" | "product";
   description?: string | null;
@@ -82,6 +84,8 @@ export interface ItemBase {
   updated_at: string;
   /** The display name of the person who last changed the item (C1, 29 Nov 2026), null for a change made by the system; left out by an older API (then undefined: the line "Last changed by" is not drawn). */
   updated_by_name?: string | null;
+  /** the shop's own category of the item (C1, 998866); null = none; absent = an API from before categories */
+  category?: { id: string; name: string } | null;
 }
 export interface ItemSummary extends ItemBase {
   cover: Photo | null;
@@ -129,6 +133,8 @@ export interface ItemFilters {
   priceBands?: readonly PriceBand[];
   inStock?: boolean;
   includeInactive?: boolean;
+  /** `?category=<uuid>` or `none` (C1, categories.md): only the items of one of the shop's categories, or those without one */
+  category?: string;
   after?: string | null;
   limit?: number;
 }
@@ -180,6 +186,10 @@ function parseBase(json: Rec): ItemBase {
   return {
     id: uuid(json.id, "id"),
     name: str(json.name, "name", MAX_NAME),
+    ...(isRecord(json.category) && typeof json.category.id === "string" && typeof json.category.name === "string" && json.category.name.length <= 120 ? { category: { id: json.category.id, name: json.category.name } } : json.category === null ? { category: null } : {}),
+    ...("gst_bps" in json && "gst_included" in json && "min_qty" in json
+      ? { fields: { gstBps: json.gst_bps === null ? null : int(json.gst_bps, "gst_bps", 0, 10_000), gstIncluded: json.gst_included === null ? null : typeof json.gst_included === "boolean" ? json.gst_included : (() => { throw new ApiContractError("gst_included"); })(), minQty: json.min_qty === null ? null : int(json.min_qty, "min_qty", 1, 10_000) } }
+      : {}),
     ...(product ? { item_kind: "product" as const, description: nullableStr(json.description ?? null, "description", MAX_ABOUT) } : {}),
     fabric: product && json.fabric === null ? null : oneOf(FABRICS, json.fabric, "fabric"),
     fabric_label: product && json.fabric_label === null ? null : str(json.fabric_label, "fabric_label", 60),
@@ -249,6 +259,7 @@ export async function listCatalogueItems(accessToken: string, tenantId: string, 
   if (f.priceBands?.length) q.set("price_band", f.priceBands.join(","));
   if (f.inStock) q.set("in_stock", "true");
   if (f.includeInactive) q.set("include_inactive", "true");
+  if (f.category && (f.category === "none" || isCanonicalUuid(f.category))) q.set("category", f.category);
   if (f.after) q.set("after", f.after);
   return parseItemPage(await apiRequest(tenantPath(tenantId, `items?${q.toString()}`), accessToken));
 }

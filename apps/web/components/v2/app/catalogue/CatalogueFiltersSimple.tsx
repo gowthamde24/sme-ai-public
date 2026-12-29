@@ -65,6 +65,7 @@ export function CatalogueFiltersSimple({ base, words, query, leadId, effect, pro
         {query.occasions.length ? <input type="hidden" name="occasion" value={query.occasions.join(",")} /> : null}
         {query.bands.length ? <input type="hidden" name="band" value={query.bands.join(",")} /> : null}
         {query.stock ? <input type="hidden" name="stock" value={query.stock} /> : null}
+        {query.category ? <input type="hidden" name="category" value={query.category} /> : null}
         {leadId ? <input type="hidden" name="lead" value={leadId} /> : null}
         <label className="min-w-48 flex-1 md:max-w-md">
           <span className="sr-only">{say(words, "catalogue.search.label")}</span>

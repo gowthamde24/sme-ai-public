@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -280,5 +282,25 @@ describe("the design system v6: no assistant name, and no bar on Today", () => {
     set([call(1)]);
     render(<LiveBar tenantId={T} labels={labels} enabled />);
     expect(screen.getByRole("status")).toHaveTextContent("Priya is on a call with Lakshmi");
+  });
+});
+
+describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", () => {
+  it("carries the hooks the narrow-bar rules in design/live.css need, and no per-page class text for them", () => {
+    set([call(1)]);
+    render(<LiveBar tenantId={T} labels={labels} enabled />);
+    const bar = screen.getByRole("status");
+    expect(bar.querySelector('[data-part="words"]')?.getAttribute("href")).toContain("/calls");
+    expect(bar.querySelector('[data-part="read"]')).not.toBeNull();
+    expect(bar.className).not.toContain("max-[1100px]");
+    expect(bar.className).not.toContain("min-w-0"); // its !important would beat the minimum width in design/live.css
+  });
+  it("design/live.css: minimum width and clipping, whole pill is the link and the button goes below 1280 px, the words give way below 1100 px, the search field shrinks first", () => {
+    const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
+    expect(css).toMatch(/\[data-live-bar\] \{[^}]*min-width: 8\.5rem;[^}]*overflow: hidden;/);
+    expect(css).toMatch(/max-width: 1279\.98px\)[\s\S]*?@layer theme \{\s*\[data-live-bar\] \[data-part="read"\] \{\s*display: none !important;/); // in the theme layer: the utilities' !important is in a later layer and would win
+    expect(css).toMatch(/\[data-part="words"\]::after \{[^}]*inset: 0;/);
+    expect(css).toMatch(/max-width: 1100px\)[^@]*\[data-part="words"\] \{\s*max-width: 0;/);
+    expect(css).toMatch(/\[data-top="search"\] \{[^}]*flex-shrink: 8;/);
   });
 });

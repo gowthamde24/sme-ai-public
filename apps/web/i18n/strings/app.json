@@ -11316,6 +11316,490 @@
    "kn": "draft"
   }
  },
+ "catalogue.cat.field": {
+  "en": "Category",
+  "te": "కేటగిరీ",
+  "hi": "श्रेणी",
+  "kn": "ವರ್ಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.field.none": {
+  "en": "No category",
+  "te": "కేటగిరీ లేదు",
+  "hi": "कोई श्रेणी नहीं",
+  "kn": "ವರ್ಗ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.field.new": {
+  "en": "A new category…",
+  "te": "కొత్త కేటగిరీ…",
+  "hi": "नई श्रेणी…",
+  "kn": "ಹೊಸ ವರ್ಗ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.label": {
+  "en": "Categories",
+  "te": "కేటగిరీలు",
+  "hi": "श्रेणियाँ",
+  "kn": "ವರ್ಗಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.all": {
+  "en": "All {n}",
+  "te": "అన్నీ {n}",
+  "hi": "सभी {n}",
+  "kn": "ಎಲ್ಲಾ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.all.word": {
+  "en": "All",
+  "te": "అన్నీ",
+  "hi": "सभी",
+  "kn": "ಎಲ್ಲಾ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.none": {
+  "en": "Without a category {n}",
+  "te": "కేటగిరీ లేనివి {n}",
+  "hi": "बिना श्रेणी के {n}",
+  "kn": "ವರ್ಗ ಇಲ್ಲದವು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.none.word": {
+  "en": "Without a category",
+  "te": "కేటగిరీ లేనివి",
+  "hi": "बिना श्रेणी के",
+  "kn": "ವರ್ಗ ಇಲ್ಲದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.more": {
+  "en": "More",
+  "te": "మరిన్ని",
+  "hi": "और",
+  "kn": "ಇನ್ನಷ್ಟು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.add": {
+  "en": "Add a category",
+  "te": "కేటగిరీ చేర్చండి",
+  "hi": "श्रेणी जोड़ें",
+  "kn": "ವರ್ಗ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.manage": {
+  "en": "Edit categories",
+  "te": "కేటగిరీలను మార్చండి",
+  "hi": "श्रेणियाँ बदलें",
+  "kn": "ವರ್ಗಗಳನ್ನು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.heading.none": {
+  "en": "Without a category",
+  "te": "కేటగిరీ లేనివి",
+  "hi": "बिना श्रेणी के",
+  "kn": "ವರ್ಗ ಇಲ್ಲದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.empty": {
+  "en": "Nothing is in {name} yet.",
+  "te": "{name} లో ఇంకా ఏదీ లేదు.",
+  "hi": "{name} में अभी कुछ नहीं है।",
+  "kn": "{name} ನಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.empty.go": {
+  "en": "Put items in it",
+  "te": "దానిలో వస్తువులు పెట్టండి",
+  "hi": "इसमें चीज़ें डालें",
+  "kn": "ಅದರಲ್ಲಿ ವಸ್ತುಗಳನ್ನು ಹಾಕಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.none.empty": {
+  "en": "Every item has a category.",
+  "te": "ప్రతి వస్తువుకి కేటగిరీ ఉంది.",
+  "hi": "हर चीज़ की श्रेणी है।",
+  "kn": "ಪ್ರತಿ ವಸ್ತುವಿಗೂ ವರ್ಗ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.window": {
+  "en": "Your categories",
+  "te": "మీ కేటగిరీలు",
+  "hi": "आपकी श्रेणियाँ",
+  "kn": "ನಿಮ್ಮ ವರ್ಗಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.window.help": {
+  "en": "One list of words for everything you sell. Putting an item in a category never changes its price.",
+  "te": "మీరు అమ్మే ప్రతిదానికి ఒకే పదాల జాబితా. వస్తువును కేటగిరీలో పెట్టడం దాని ధరను మార్చదు.",
+  "hi": "आप जो कुछ बेचते हैं उसके लिए शब्दों की एक सूची। चीज़ को श्रेणी में डालने से उसका दाम नहीं बदलता।",
+  "kn": "ನೀವು ಮಾರುವ ಎಲ್ಲದಕ್ಕೂ ಒಂದೇ ಪದಗಳ ಪಟ್ಟಿ. ವಸ್ತುವನ್ನು ವರ್ಗದಲ್ಲಿ ಇಡುವುದು ಅದರ ಬೆಲೆಯನ್ನು ಬದಲಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.name": {
+  "en": "Name of the category",
+  "te": "కేటగిరీ పేరు",
+  "hi": "श्रेणी का नाम",
+  "kn": "ವರ್ಗದ ಹೆಸರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.new": {
+  "en": "New category",
+  "te": "కొత్త కేటగిరీ",
+  "hi": "नई श्रेणी",
+  "kn": "ಹೊಸ ವರ್ಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.save": {
+  "en": "Save",
+  "te": "సేవ్ చేయండి",
+  "hi": "सेव करें",
+  "kn": "ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.rename": {
+  "en": "Rename {name}",
+  "te": "{name} పేరు మార్చండి",
+  "hi": "{name} का नाम बदलें",
+  "kn": "{name} ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.rename.btn": {
+  "en": "Rename",
+  "te": "పేరు మార్చండి",
+  "hi": "नाम बदलें",
+  "kn": "ಹೆಸರು ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.up": {
+  "en": "Move {name} up",
+  "te": "{name} ని పైకి",
+  "hi": "{name} ऊपर करें",
+  "kn": "{name} ಮೇಲಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.down": {
+  "en": "Move {name} down",
+  "te": "{name} ని కిందకి",
+  "hi": "{name} नीचे करें",
+  "kn": "{name} ಕೆಳಕ್ಕೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete": {
+  "en": "Delete {name}",
+  "te": "{name} ని తొలగించండి",
+  "hi": "{name} हटाएँ",
+  "kn": "{name} ಅಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.btn": {
+  "en": "Delete",
+  "te": "తొలగించండి",
+  "hi": "हटाएँ",
+  "kn": "ಅಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.ask": {
+  "en": "Delete {name}? The {n} items stay, without a category.",
+  "te": "{name} ని తొలగించాలా? ఆ {n} వస్తువులు అలాగే ఉంటాయి, కేటగిరీ లేకుండా.",
+  "hi": "{name} हटाएँ? वे {n} चीज़ें बनी रहेंगी, बिना श्रेणी के।",
+  "kn": "{name} ಅಳಿಸಬೇಕೇ? ಆ {n} ವಸ್ತುಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ, ವರ್ಗ ಇಲ್ಲದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.yes": {
+  "en": "Yes, delete it",
+  "te": "అవును, తొలగించండి",
+  "hi": "हाँ, हटाएँ",
+  "kn": "ಹೌದು, ಅಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.close": {
+  "en": "Close",
+  "te": "మూసివేయండి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put": {
+  "en": "Put in a category",
+  "te": "కేటగిరీలో పెట్టండి",
+  "hi": "श्रेणी में डालें",
+  "kn": "ವರ್ಗದಲ್ಲಿ ಇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.pick": {
+  "en": "Choose a category or type a new one",
+  "te": "కేటగిరీని ఎంచుకోండి లేదా కొత్తది రాయండి",
+  "hi": "श्रेणी चुनें या नई लिखें",
+  "kn": "ವರ್ಗ ಆರಿಸಿ ಅಥವಾ ಹೊಸದನ್ನು ಬರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.remove": {
+  "en": "Take out of its category",
+  "te": "కేటగిరీ నుండి తీసేయండి",
+  "hi": "श्रेणी से निकालें",
+  "kn": "ವರ್ಗದಿಂದ ತೆಗೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.done": {
+  "en": "{n} items put in {name}.",
+  "te": "{n} వస్తువులను {name} లో పెట్టాం.",
+  "hi": "{n} चीज़ें {name} में डाली गईं।",
+  "kn": "{n} ವಸ್ತುಗಳನ್ನು {name} ನಲ್ಲಿ ಇಡಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.put.done.none": {
+  "en": "{n} items taken out of their category.",
+  "te": "{n} వస్తువులను కేటగిరీ నుండి తీశాం.",
+  "hi": "{n} चीज़ें श्रेणी से निकाली गईं।",
+  "kn": "{n} ವಸ್ತುಗಳನ್ನು ವರ್ಗದಿಂದ ತೆಗೆಯಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.name_taken": {
+  "en": "You already have a category with that name.",
+  "te": "ఆ పేరుతో మీకు ఇప్పటికే కేటగిరీ ఉంది.",
+  "hi": "उस नाम की श्रेणी आपके पास पहले से है।",
+  "kn": "ಆ ಹೆಸರಿನ ವರ್ಗ ನಿಮಗೆ ಈಗಾಗಲೇ ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.category_limit": {
+  "en": "You have the most categories allowed ({n}).",
+  "te": "అనుమతించిన గరిష్ట కేటగిరీలు ({n}) మీకు ఉన్నాయి.",
+  "hi": "आपके पास अनुमत श्रेणियाँ ({n}) पूरी हैं।",
+  "kn": "ಅನುಮತಿಸಿದ ಗರಿಷ್ಠ ವರ್ಗಗಳು ({n}) ನಿಮಗೆ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.order_changed": {
+  "en": "The list changed meanwhile. Close this window and open it again.",
+  "te": "ఈ లోపు జాబితా మారింది. ఈ విండోను మూసి మళ్లీ తెరవండి.",
+  "hi": "इस बीच सूची बदल गई। यह विंडो बंद करके फिर खोलें।",
+  "kn": "ಈ ನಡುವೆ ಪಟ್ಟಿ ಬದಲಾಗಿದೆ. ಈ ವಿಂಡೋ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.items_not_set": {
+  "en": "One of the items is gone, so nothing was changed.",
+  "te": "ఒక వస్తువు లేదు, కాబట్టి ఏదీ మారలేదు.",
+  "hi": "एक चीज़ अब नहीं है, इसलिए कुछ नहीं बदला।",
+  "kn": "ಒಂದು ವಸ್ತು ಇಲ್ಲ, ಹಾಗಾಗಿ ಏನೂ ಬದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.name_too_long": {
+  "en": "A list of yours uses this word and it holds 40 characters at most. Use a shorter name.",
+  "te": "మీ జాబితాలలో ఒకటి ఈ పదాన్ని వాడుతోంది, దానిలో 40 అక్షరాలే పడతాయి. చిన్న పేరు వాడండి.",
+  "hi": "आपकी एक सूची यह शब्द इस्तेमाल करती है और उसमें 40 अक्षर ही आते हैं। छोटा नाम रखें।",
+  "kn": "ನಿಮ್ಮ ಒಂದು ಪಟ್ಟಿ ಈ ಪದವನ್ನು ಬಳಸುತ್ತದೆ, ಅದರಲ್ಲಿ 40 ಅಕ್ಷರಗಳು ಮಾತ್ರ ಹಿಡಿಯುತ್ತವೆ. ಚಿಕ್ಕ ಹೆಸರು ಬಳಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.invalid": {
+  "en": "Use 1 to 60 characters, and no phone number or e-mail address.",
+  "te": "1 నుండి 60 అక్షరాలు వాడండి, ఫోన్ నంబర్ లేదా ఇ-మెయిల్ వద్దు.",
+  "hi": "1 से 60 अक्षर रखें, फ़ोन नंबर या ई-मेल नहीं।",
+  "kn": "1 ರಿಂದ 60 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ, ಫೋನ್ ನಂಬರ್ ಅಥವಾ ಇ-ಮೇಲ್ ಬೇಡ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.forbidden": {
+  "en": "Only the Owner or an Admin can change categories.",
+  "te": "ఓనర్ లేదా అడ్మిన్ మాత్రమే కేటగిరీలను మార్చగలరు.",
+  "hi": "सिर्फ़ ओनर या एडमिन श्रेणियाँ बदल सकते हैं।",
+  "kn": "ಓನರ್ ಅಥವಾ ಅಡ್ಮಿನ್ ಮಾತ್ರ ವರ್ಗಗಳನ್ನು ಬದಲಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.mfa": {
+  "en": "This needs your two-step code first. Sign in again with the code from your authenticator app, then try once more. Nothing was changed.",
+  "te": "దీనికి ముందు మీ రెండు-దశల కోడ్ కావాలి. ఆథెంటికేటర్ యాప్ కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి మళ్లీ ప్రయత్నించండి. ఏదీ మారలేదు.",
+  "hi": "इसके लिए पहले आपका दो-चरण कोड चाहिए। ऑथेंटिकेटर ऐप के कोड से फिर साइन इन करें, फिर कोशिश करें। कुछ नहीं बदला।",
+  "kn": "ಇದಕ್ಕೆ ಮೊದಲು ನಿಮ್ಮ ಎರಡು ಹಂತದ ಕೋಡ್ ಬೇಕು. ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.not_found": {
+  "en": "That category is not there any more. Close this window and open it again.",
+  "te": "ఆ కేటగిరీ ఇక లేదు. ఈ విండోను మూసి మళ్లీ తెరవండి.",
+  "hi": "वह श्रेणी अब नहीं है। यह विंडो बंद करके फिर खोलें।",
+  "kn": "ಆ ವರ್ಗ ಈಗ ಇಲ್ಲ. ಈ ವಿಂಡೋ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.err.down": {
+  "en": "That did not work just now. Nothing was changed. Please try again.",
+  "te": "ఇప్పుడు అది పని చేయలేదు. ఏదీ మారలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी यह नहीं हो पाया। कुछ नहीं बदला। फिर कोशिश करें।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.sel.cancel": {
   "en": "Cancel",
   "te": "రద్దు",
@@ -135777,6 +136261,666 @@
    "kn": "reviewed"
   }
  },
+ "pl.rows.title": {
+  "en": "Your prices",
+  "te": "మీ ధరలు",
+  "hi": "आपके दाम",
+  "kn": "ನಿಮ್ಮ ಬೆಲೆಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.intro": {
+  "en": "Type the price of each item. A field can stay empty: nothing is filled in for you.",
+  "te": "ప్రతి వస్తువు ధర రాయండి. ఖాళీగా వదలవచ్చు: మీ కోసం ఏదీ నింపబడదు.",
+  "hi": "हर चीज़ का दाम लिखें। खाली छोड़ सकते हैं: आपके लिए कुछ नहीं भरा जाता।",
+  "kn": "ಪ್ರತಿ ವಸ್ತುವಿನ ಬೆಲೆ ಬರೆಯಿರಿ. ಖಾಲಿ ಬಿಡಬಹುದು: ನಿಮಗಾಗಿ ಏನನ್ನೂ ತುಂಬಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.all": {
+  "en": "All {n}",
+  "te": "అన్నీ {n}",
+  "hi": "सभी {n}",
+  "kn": "ಎಲ್ಲಾ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.noprice": {
+  "en": "Without a price {n}",
+  "te": "ధర లేనివి {n}",
+  "hi": "बिना दाम के {n}",
+  "kn": "ಬೆಲೆ ಇಲ್ಲದವು {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.field": {
+  "en": "Price of {name}, in rupees",
+  "te": "{name} ధర, రూపాయలలో",
+  "hi": "{name} का दाम, रुपये में",
+  "kn": "{name} ಬೆಲೆ, ರೂಪಾಯಿಗಳಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.band": {
+  "en": "Now shown as: {band}",
+  "te": "ఇప్పుడు ఇలా చూపిస్తున్నాం: {band}",
+  "hi": "अभी ऐसे दिखता है: {band}",
+  "kn": "ಈಗ ಹೀಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ: {band}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bad": {
+  "en": "Type an amount like 4,500 (₹1 to ₹10,00,000).",
+  "te": "4,500 లాంటి మొత్తం రాయండి (₹1 నుండి ₹10,00,000).",
+  "hi": "4,500 जैसी रकम लिखें (₹1 से ₹10,00,000)।",
+  "kn": "4,500 ತರಹದ ಮೊತ್ತ ಬರೆಯಿರಿ (₹1 ರಿಂದ ₹10,00,000).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.save": {
+  "en": "Save all",
+  "te": "అన్నీ సేవ్ చేయండి",
+  "hi": "सब सेव करें",
+  "kn": "ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.save.n": {
+  "en": "Save all ({n} changed)",
+  "te": "అన్నీ సేవ్ చేయండి ({n} మార్చారు)",
+  "hi": "सब सेव करें ({n} बदले)",
+  "kn": "ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ ({n} ಬದಲಾಗಿದೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saving": {
+  "en": "Saving…",
+  "te": "సేవ్ అవుతోంది…",
+  "hi": "सेव हो रहा है…",
+  "kn": "ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.unsaved": {
+  "en": "{n} changed, not saved yet.",
+  "te": "{n} మార్చారు, ఇంకా సేవ్ కాలేదు.",
+  "hi": "{n} बदले, अभी सेव नहीं हुए।",
+  "kn": "{n} ಬದಲಾಗಿದೆ, ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved": {
+  "en": "Saved {n} prices.",
+  "te": "{n} ధరలు సేవ్ చేశాం.",
+  "hi": "{n} दाम सेव हुए।",
+  "kn": "{n} ಬೆಲೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.quotes": {
+  "en": "Quotes are not updated yet: they still use the price list you uploaded. They will follow these prices later.",
+  "te": "కోట్స్ ఇంకా అప్‌డేట్ కాలేదు: అవి ఇంకా మీరు అప్‌లోడ్ చేసిన ధరల జాబితాను వాడతాయి. తర్వాత ఈ ధరలను అనుసరిస్తాయి.",
+  "hi": "कोट्स अभी अपडेट नहीं हुए: वे अभी भी आपकी अपलोड की गई दाम सूची इस्तेमाल करते हैं। बाद में वे इन दामों के हिसाब से होंगे।",
+  "kn": "ಕೋಟ್ಸ್ ಇನ್ನೂ ಅಪ್‌ಡೇಟ್ ಆಗಿಲ್ಲ: ಅವು ಇನ್ನೂ ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಬೆಲೆ ಪಟ್ಟಿಯನ್ನು ಬಳಸುತ್ತವೆ. ನಂತರ ಈ ಬೆಲೆಗಳನ್ನು ಅನುಸರಿಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.refused": {
+  "en": "Nothing was saved. Fix the marked rows and press Save all again.",
+  "te": "ఏదీ సేవ్ కాలేదు. గుర్తు పెట్టిన వరుసలను సరిచేసి మళ్లీ \"అన్నీ సేవ్ చేయండి\" నొక్కండి.",
+  "hi": "कुछ भी सेव नहीं हुआ। निशान वाली पंक्तियाँ ठीक करके फिर \"सब सेव करें\" दबाएँ।",
+  "kn": "ಏನೂ ಉಳಿಯಲಿಲ್ಲ. ಗುರುತು ಹಾಕಿದ ಸಾಲುಗಳನ್ನು ಸರಿಪಡಿಸಿ ಮತ್ತೆ \"ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ\" ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.not_found": {
+  "en": "This item is not there any more.",
+  "te": "ఈ వస్తువు ఇక లేదు.",
+  "hi": "यह चीज़ अब नहीं है।",
+  "kn": "ಈ ವಸ್ತು ಈಗ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.removed": {
+  "en": "This item was removed.",
+  "te": "ఈ వస్తువును తీసేశారు.",
+  "hi": "यह चीज़ हटा दी गई है।",
+  "kn": "ಈ ವಸ್ತುವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.invalid_amount": {
+  "en": "This amount is not accepted (₹1 to ₹10,00,000).",
+  "te": "ఈ మొత్తం అంగీకరించబడదు (₹1 నుండి ₹10,00,000).",
+  "hi": "यह रकम मंज़ूर नहीं है (₹1 से ₹10,00,000)।",
+  "kn": "ಈ ಮೊತ್ತ ಒಪ್ಪಲಾಗುವುದಿಲ್ಲ (₹1 ರಿಂದ ₹10,00,000).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.reason.other": {
+  "en": "This row was not accepted.",
+  "te": "ఈ వరుస అంగీకరించబడలేదు.",
+  "hi": "यह पंक्ति मंज़ूर नहीं हुई।",
+  "kn": "ಈ ಸಾಲು ಒಪ್ಪಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.mfa": {
+  "en": "This needs your two-step code first. Sign in again with the code from your authenticator app, then press Save all once more. Nothing was saved.",
+  "te": "దీనికి ముందు మీ రెండు-దశల కోడ్ కావాలి. ఆథెంటికేటర్ యాప్ కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, మళ్లీ \"అన్నీ సేవ్ చేయండి\" నొక్కండి. ఏదీ సేవ్ కాలేదు.",
+  "hi": "इसके लिए पहले आपका दो-चरण कोड चाहिए। ऑथेंटिकेटर ऐप के कोड से फिर साइन इन करें, फिर \"सब सेव करें\" दबाएँ। कुछ सेव नहीं हुआ।",
+  "kn": "ಇದಕ್ಕೆ ಮೊದಲು ನಿಮ್ಮ ಎರಡು ಹಂತದ ಕೋಡ್ ಬೇಕು. ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ \"ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ\" ಒತ್ತಿ. ಏನೂ ಉಳಿಯಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.forbidden": {
+  "en": "Only the Owner can set prices.",
+  "te": "ఓనర్ మాత్రమే ధరలు పెట్టగలరు.",
+  "hi": "सिर्फ़ ओनर दाम तय कर सकते हैं।",
+  "kn": "ಓನರ್ ಮಾತ್ರ ಬೆಲೆ ಇಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.down": {
+  "en": "That did not work just now. Nothing was saved that you cannot save again: press Save all once more.",
+  "te": "ఇప్పుడు అది పని చేయలేదు. మళ్లీ \"అన్నీ సేవ్ చేయండి\" నొక్కండి; రెండుసార్లు సేవ్ అవ్వదు.",
+  "hi": "अभी यह नहीं हो पाया। फिर \"सब सेव करें\" दबाएँ; दो बार सेव नहीं होगा।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ \"ಎಲ್ಲವನ್ನೂ ಉಳಿಸಿ\" ಒತ್ತಿ; ಎರಡು ಬಾರಿ ಉಳಿಯುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.err.invalid": {
+  "en": "Some prices are not amounts we can save. Check the marked fields.",
+  "te": "కొన్ని ధరలు సేవ్ చేయగల మొత్తాలు కావు. గుర్తు పెట్టిన ఖాళీలను చూడండి.",
+  "hi": "कुछ दाम ऐसी रकम नहीं हैं जिन्हें हम सेव कर सकें। निशान वाले खाने देखें।",
+  "kn": "ಕೆಲವು ಬೆಲೆಗಳು ನಾವು ಉಳಿಸಬಹುದಾದ ಮೊತ್ತಗಳಲ್ಲ. ಗುರುತು ಹಾಕಿದ ಖಾಲಿಗಳನ್ನು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.owner": {
+  "en": "Only the Owner sets prices here. You can read them.",
+  "te": "ఇక్కడ ఓనర్ మాత్రమే ధరలు పెడతారు. మీరు చదవవచ్చు.",
+  "hi": "यहाँ सिर्फ़ ओनर दाम तय करते हैं। आप पढ़ सकते हैं।",
+  "kn": "ಇಲ್ಲಿ ಓನರ್ ಮಾತ್ರ ಬೆಲೆ ಇಡುತ್ತಾರೆ. ನೀವು ಓದಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.none": {
+  "en": "You have no items with a photo or a name here yet. Add your items first, or load a price list from a file below.",
+  "te": "ఇక్కడ ఇంకా మీ వస్తువులు లేవు. ముందు మీ వస్తువులను చేర్చండి, లేదా కింద ఫైల్ నుండి ధరల జాబితాను లోడ్ చేయండి.",
+  "hi": "यहाँ अभी आपकी कोई चीज़ नहीं है। पहले अपनी चीज़ें जोड़ें, या नीचे फ़ाइल से दाम सूची लोड करें।",
+  "kn": "ಇಲ್ಲಿ ಇನ್ನೂ ನಿಮ್ಮ ವಸ್ತುಗಳಿಲ್ಲ. ಮೊದಲು ನಿಮ್ಮ ವಸ್ತುಗಳನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಕೆಳಗೆ ಫೈಲ್‌ನಿಂದ ಬೆಲೆ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.more": {
+  "en": "Show more items",
+  "te": "మరిన్ని వస్తువులు చూపించు",
+  "hi": "और चीज़ें दिखाएँ",
+  "kn": "ಇನ್ನಷ್ಟು ವಸ್ತುಗಳನ್ನು ತೋರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.file": {
+  "en": "Or load a price list from a file",
+  "te": "లేదా ఫైల్ నుండి ధరల జాబితాను లోడ్ చేయండి",
+  "hi": "या फ़ाइल से दाम सूची लोड करें",
+  "kn": "ಅಥವಾ ಫೈಲ್‌ನಿಂದ ಬೆಲೆ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.nophoto": {
+  "en": "No photo",
+  "te": "ఫోటో లేదు",
+  "hi": "फ़ोटो नहीं",
+  "kn": "ಫೋಟೋ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.title": {
+  "en": "Do your prices include GST?",
+  "te": "మీ ధరల్లో GST కలిసి ఉందా?",
+  "hi": "क्या आपके दामों में GST शामिल है?",
+  "kn": "ನಿಮ್ಮ ಬೆಲೆಗಳಲ್ಲಿ GST ಸೇರಿದೆಯೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.help": {
+  "en": "One answer for the whole business. It fills only prices without a GST answer.",
+  "te": "మొత్తం బిజినెస్‌కి ఒకే జవాబు. GST జవాబు లేని ధరలను మాత్రమే నింపుతుంది.",
+  "hi": "पूरे बिज़नेस के लिए एक जवाब। यह सिर्फ़ उन दामों को भरता है जिनका GST जवाब नहीं है।",
+  "kn": "ಇಡೀ ಬಿಸಿನೆಸ್‌ಗೆ ಒಂದೇ ಉತ್ತರ. GST ಉತ್ತರ ಇಲ್ಲದ ಬೆಲೆಗಳನ್ನು ಮಾತ್ರ ತುಂಬುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.owner": {
+  "en": "Only the Owner answers this.",
+  "te": "దీనికి ఓనర్ మాత్రమే జవాబు ఇస్తారు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर देते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತಾರೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.a.included": {
+  "en": "Yes, GST is included in my prices",
+  "te": "అవును, నా ధరల్లో GST కలిసి ఉంది",
+  "hi": "हाँ, मेरे दामों में GST शामिल है",
+  "kn": "ಹೌದು, ನನ್ನ ಬೆಲೆಗಳಲ್ಲಿ GST ಸೇರಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.a.extra": {
+  "en": "No, GST is added on top",
+  "te": "లేదు, GST అదనంగా కలుపుతాం",
+  "hi": "नहीं, GST ऊपर से जुड़ता है",
+  "kn": "ಇಲ್ಲ, GST ಮೇಲೆ ಸೇರಿಸಲಾಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.a.none": {
+  "en": "We do not charge GST",
+  "te": "మేము GST వసూలు చేయం",
+  "hi": "हम GST नहीं लेते",
+  "kn": "ನಾವು GST ಪಡೆಯುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.rate": {
+  "en": "GST rate",
+  "te": "GST రేటు",
+  "hi": "GST दर",
+  "kn": "GST ದರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.preview": {
+  "en": "See what it will change",
+  "te": "ఏం మారుతుందో చూడండి",
+  "hi": "देखें क्या बदलेगा",
+  "kn": "ಏನು ಬದಲಾಗುತ್ತದೆ ನೋಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.items": {
+  "en": "{n} items",
+  "te": "{n} వస్తువులు",
+  "hi": "{n} चीज़ें",
+  "kn": "{n} ವಸ್ತುಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.entries": {
+  "en": "{n} services, courses or rooms",
+  "te": "{n} సేవలు, కోర్సులు లేదా గదులు",
+  "hi": "{n} सेवाएँ, कोर्स या कमरे",
+  "kn": "{n} ಸೇವೆಗಳು, ಕೋರ್ಸ್‌ಗಳು ಅಥವಾ ಕೊಠಡಿಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists": {
+  "en": "{n} lists with {m} prices",
+  "te": "{n} జాబితాలు, {m} ధరలతో",
+  "hi": "{n} सूचियाँ, {m} दामों के साथ",
+  "kn": "{n} ಪಟ್ಟಿಗಳು, {m} ಬೆಲೆಗಳೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.items.one": {
+  "en": "1 item",
+  "te": "1 వస్తువు",
+  "hi": "1 चीज़",
+  "kn": "1 ವಸ್ತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.entries.one": {
+  "en": "1 service, course or room",
+  "te": "1 సేవ, కోర్సు లేదా గది",
+  "hi": "1 सेवा, कोर्स या कमरा",
+  "kn": "1 ಸೇವೆ, ಕೋರ್ಸ್ ಅಥವಾ ಕೊಠಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists.one": {
+  "en": "1 list with {m} prices",
+  "te": "1 జాబితా, {m} ధరలతో",
+  "hi": "1 सूची, {m} दामों के साथ",
+  "kn": "1 ಪಟ್ಟಿ, {m} ಬೆಲೆಗಳೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists.one1": {
+  "en": "1 list with 1 price",
+  "te": "1 జాబితా, 1 ధరతో",
+  "hi": "1 सूची, 1 दाम के साथ",
+  "kn": "1 ಪಟ್ಟಿ, 1 ಬೆಲೆಯೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.p.lists.m1": {
+  "en": "{n} lists with 1 price",
+  "te": "{n} జాబితాలు, 1 ధరతో",
+  "hi": "{n} सूचियाँ, 1 दाम के साथ",
+  "kn": "{n} ಪಟ್ಟಿಗಳು, 1 ಬೆಲೆಯೊಂದಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.will": {
+  "en": "This will set GST for: {what}.",
+  "te": "ఇది వీటికి GST పెడుతుంది: {what}.",
+  "hi": "यह इनके लिए GST तय करेगा: {what}।",
+  "kn": "ಇದು ಇವುಗಳಿಗೆ GST ಇಡುತ್ತದೆ: {what}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.nothing.waiting": {
+  "en": "Nothing is waiting for a GST answer.",
+  "te": "GST జవాబు కోసం ఏదీ వేచి లేదు.",
+  "hi": "GST जवाब के इंतज़ार में कुछ नहीं है।",
+  "kn": "GST ಉತ್ತರಕ್ಕಾಗಿ ಯಾವುದೂ ಕಾಯುತ್ತಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.nothing": {
+  "en": "nothing new",
+  "te": "కొత్తగా ఏదీ లేదు",
+  "hi": "कुछ नया नहीं",
+  "kn": "ಹೊಸದೇನೂ ಇಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.already": {
+  "en": "Also change the {n} that already have an answer",
+  "te": "ఇప్పటికే జవాబు ఉన్న {n} ని కూడా మార్చండి",
+  "hi": "जिनका जवाब पहले से है उन {n} को भी बदलें",
+  "kn": "ಈಗಾಗಲೇ ಉತ್ತರ ಇರುವ {n} ಅನ್ನೂ ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.save": {
+  "en": "Save this answer",
+  "te": "ఈ జవాబును సేవ్ చేయండి",
+  "hi": "यह जवाब सेव करें",
+  "kn": "ಈ ಉತ್ತರವನ್ನು ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.saved": {
+  "en": "Saved. GST is set for: {what}.",
+  "te": "సేవ్ చేశాం. GST పెట్టింది: {what}.",
+  "hi": "सेव हुआ। GST तय हुआ: {what}।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ. GST ಇಟ್ಟಿದೆ: {what}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.rate": {
+  "en": "The GST rate takes at most one decimal, for example 12.5.",
+  "te": "GST రేటులో గరిష్టంగా ఒక దశాంశం మాత్రమే, ఉదా. 12.5.",
+  "hi": "GST दर में ज़्यादा से ज़्यादा एक दशमलव, जैसे 12.5।",
+  "kn": "GST ದರದಲ್ಲಿ ಗರಿಷ್ಠ ಒಂದು ದಶಮಾಂಶ ಮಾತ್ರ, ಉದಾ. 12.5.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.needs_rate": {
+  "en": "Type the GST rate first.",
+  "te": "ముందు GST రేటు రాయండి.",
+  "hi": "पहले GST दर लिखें।",
+  "kn": "ಮೊದಲು GST ದರ ಬರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.invalid": {
+  "en": "That answer cannot be saved. Choose one of the three.",
+  "te": "ఆ జవాబును సేవ్ చేయలేం. మూడింటిలో ఒకటి ఎంచుకోండి.",
+  "hi": "वह जवाब सेव नहीं हो सकता। तीन में से एक चुनें।",
+  "kn": "ಆ ಉತ್ತರ ಉಳಿಸಲಾಗದು. ಮೂರರಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.forbidden": {
+  "en": "Only the Owner can answer this.",
+  "te": "దీనికి ఓనర్ మాత్రమే జవాబు ఇవ్వగలరు.",
+  "hi": "इसका जवाब सिर्फ़ ओनर दे सकते हैं।",
+  "kn": "ಇದಕ್ಕೆ ಓನರ್ ಮಾತ್ರ ಉತ್ತರಿಸಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.mfa": {
+  "en": "This needs your two-step code first. Sign in again with the code from your authenticator app, then try once more. Nothing was changed.",
+  "te": "దీనికి ముందు మీ రెండు-దశల కోడ్ కావాలి. ఆథెంటికేటర్ యాప్ కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి మళ్లీ ప్రయత్నించండి. ఏదీ మారలేదు.",
+  "hi": "इसके लिए पहले आपका दो-चरण कोड चाहिए। ऑथेंटिकेटर ऐप के कोड से फिर साइन इन करें, फिर कोशिश करें। कुछ नहीं बदला।",
+  "kn": "ಇದಕ್ಕೆ ಮೊದಲು ನಿಮ್ಮ ಎರಡು ಹಂತದ ಕೋಡ್ ಬೇಕು. ಆಥೆಂಟಿಕೇಟರ್ ಆ್ಯಪ್ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.err.down": {
+  "en": "That did not work just now. Nothing was changed. Please try again.",
+  "te": "ఇప్పుడు అది పని చేయలేదు. ఏదీ మారలేదు. మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी यह नहीं हो पाया। कुछ नहीं बदला। फिर कोशिश करें।",
+  "kn": "ಈಗ ಅದು ಆಗಲಿಲ್ಲ. ಏನೂ ಬದಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.link": {
+  "en": "Answer the GST question",
+  "te": "GST ప్రశ్నకు జవాబు ఇవ్వండి",
+  "hi": "GST का सवाल हल करें",
+  "kn": "GST ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.sum.included": {
+  "en": "GST: included in the prices",
+  "te": "GST: ధరల్లో కలిసి ఉంది",
+  "hi": "GST: दामों में शामिल",
+  "kn": "GST: ಬೆಲೆಗಳಲ್ಲಿ ಸೇರಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.sum.extra": {
+  "en": "GST: added on top, {rate} %",
+  "te": "GST: అదనంగా కలుపుతాం, {rate} %",
+  "hi": "GST: ऊपर से जुड़ता है, {rate} %",
+  "kn": "GST: ಮೇಲೆ ಸೇರಿಸಲಾಗುತ್ತದೆ, {rate} %",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.sum.none": {
+  "en": "GST: we do not charge it",
+  "te": "GST: మేము వసూలు చేయం",
+  "hi": "GST: हम नहीं लेते",
+  "kn": "GST: ನಾವು ಪಡೆಯುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलें",
+  "kn": "ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
  "catalogue.band.under_5k": {
   "en": "Under ₹5,000",
   "te": "₹5,000 లోపు",
@@ -183844,6 +184988,358 @@
    "te": "draft",
    "hi": "reviewed",
    "kn": "reviewed"
+  }
+ },
+ "pl.rows.loaderr": {
+  "en": "The price fields could not be loaded just now. The prices below are as they are saved.",
+  "te": "ధర ఫీల్డ్‌లు ఇప్పుడు లోడ్ కాలేదు. కింద ఉన్న ధరలు సేవ్ అయినవే.",
+  "hi": "दाम के खाने अभी लोड नहीं हो सके। नीचे के दाम वैसे ही हैं जैसे सेव हैं।",
+  "kn": "ಬೆಲೆ ಕ್ಷೇತ್ರಗಳು ಈಗ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಬೆಲೆಗಳು ಉಳಿಸಿದಂತೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.retry": {
+  "en": "Try again",
+  "te": "మళ్లీ ప్రయత్నించండి",
+  "hi": "फिर से कोशिश करें",
+  "kn": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "catalogue.cat.delete.ask.one": {
+  "en": "Delete {name}? The 1 item stays, without a category.",
+  "te": "{name} ని తొలగించాలా? ఆ 1 వస్తువు అలాగే ఉంటుంది, కేటగిరీ లేకుండా.",
+  "hi": "{name} हटाएँ? वह 1 चीज़ बनी रहेगी, बिना श्रेणी के।",
+  "kn": "{name} ಅಳಿಸಬೇಕೇ? ಆ 1 ವಸ್ತು ಹಾಗೆಯೇ ಇರುತ್ತದೆ, ವರ್ಗ ಇಲ್ಲದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.rate.quotes": {
+  "en": "GST rate, needed for quotes",
+  "te": "GST రేటు (కోట్స్ కోసం కావాలి)",
+  "hi": "GST दर, कोट के लिए ज़रूरी",
+  "kn": "GST ದರ (ಕೋಟ್‌ಗಳಿಗೆ ಬೇಕು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.nochange": {
+  "en": "Nothing was changed: the prices already say this.",
+  "te": "ఏమీ మారలేదు: ధరలు ఇప్పటికే ఇలాగే ఉన్నాయి.",
+  "hi": "कुछ नहीं बदला: दाम पहले से यही कहते हैं।",
+  "kn": "ಏನೂ ಬದಲಾಗಲಿಲ್ಲ: ಬೆಲೆಗಳು ಈಗಾಗಲೇ ಹೀಗೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.counts": {
+  "en": "Saved so far: {a} include GST, {b} have GST on top, {c} have no GST, {d} are not answered yet.",
+  "te": "ఇప్పటివరకు సేవ్ అయినవి: {a} లో GST కలిసి ఉంది, {b} కి GST అదనం, {c} కి GST లేదు, {d} ఇంకా చెప్పలేదు.",
+  "hi": "अब तक सेव: {a} में GST शामिल है, {b} में GST ऊपर से लगता है, {c} में GST नहीं है, {d} का जवाब अभी नहीं दिया।",
+  "kn": "ಇಲ್ಲಿಯವರೆಗೆ ಉಳಿಸಿದ್ದು: {a} ರಲ್ಲಿ GST ಸೇರಿದೆ, {b} ಕ್ಕೆ GST ಹೆಚ್ಚುವರಿ, {c} ಕ್ಕೆ GST ಇಲ್ಲ, {d} ಇನ್ನೂ ಹೇಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.minqty": {
+  "en": "{n} items need a smallest quantity before they can go into a quote.",
+  "te": "{n} వస్తువులకు కనీస పరిమాణం కావాలి, అప్పుడే అవి కోట్‌లోకి వెళ్తాయి.",
+  "hi": "{n} चीज़ों के लिए कम से कम मात्रा चाहिए, तभी वे कोट में जा सकती हैं।",
+  "kn": "{n} ವಸ್ತುಗಳಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅವು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.minqty.one": {
+  "en": "1 item needs a smallest quantity before it can go into a quote.",
+  "te": "1 వస్తువుకు కనీస పరిమాణం కావాలి, అప్పుడే అది కోట్‌లోకి వెళ్తుంది.",
+  "hi": "1 चीज़ के लिए कम से कम मात्रा चाहिए, तभी वह कोट में जा सकती है।",
+  "kn": "1 ವಸ್ತುವಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅದು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.gst": {
+  "en": "{n} items need a GST answer before they can go into a quote.",
+  "te": "{n} వస్తువులకు GST సమాధానం కావాలి, అప్పుడే అవి కోట్‌లోకి వెళ్తాయి.",
+  "hi": "{n} चीज़ों के लिए GST का जवाब चाहिए, तभी वे कोट में जा सकती हैं।",
+  "kn": "{n} ವಸ್ತುಗಳಿಗೆ GST ಉತ್ತರ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅವು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.gst.one": {
+  "en": "1 item needs a GST answer before it can go into a quote.",
+  "te": "1 వస్తువుకు GST సమాధానం కావాలి, అప్పుడే అది కోట్‌లోకి వెళ్తుంది.",
+  "hi": "1 चीज़ के लिए GST का जवाब चाहिए, तभी वह कोट में जा सकती है।",
+  "kn": "1 ವಸ್ತುವಿಗೆ GST ಉತ್ತರ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅದು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.high": {
+  "en": "{n} prices are above ₹10,00,000, which cannot be put in a quote yet.",
+  "te": "{n} ధరలు ₹10,00,000 కంటే ఎక్కువ; వాటిని ఇంకా కోట్‌లో పెట్టలేం.",
+  "hi": "{n} दाम ₹10,00,000 से ऊपर हैं, उन्हें अभी कोट में नहीं रखा जा सकता।",
+  "kn": "{n} ಬೆಲೆಗಳು ₹10,00,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು; ಅವನ್ನು ಇನ್ನೂ ಕೋಟ್‌ನಲ್ಲಿ ಇಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.high.one": {
+  "en": "1 price is above ₹10,00,000, which cannot be put in a quote yet.",
+  "te": "1 ధర ₹10,00,000 కంటే ఎక్కువ; దాన్ని ఇంకా కోట్‌లో పెట్టలేం.",
+  "hi": "1 दाम ₹10,00,000 से ऊपर है, उसे अभी कोट में नहीं रखा जा सकता।",
+  "kn": "1 ಬೆಲೆ ₹10,00,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು; ಅದನ್ನು ಇನ್ನೂ ಕೋಟ್‌ನಲ್ಲಿ ಇಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.follow": {
+  "en": "New quotes use these prices.",
+  "te": "కొత్త కోట్స్ ఈ ధరలను వాడతాయి.",
+  "hi": "नए कोट इन दामों का इस्तेमाल करेंगे।",
+  "kn": "ಹೊಸ ಕೋಟ್‌ಗಳು ಈ ಬೆಲೆಗಳನ್ನು ಬಳಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.fields": {
+  "en": "GST and smallest quantity",
+  "te": "GST, కనీస పరిమాణం",
+  "hi": "GST और कम से कम मात्रा",
+  "kn": "GST, ಕನಿಷ್ಠ ಪ್ರಮಾಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.rate": {
+  "en": "GST rate (%)",
+  "te": "GST రేటు (%)",
+  "hi": "GST दर (%)",
+  "kn": "GST ದರ (%)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc": {
+  "en": "Price includes GST",
+  "te": "ధరలో GST కలిసి ఉందా",
+  "hi": "दाम में GST शामिल है",
+  "kn": "ಬೆಲೆಯಲ್ಲಿ GST ಸೇರಿದೆಯೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc.none": {
+  "en": "Not set",
+  "te": "చెప్పలేదు",
+  "hi": "तय नहीं",
+  "kn": "ಹೇಳಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc.yes": {
+  "en": "Yes, included",
+  "te": "అవును, కలిసి ఉంది",
+  "hi": "हाँ, शामिल है",
+  "kn": "ಹೌದು, ಸೇರಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc.no": {
+  "en": "No, added on top",
+  "te": "కాదు, అదనం",
+  "hi": "नहीं, ऊपर से लगता है",
+  "kn": "ಇಲ್ಲ, ಹೆಚ್ಚುವರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.min": {
+  "en": "Smallest quantity",
+  "te": "కనీస పరిమాణం",
+  "hi": "कम से कम मात्रा",
+  "kn": "ಕನಿಷ್ಠ ಪ್ರಮಾಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.bad": {
+  "en": "Check the GST rate (at most one decimal) and the smallest quantity (a whole number from 1 to 10,000).",
+  "te": "GST రేటు (ఒక దశాంశం వరకు), కనీస పరిమాణం (1 నుండి 10,000 వరకు పూర్ణ సంఖ్య) చూడండి.",
+  "hi": "GST दर (ज़्यादा से ज़्यादा एक दशमलव) और कम से कम मात्रा (1 से 10,000 तक पूरी संख्या) देखें।",
+  "kn": "GST ದರ (ಒಂದು ದಶಮಾಂಶ ಮಾತ್ರ) ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣ (1 ರಿಂದ 10,000 ವರೆಗಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆ) ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk": {
+  "en": "Smallest quantity for the {n} items on this page without one:",
+  "te": "ఈ పేజీలో కనీస పరిమాణం లేని {n} వస్తువులకు కనీస పరిమాణం:",
+  "hi": "इस पेज की जिन {n} चीज़ों में कम से कम मात्रा नहीं है, उनके लिए:",
+  "kn": "ಈ ಪುಟದಲ್ಲಿ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಇಲ್ಲದ {n} ವಸ್ತುಗಳಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk.one": {
+  "en": "Smallest quantity for the 1 item on this page without one:",
+  "te": "ఈ పేజీలో కనీస పరిమాణం లేని 1 వస్తువుకు కనీస పరిమాణం:",
+  "hi": "इस पेज की जिस 1 चीज़ में कम से कम मात्रा नहीं है, उसके लिए:",
+  "kn": "ಈ ಪುಟದಲ್ಲಿ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಇಲ್ಲದ 1 ವಸ್ತುವಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk.save": {
+  "en": "Save",
+  "te": "సేవ్",
+  "hi": "सेव",
+  "kn": "ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk.done": {
+  "en": "Smallest quantity saved for {n} items.",
+  "te": "{n} వస్తువులకు కనీస పరిమాణం సేవ్ అయింది.",
+  "hi": "{n} चीज़ों की कम से कम मात्रा सेव हो गई।",
+  "kn": "{n} ವಸ್ತುಗಳ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.price": {
+  "en": "{n} items have no price yet, so they cannot go into a quote.",
+  "te": "{n} వస్తువులకు ఇంకా ధర లేదు, అందుకే అవి కోట్‌లోకి వెళ్లవు.",
+  "hi": "{n} चीज़ों का अभी दाम नहीं है, इसलिए वे कोट में नहीं जा सकतीं।",
+  "kn": "{n} ವಸ್ತುಗಳಿಗೆ ಇನ್ನೂ ಬೆಲೆ ಇಲ್ಲ, ಹಾಗಾಗಿ ಅವು ಕೋಟ್‌ಗೆ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.price.one": {
+  "en": "1 item has no price yet, so it cannot go into a quote.",
+  "te": "1 వస్తువుకు ఇంకా ధర లేదు, అందుకే అది కోట్‌లోకి వెళ్లదు.",
+  "hi": "1 चीज़ का अभी दाम नहीं है, इसलिए वह कोट में नहीं जा सकती।",
+  "kn": "1 ವಸ್ತುವಿಗೆ ಇನ್ನೂ ಬೆಲೆ ಇಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಕೋಟ್‌ಗೆ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.many": {
+  "en": "You have more than 1,000 prices, so new quotes do not follow them yet.",
+  "te": "మీకు 1,000 కంటే ఎక్కువ ధరలు ఉన్నాయి, అందుకే కొత్త కోట్స్ వాటిని ఇంకా అనుసరించవు.",
+  "hi": "आपके 1,000 से ज़्यादा दाम हैं, इसलिए नए कोट अभी उन्हें नहीं अपनाते।",
+  "kn": "ನಿಮ್ಮಲ್ಲಿ 1,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಬೆಲೆಗಳಿವೆ, ಹಾಗಾಗಿ ಹೊಸ ಕೋಟ್‌ಗಳು ಅವನ್ನು ಇನ್ನೂ ಅನುಸರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.partial": {
+  "en": "The prices are saved. GST and smallest quantity are not saved yet.",
+  "te": "ధరలు సేవ్ అయ్యాయి. GST, కనీస పరిమాణం ఇంకా సేవ్ కాలేదు.",
+  "hi": "दाम सेव हो गए। GST और कम से कम मात्रा अभी सेव नहीं हुए।",
+  "kn": "ಬೆಲೆಗಳು ಉಳಿಸಲಾಗಿದೆ. GST ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved.one": {
+  "en": "Saved 1 price.",
+  "te": "1 ధర సేవ్ అయింది.",
+  "hi": "1 दाम सेव हुआ।",
+  "kn": "1 ಬೆಲೆ ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved.fields": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved.fields2": {
+  "en": "GST and smallest quantity are saved too.",
+  "te": "GST, కనీస పరిమాణం కూడా సేవ్ అయ్యాయి.",
+  "hi": "GST और कम से कम मात्रा भी सेव हो गए।",
+  "kn": "GST ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣವೂ ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  }
 }

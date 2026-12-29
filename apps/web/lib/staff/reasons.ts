@@ -1,3 +1,4 @@
+
 /**
  * Why a staff member opens a business (C1's `reason_code`s of `POST /v1/admin/access`). The reason is chosen BEFORE any data is shown, and EVERY reason needs words (3 to 300 characters): C1's migration 998390 refuses a look the shop can see without them (422 reason_required; it was "Something else" only before). The shop owner sees it in their activity log. Client-safe: no request API, nothing imported.
  */
@@ -32,8 +33,9 @@ export const GOODWILL_MAX_RUPEES = 1000;
 
 /** "500" or "1,000" or "₹500" -> 50000 paise; null for anything that is not a whole number of rupees in range. */
 export function parseRupees(text: string): number | null {
-  const clean = text.replace(/[₹,\s]/g, "");
-  if (!/^\d{1,5}$/.test(clean)) return null;
+  const g = text.replace(/[₹\s]/g, "");
+  if (!/^(\d{1,5}|\d{1,2},\d{3})$/.test(g)) return null; // a comma only in a grouping place
+  const clean = g.replace(",", "");
   const rupees = Number(clean);
   return rupees >= GOODWILL_MIN_RUPEES && rupees <= GOODWILL_MAX_RUPEES ? rupees * 100 : null;
 }

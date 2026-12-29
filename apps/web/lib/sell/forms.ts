@@ -7,6 +7,7 @@ import { QTY_UNITS } from "./types";
 import type {
   CourseEntry, PriceEntry, ProductEntry, PropertyEntry, SellEntry, SellForm, SellStyle, ServiceEntry,
 } from "./types";
+import { GROUPED } from "@/lib/grouped-commas";
 
 /**
  * The sheet's choices and the entry they make (pure: the sheet checks as the owner goes, the server action checks again with the same function, so what is saved is what was shown). A refusal is a CODE and the field it is about; the sentence is `jobs.sell.err.<code>`.
@@ -21,8 +22,9 @@ const trimmed = (s: string, max: number): string | null => {
 };
 /** Rupees typed as "8,500" or "8500.50" to paise (₹1 to ₹10,00,000, the catalogue's own limits), or null. */
 export function rupeesOf(text: string): number | null {
-  const t = text.replace(/[,\s₹]/g, "");
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
+  const g = text.replace(/[\s₹]/g, "");
+  const t = g.replace(/,/g, "");
+  if (!GROUPED.test(g) || !/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
   const p = Math.round(Number(t) * 100);
   return p >= MIN_PRICE_PAISE && p <= MAX_PRICE_PAISE ? p : null;
 }

@@ -1,5 +1,6 @@
 import { COLOURS, FABRICS, OCCASIONS, PRICE_BANDS, type Colour, type Fabric, type Item, type ItemFilters, type ItemSummary, type Occasion, type PriceBand } from "@/lib/api/catalogue";
 import { parseBigMoney } from "@/lib/sell/big-money";
+import { GROUPED } from "@/lib/grouped-commas";
 
 /**
  * The catalogue's list page, as pure functions (job BC): what the address asks for, which of it the API does and which the page does, how an item is badged and priced, how a photo is moved. No React, no
@@ -18,6 +19,8 @@ export type CatalogueQuery = {
   stock: StockChoice | null;
   /** FILTERS_OPEN: the list view (rows) instead of the photo cards; absent = photos. */
   view?: "list";
+  /** one of the shop's categories (its id) or "none" (items without one); absent = all */
+  category?: string;
 };
 
 export const EMPTY_QUERY: CatalogueQuery = { q: "", fabric: null, colours: [], occasions: [], bands: [], stock: null };
@@ -49,6 +52,7 @@ export function parseQuery(raw: Raw): CatalogueQuery {
     bands: words(raw.band, PRICE_BANDS, 5),
     stock: (STOCK_CHOICES as readonly string[]).includes(stock) ? (stock as StockChoice) : null,
     ...(first(raw.view) === "list" ? { view: "list" as const } : {}),
+    ...(first(raw.category) === "none" || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(first(raw.category)) ? { category: first(raw.category) } : {}),
   };
 }
 
@@ -62,6 +66,7 @@ export function hrefFor(base: string, q: CatalogueQuery, extra: { lead?: string 
   if (q.bands.length) p.set("band", q.bands.join(","));
   if (q.stock) p.set("stock", q.stock);
   if (q.view) p.set("view", q.view);
+  if (q.category) p.set("category", q.category);
   if (extra.lead) p.set("lead", extra.lead);
   if (extra.after) p.set("after", extra.after);
   const s = p.toString();
@@ -89,7 +94,8 @@ export function toggled(q: CatalogueQuery, kind: "fabric" | "colour" | "occasion
 export function activeFilters(q: CatalogueQuery): number {
   return (q.fabric ? 1 : 0) + (q.colours.length ? 1 : 0) + (q.occasions.length ? 1 : 0) + (q.bands.length ? 1 : 0) + (q.stock ? 1 : 0);
 }
-export const isFiltered = (q: CatalogueQuery): boolean => q.q !== "" || activeFilters(q) > 0;
+/** A search, a filter or an open category is a narrowing: a list that is empty then is "nothing matches", never "add your first one" (review, 29 Dec 2026). */
+export const isFiltered = (q: CatalogueQuery): boolean => q.q !== "" || activeFilters(q) > 0 || !!q.category;
 
 /** What the API is asked. Owner and Admin also read the hidden items (the API ignores the flag for anyone else). */
 export function apiFilters(q: CatalogueQuery, admin: boolean): ItemFilters {
@@ -99,6 +105,7 @@ export function apiFilters(q: CatalogueQuery, admin: boolean): ItemFilters {
     ...(q.occasions.length ? { occasions: q.occasions } : {}),
     ...(q.bands.length ? { priceBands: q.bands } : {}),
     ...(q.stock === "available" || q.stock === "few_left" ? { inStock: true } : {}),
+    ...(q.category ? { category: q.category } : {}),
     ...(admin ? { includeInactive: true } : {}),
   };
 }
@@ -166,8 +173,9 @@ export function soonestExpiry(items: readonly Pick<Item, "photos">[] | readonly 
 
 /** Rupees typed by the person ("38,500" or "38500.50") to paise, or null if it is not a plain amount of ₹1 to ₹10,00,000. */
 export function rupeesToPaise(text: string): number | null {
-  const t = text.replace(/[,\s₹]/g, "");
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
+  const g = text.replace(/[\s₹]/g, "");
+  const t = g.replace(/,/g, "");
+  if (!GROUPED.test(g) || !/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
   const paise = Math.round(Number(t) * 100);
   return paise >= 100 && paise <= 100_000_000 ? paise : null;
 }

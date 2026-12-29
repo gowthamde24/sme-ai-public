@@ -118,9 +118,15 @@ const SCREENS = [
   { id: "chats-short4", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000004`, signedIn: true, v4: true, prep: "chat-fill" },
   { id: "chats-short5", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000005`, signedIn: true, v4: true, prep: "chat-fill" },
   { id: "catalogue-select", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-select" },
+  { id: "cat-chips", path: `/app/tenants/${TENANT}/catalogue?category=77777777-7777-4777-8777-777777777701`, signedIn: true, v4: true },
+  { id: "cat-manage", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-manage" },
+  { id: "cat-put", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-put" },
   { id: "catalogue-send", path: `/app/tenants/${TENANT}/catalogue`, signedIn: true, v4: true, prep: "cat-send" },
   { id: "chats-longtext", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001`, signedIn: true, v4: true, prep: "chat-long" },
   { id: "performance-tip", path: `/app/tenants/${TENANT}/performance`, signedIn: true, v4: true, prep: "perf-tip" },
+  { id: "price-gst", path: `/app/tenants/${TENANT}/price-list`, signedIn: true, v4: true, prep: "gst:refused" },
+  { id: "price-gst-preview", path: `/app/tenants/${TENANT}/price-list`, signedIn: true, v4: true, prep: "gst:preview" },
+  { id: "price-gst-question", path: `/app/tenants/${TENANT}/price-list`, signedIn: true, v4: true },
   { id: "chats-card", path: `/app/tenants/${TENANT}/chats/aaaaaaaa-aaaa-4aaa-8aaa-000000000001?card=1`, signedIn: true, v4: true },
   { id: "quotes", path: `/app/tenants/${TENANT}/quotes`, signedIn: true, v4: true },
   { id: "orders", path: `/app/tenants/${TENANT}/orders`, signedIn: true, v4: true },
@@ -240,6 +246,18 @@ async function compare(page, expected, actual) {
 }
 
 /** The page's voice socket and microphone for the voice-typing pictures: a socket that only the picture's script speaks through (window.__ws), and, for "error", a microphone the browser refuses. */
+// VISUAL_PERF=1: speed numbers instead of a picture check (28 Dec 2026): a phone-size window runs with a 4x slower processor and slow 4G (1.6 Mbit/s, 150 ms), a larger one as it is
+const PERF_INIT = `(() => {
+  const p = { fcp: null, lcp: null, cls: 0, tasks: [], nav: null, js: [] };
+  const watch = (type, fn) => { try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true }); } catch {} };
+  watch("paint", (e) => { if (e.name === "first-contentful-paint") p.fcp = Math.round(e.startTime); });
+  watch("largest-contentful-paint", (e) => { p.lcp = Math.round(e.startTime); });
+  watch("layout-shift", (e) => { if (!e.hadRecentInput) p.cls += e.value; });
+  watch("longtask", (e) => { p.tasks.push([e.startTime, e.duration]); });
+  watch("navigation", (e) => { p.nav = e; });
+  watch("resource", (e) => { if (e.name.split("?")[0].endsWith(".js")) p.js.push(e.transferSize || 0); });
+  window.__perf = () => ({ fcp: p.fcp, lcp: p.lcp, cls: Math.round(p.cls * 1000) / 1000, tbt: Math.round(p.tasks.reduce((a, t) => a + Math.max(0, t[1] - 50), 0)), busyUntil: p.tasks.length ? Math.round(Math.max(...p.tasks.map((t) => t[0] + t[1]))) : 0, dcl: p.nav ? Math.round(p.nav.domContentLoadedEventEnd) : null, load: p.nav ? Math.round(p.nav.loadEventEnd) : null, jsKB: Math.round(p.js.reduce((a, b) => a + b, 0) / 1024), jsFiles: p.js.length });
+})();`;
 const FAKE_VOICE = (refuse) => `(() => {
   const Real = window.WebSocket;
   window.WebSocket = class { constructor(url) { if (!String(url).includes("/voice-chat")) return new Real(url); this.url = url; this.readyState = 0; this.sent = []; window.__ws = this; setTimeout(() => { this.readyState = 1; this.onopen && this.onopen(); }, 30); } send(d) { this.sent.push(d); } close() { this.readyState = 3; } };
@@ -286,6 +304,11 @@ async function main() {
   else if (!existsSync(path.join(WEB_DIR, ".next", "BUILD_ID"))) throw new Error("--no-build, but there is no build: run once without it");
 
   // one invented answer to a POST, for the picture of a made invitation code (Settings > Members): the code is made up
+  // the shop's one GST question asks a POST for its PREVIEW (a read: nothing is written); the pictures never press Save
+  const gstRoute = ["POST", new RegExp(`^/v1/tenants/${TENANT}/prices/gst$`), (_req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, preview: true, replace_answered: false, catalogue: 23, entries: 0, lists: 1, list_prices: 19, already_answered: 4 }));
+  }];
   const inviteRoute = ["POST", new RegExp(`^/v1/tenants/${TENANT}/invitations$`), (_req, res) => {
     if (process.env.VISUAL_ERRORS) { // the session is about to end (the code of the catalog): the sentence must say to sign in again and check the last save
       res.writeHead(409, { "Content-Type": "application/json" });
@@ -300,7 +323,7 @@ async function main() {
     res.writeHead(409, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: { code: "call_not_allowed", message: "That call is not allowed.", retry_after: null, request_id: "visual", reason: "outside_window" } }));
   }];
-  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [inviteRoute, ["POST", /^\/v1\/invitations\/accept$/, (_req, res) => { // a wrong join code
+  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [inviteRoute, gstRoute, ["POST", /^\/v1\/invitations\/accept$/, (_req, res) => { // a wrong join code
     res.writeHead(400, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: { code: "invitation_invalid", message: "That code is not valid.", retry_after: null, request_id: "visual" } }));
   }], placeRoute] });
@@ -354,6 +377,15 @@ async function main() {
             }
             const page = await context.newPage();
             await page.clock.setFixedTime(FIXED_NOW);
+            if (process.env.VISUAL_PERF) {
+              await page.addInitScript(PERF_INIT);
+              if (viewport.width <= 500) {
+                const cdp = await context.newCDPSession(page);
+                await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+                await cdp.send("Network.enable");
+                await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+              }
+            }
             const consoleErrors = [];
             page.on("pageerror", (e) => consoleErrors.push(String(e).slice(0, 160)));
             let status = 0;
@@ -362,6 +394,10 @@ async function main() {
               status = res?.status() ?? 0;
               await page.evaluate(() => document.fonts.ready);
               await page.waitForTimeout(250);
+              if (process.env.VISUAL_PERF) {
+                await page.waitForTimeout(2500);
+                console.log(`PERF ${JSON.stringify({ screen: name, ...(await page.evaluate(() => window.__perf())) })}`);
+              }
               if (typeof screen.prep === "string" && screen.prep.startsWith("src:")) {
                 const card = page.locator(`[data-card="${screen.prep.slice(4)}"]`).first();
                 await card.scrollIntoViewIfNeeded().catch(() => null);
@@ -514,6 +550,21 @@ async function main() {
                 }
                 await page.waitForTimeout(300);
               }
+              if (screen.prep === "cat-manage") {
+                await page.getByRole("button", { name: /categories/i }).click();
+                await page.getByRole("dialog").waitFor({ timeout: 15000 });
+                await page.waitForTimeout(300);
+              }
+              if (screen.prep === "cat-put") {
+                await page.getByRole("button", { name: "Select", exact: true }).click({ timeout: 10000 }).catch(async () => console.log(`cat-put: no Select button; buttons: ${JSON.stringify((await page.locator("button").allInnerTexts()).slice(0, 40))}`));
+                const boxes = page.locator('[data-part="pick"] input[type="checkbox"]:not([disabled])');
+                await boxes.first().waitFor({ state: "attached", timeout: 15000 });
+                for (let i = 0; i < 2; i++) { await boxes.nth(i).evaluate((el) => el.click()); await page.waitForTimeout(150); }
+                const putBtn = page.locator('[data-part="select-put"]');
+                await putBtn.waitFor({ state: "attached", timeout: 15000 }).catch(async () => console.log(`cat-put: no Put button; bar text: ${JSON.stringify(await page.locator('[data-part="select-bar"]').innerText().catch(() => "no bar"))}`));
+                await putBtn.click({ timeout: 8000, force: true });
+                await page.waitForTimeout(300);
+              }
               if (screen.prep === "chat-long") {
                 // a 25 line text pasted into the reply box: it grows to 40 % of the window, then scrolls inside (planner point 8)
                 const box = page.locator("textarea").first();
@@ -550,6 +601,16 @@ async function main() {
                 await page.waitForTimeout(400);
                 const tip = await page.evaluate(() => { const g = document.querySelector('[data-part="chart-tip"]'); const r = g?.querySelector("rect"); return r ? { fill: getComputedStyle(r).fill, text: getComputedStyle(g.querySelector("text")).fill } : null; });
                 console.log(`perf-tip ${sizeName}: ${JSON.stringify(tip)}`);
+              }
+              if (typeof screen.prep === "string" && screen.prep.startsWith("gst:")) {
+                // the shop's one GST question (28 Dec 2026): 12.25 refused in words, or the preview with the box for answers already given
+                if (screen.prep === "gst:refused") {
+                  await page.getByLabel("No, GST is added on top").check();
+                  await page.getByLabel("GST rate").fill("12.25");
+                } else await page.getByLabel("Yes, GST is included in my prices").check();
+                await page.getByRole("button", { name: "See what it will change" }).click();
+                await page.waitForTimeout(800);
+                await page.locator("#gst").scrollIntoViewIfNeeded();
               }
               if (screen.prep === "chat-expand") {
                 await page.click('[data-part="chat-expand"]').catch(() => {});

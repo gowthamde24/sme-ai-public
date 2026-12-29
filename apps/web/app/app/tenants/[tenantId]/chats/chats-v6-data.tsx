@@ -15,7 +15,7 @@ import { assistantOn, parseChatFilter, replyMode } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
 import { nameToEdit } from "@/lib/names/edit-name";
 import { mayEditName } from "@/lib/names/may-edit";
-import { chatQueueScreens, teachScreens } from "@/lib/screens/flag";
+import { chatQueueScreens, priceSaveScreens, teachScreens } from "@/lib/screens/flag";
 import { previewAllowed } from "@/lib/screens/preview";
 import { firstShown } from "@/components/v2/app/chats/v6/queue/queue-model";
 
@@ -61,7 +61,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         if (!seen || seen.created_at < m.created_at) waitingBy.set(m.lead_id, m);
       }
 
-  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "outbox.autooff", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source.", "ename."], ["dta.btn.working", "palette.close"]);
+  const words = wordsFor(lang, ["chats6.", "wa.", "nc.", "outbox.reason.", "outbox.flag.", "outbox.autooff", "apierr.", "dst.teach", "calls6.quote.", "today.err.", "today.lang.", "catalogue.thumb.", "catalogue.photo.", "outbox.failure.", "outcome.cat.", "ld.source.", "ename."], ["dta.btn.working", "palette.close", "pl.gst.link"]);
   const now = clock();
   const teach = decider && teachScreens() !== "off" ? { save: teachAction.bind(null, tenantId), undo: undoTeachAction.bind(null, tenantId) } : null;
   const approve = decider ? approveCallQuoteAction.bind(null, tenantId) : null;
@@ -96,9 +96,10 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
         name,
         thread: thread.data,
         waiting: w
-          ? { id: w.id, source: w.source, text: w.text, language: w.language, media: w.media.map((m) => ({ position: m.position, thumb_url: m.thumb_url })), reasons: [...w.flags.map((f) => words[`outbox.flag.${f}`]), words[`outbox.reason.${w.reason}`]].filter((x): x is string => !!x) }
+          ? { id: w.id, reason: w.reason, source: w.source, text: w.text, language: w.language, media: w.media.map((m) => ({ position: m.position, thumb_url: m.thumb_url })), reasons: [...w.flags.map((f) => words[`outbox.flag.${f}`]), words[`outbox.reason.${w.reason}`]].filter((x): x is string => !!x) }
           : null,
         canDecide: decider,
+        gstScreens: priceSaveScreens() !== "off",
         canJudge: mayDecide,
         canReply: decider || role === "sales",
         notConnected: link.connected === false && thread.data.channel !== "instagram",

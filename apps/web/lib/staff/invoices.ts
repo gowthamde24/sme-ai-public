@@ -52,8 +52,8 @@ export function parseCreditNote(json: unknown): CreditNoteDone {
 export const paise = (n: number): string => `${n < 0 ? "-" : ""}₹${(Math.abs(n) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** "1,180" or "1180.50" or "₹ 99.9" -> paise; null for anything else, zero, or more than two places. */
 export function parseAmount(text: string): number | null {
-  const clean = text.replace(/[₹,\s]/g, "");
-  const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(clean);
+  const g = text.replace(/[₹\s]/g, "");
+  const m = /^(\d+|\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})(\.\d*)?$/.test(g) ? /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(g.replace(/,/g, "")) : null; // a comma only in a grouping place
   if (!m) return null;
   const value = Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
   return value > 0 ? value : null;

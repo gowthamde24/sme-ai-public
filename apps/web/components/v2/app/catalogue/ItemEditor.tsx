@@ -13,6 +13,7 @@ import type { FieldValues } from "../fields/CustomFieldsInputs";
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, help, okLine, primary, quiet } from "../visits/styles";
 import { Tick } from "../ds/Tick";
+import { CategoryField, type CategoryChoice } from "./CategoryField";
 import { FreshPhotos } from "./FreshPhotos";
 import { ItemFieldsClassic } from "./LazyItemFieldsClassic";
 import { ItemFieldsProduct } from "./LazyItemFieldsProduct";
@@ -41,6 +42,8 @@ export type ItemEditorProps = {
   role: "owner" | "admin";
   words: TodayWords;
   actions: EditorActions;
+  /** the shop's own categories (C1, 998866) for the "Category" field; null/absent = the field is not drawn */
+  categories?: readonly { id: string; name: string }[] | null;
   /** The upload route of this saree. */
   uploadUrl: string;
   /** For tests: stand-ins for the network and for the picture shrinker. */
@@ -78,6 +81,7 @@ export function ItemEditor(p: ItemEditorProps) {
   );
   const prepare: typeof preparePhoto = p.prepare ?? ((file) => import("./prepare-photo").then((m) => m.preparePhoto(file)).catch(() => ({ ok: false as const, code: "photo_type_unsupported" as const })));
   const owner = p.role === "owner";
+  const [catChoice, setCatChoice] = React.useState<CategoryChoice | undefined>(undefined);
   const product = p.product === true;
   const paiseOf = product ? itemRupeesToPaise : rupeesToPaise;
   const [about, setAbout] = React.useState(item?.description ?? "");
@@ -235,6 +239,12 @@ export function ItemEditor(p: ItemEditorProps) {
     let current: Item = first.item;
     // the extra fields of the business type go next; they do not stop the photos (a refusal is shown at the end)
     let customProblem: string | null = null;
+    // the category goes after the details are saved (saving an item never touches it); a refusal is shown at the end and does not stop the photos
+    if (catChoice !== undefined && p.actions.assignCategory) {
+      const put = await p.actions.assignCategory(catChoice, p.itemId);
+      if (!put.ok) customProblem = put.error;
+      else setCatChoice(undefined);
+    }
     if (p.fields && p.fields.length > 0 && p.actions.saveCustom) {
       const kept = await p.actions.saveCustom(p.itemId, custom as Record<string, never>);
       if (!kept.ok) customProblem = kept.error;
@@ -363,6 +373,7 @@ export function ItemEditor(p: ItemEditorProps) {
         }}
         className="flex max-w-3xl flex-col gap-5"
       >
+        {p.categories && p.actions.assignCategory ? <CategoryField words={words} categories={p.categories} current={item?.category?.id ?? null} onChange={setCatChoice} disabled={busy} /> : null}
         {product ? (
           <>
             {photos}

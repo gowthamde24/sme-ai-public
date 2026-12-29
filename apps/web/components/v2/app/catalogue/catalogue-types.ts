@@ -31,6 +31,8 @@ export type SetTell = (on: boolean) => Promise<{ ok: true } | Refused>;
 export type EditorActions = {
   /** The extra fields of the business type (job CL), kept after the details are saved. Absent where the business type has none. */
   saveCustom?: (itemId: string, values: Record<string, import("@/lib/api/custom-fields").CustomValue>) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Put the item in one of the shop's categories (an id), a typed name (made when new) or none, AFTER it is saved (C1: saving never touches the category). Absent where categories are off. */
+  assignCategory?: (to: { id: string } | { name: string } | null, itemId: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   save: (itemId: string, input: SaveInput) => Promise<ItemOutcome>;
   remove: (photoId: string) => Promise<ItemOutcome>;
   reorder: (itemId: string, photoIds: string[]) => Promise<ItemOutcome>;

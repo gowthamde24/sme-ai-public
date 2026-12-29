@@ -31,3 +31,47 @@
 [data-ui="v2"] textarea:is([rows="2"], [rows="3"], [rows="4"]) { field-sizing: content; min-height: calc(2lh + 1.5rem); max-height: calc(5lh + 1.5rem); overflow-y: auto; }
 /* an EMPTY short box stays at its two rows whatever its example text says (a long placeholder must not make it tall); it grows only with what the person types */
 [data-ui="v2"] textarea:is([rows="2"], [rows="3"], [rows="4"]):placeholder-shown { field-sizing: fixed; height: calc(2lh + 1.5rem); }
+
+/* The live-call pill in a narrow top bar (28 Dec 2026): it kept its content but not its room and spilled over the search field and the icons at about 1000 px.
+   Rules here, not Tailwind classes on the element: the class text would be JavaScript on every page of the app. A minimum width and clipping; below the wide desktop (1280 px) the whole
+   pill is the link (the words' link is stretched over it) and the Read along button is hidden; below about 1100 px the words give way to the dot and the clock
+   (they stay in the page for a screen reader). The search field takes the shrinking. */
+[data-live-bar] {
+  position: relative;
+  min-width: 8.5rem;
+  overflow: hidden;
+  /* the pill's own look (it was a long class string on the element, JavaScript on every page of the app) */
+  background: #1e1e24;
+  padding: 5px 5px 5px 0.875rem;
+  font-size: 13px;
+  color: #f9f8f6;
+  box-shadow: 0 14px 34px -14px rgba(194, 65, 12, 0.6), 0 0 0 1px rgba(255, 119, 60, 0.35);
+}
+[data-top="search"] {
+  min-width: 0;
+  flex-shrink: 8;
+  overflow: hidden;
+}
+@media (max-width: 1279.98px) {
+  /* the app's utility classes (.inline-flex) are !important and sit in a LATER cascade layer; for important rules the earlier layer wins, so this one is in `theme` (as the rules at the top of ds.css are) */
+  @layer theme {
+    [data-live-bar] [data-part="read"] {
+      display: none !important;
+    }
+  }
+  [data-live-bar] [data-part="words"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+  }
+}
+@media (max-width: 1100px) {
+  [data-live-bar] {
+    min-width: 5.5rem;
+  }
+  [data-live-bar] [data-part="words"] {
+    max-width: 0;
+    overflow: hidden;
+  }
+}
