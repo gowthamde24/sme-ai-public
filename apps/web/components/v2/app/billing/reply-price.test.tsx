@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/lib/api/client")>()), apiRequest: api }));
 
+const lang = vi.hoisted(() => ({ now: "en" }));
+vi.mock("@/i18n/get-lang", () => ({ getLang: async () => lang.now }));
+
 import app from "@/i18n/strings/app.json";
 import { wordsFor } from "@/i18n/app-words";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
@@ -13,6 +16,7 @@ import { parseReplyPrice, readReplyPrice, type ReplyPrice } from "@/lib/api/repl
 import { REPLY_KINDS } from "@/lib/billing/reply-kinds";
 import { replyNotice } from "@/lib/billing/reply-notice";
 import { parseStatement } from "@/lib/api/credits";
+import { statementInWords } from "@/lib/credits/statement-words";
 import { parseNeedsYouItem } from "@/lib/api/today";
 
 import { AutoReply } from "../assistant/AutoReply";
@@ -138,11 +142,16 @@ describe("the notices' words", () => {
   it("Today reads all six kinds (none is dropped or generic)", () => {
     for (const kind of REPLY_KINDS) expect(parseNeedsYouItem({ kind, id: T, customer: "x", city: null, agent: "followup_desk", summary: "s", at: "2026-12-29T10:00:00Z", amount_paise: null, target: { type: "billing", id: T }, ref: "240|300|15|99.85|2027-01-21" })).toMatchObject({ kind, customer: "Your balance", ref: "240|300|15|99.85|2027-01-21" });
   });
-  it("the credit history words the replies of a day and one paid back; other lines keep their label", () => {
+  it("the credit history (worded on the server) words the replies of a day and one paid back; other lines keep their label", async () => {
     const line = (ref: string) => ({ at: "2026-12-29T10:00:00Z", kind: "usage", label: "L", amount_paise: -15, amount_text: "0.15", balance_after_text: "9", invoice_number: null, ref });
     const s = parseStatement({ items: [line("auto_replies:2026-12-29:12"), line("reply:abc"), line("number:x")], has_more: false });
     expect(s.items.map((i) => i.replies)).toEqual([12, "back", undefined]);
-    const html = renderToStaticMarkup(<Statement first={s} words={wordsFor("en", ["cr."])} base="/x" load={vi.fn()} />);
+    const html = renderToStaticMarkup(<Statement first={await statementInWords(s)} words={wordsFor("en", ["cr."])} base="/x" load={vi.fn()} />);
     for (const x of ["Automatic WhatsApp replies: 12", "Reply not delivered, credits back", ">L<"]) expect(html).toContain(x);
+    lang.now = "te";
+    const te = await statementInWords(s);
+    lang.now = "en";
+    expect(te.items.map((i) => i.label)).toEqual([app["cr.history.autoReplies"].te.replace("{n}", "12"), app["cr.history.replyBack"].te, "L"]);
+    expect(te.items.every((i) => !("replies" in i))).toBe(true); // nothing left for the browser to word
   });
 });
