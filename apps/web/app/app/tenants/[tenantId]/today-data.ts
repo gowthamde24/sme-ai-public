@@ -8,6 +8,9 @@ import { summaryBrief } from "@/lib/api/today-summary";
 import { listCallRequests, listOutboxApprovals, type CallRequest, type OutboxMessage } from "@/lib/api/outbox";
 import { fetchMembers } from "@/lib/api/orders";
 import { listPriceAsks } from "@/lib/api/price-asks";
+import { REPLY_KINDS, isReplyKind } from "@/lib/billing/reply-kinds";
+import { LANGS } from "@/i18n/lang";
+import { replyNotice } from "@/lib/billing/reply-notice";
 import type { NeedsYouItem as ApiItem } from "@/lib/api/today";
 
 import { readBalance } from "@/lib/balance/source";
@@ -23,8 +26,8 @@ import { indiaDay, indiaHhmm } from "@/components/v2/app/today/time";
 import type { LeadDeskToday } from "./lead-desk-today";
 
 /** The cards that ask for money (top up, renew a line): hidden for a billing-exempt workspace. */
-const MONEY_KINDS: readonly string[] = ["voice_credits", "credits_low", "line_renewal"];
-const CLASSIC: readonly string[] = ["quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "whatsapp_payment_needed", "visit_change_requested", "refusal_to_check", "auto_replies_paused", "phone_needs_prices", "unknown_item"];
+const MONEY_KINDS: readonly string[] = [...REPLY_KINDS, "voice_credits", "credits_low", "line_renewal"];
+const CLASSIC: readonly string[] = [...REPLY_KINDS, "quote_approval", "followup_due", "order_money_held", "material_quote_approval", "campaign_approval", "fees_overdue", "voice_credits", "credits_low", "line_renewal", "enquired_again", "crm_push_failing", "indiamart_key_expired", "two_step_off", "support_asks", "whatsapp_payment_needed", "visit_change_requested", "refusal_to_check", "auto_replies_paused", "phone_needs_prices", "unknown_item"];
 const isClassic = (i: ApiItem): i is ApiItem & { kind: ClassicKind } => CLASSIC.includes(i.kind);
 
 /**
@@ -96,7 +99,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no balance or line-renewal card (C1's rule does not know billing_exempt yet; server fix in 1c)
     data.needs = t.needs_you.filter((i) => !(balance?.exempt && MONEY_KINDS.includes(i.kind))).map((i): NeedsCard => {
       const key = `${i.kind}-${i.id}`;
-      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: visitChangeView(visitChanges.get(i.id)!, pre.lang ?? "en") } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
+      if (isClassic(i)) return { type: "item", key, at: i.at, item: { ...i, ...((i.kind === "voice_credits" || i.kind === "credits_low") && balance ? { summary: balanceLine(balance) } : {}), ...(isReplyKind(i.kind) ? replyNotice(i.kind, i.ref, LANGS.find((l) => l === pre.lang) ?? "en") : {}), ...(i.kind === "visit_change_requested" && visitChanges.get(i.id) ? { visitChange: visitChangeView(visitChanges.get(i.id)!, pre.lang ?? "en") } : {}), href: i.noTarget ? "" : i.kind === "enquired_again" ? `/app/tenants/${tenantId}/chats/${i.target.id}` : where(i.target) } satisfies NeedsYouItem };
       const customer = i.customer === "" ? null : i.customer;
       if (i.kind === "outbox_approval") {
         const m = messages?.get(i.id);

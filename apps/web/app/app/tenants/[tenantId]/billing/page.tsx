@@ -34,6 +34,8 @@ import { readAiLimit, readUsed } from "../usage/read";
 import { freeStartAction, setLimitAction, topupAction } from "./actions";
 import { redeemPromoAction } from "./promo-actions";
 import { PromoBox } from "@/components/v2/app/billing/PromoBox";
+import { ReplyPriceCard } from "@/components/v2/app/billing/ReplyPriceLines";
+import { readReplyPrice } from "@/lib/api/reply-price";
 import { HowYouPay } from "@/components/v2/app/billing/HowYouPay";
 import { PLAN_FACTS } from "@/lib/site/plans";
 import { promoAnswerOf } from "@/lib/billing/promo";
@@ -97,6 +99,9 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       return false;
     }
   };
+  // what automatic WhatsApp replies cost (the API's own numbers; its switch off = null = nothing is said)
+  const readReplies = () => readReplyPrice(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
+  const howReplies = (r: Awaited<ReturnType<typeof readReplies>>) => (r ? { free: r.freeLimit > 0 ? r.freeLimit.toLocaleString("en-IN") : null, price: r.per100.toLocaleString("en-IN") } : null);
   // CALLS_PANEL: "How calls are billed" (rows tagged Draft until the owner confirms them)
   const facts = callsPanel() ? <CallBillingFacts words={wordsFor(lang, ["cpn.bill."])} /> : null;
   // CREDITS_SCREENS (29 Nov 2026): the balance, Add credits (Razorpay Checkout), the low-balance line, the statement and the GST invoices, on C1's credits routes (a part that cannot be read is left out, never filled in)
@@ -114,7 +119,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     const owns = tenant.role === "owner";
     const overview = tab === "overview";
     const statementTab = tab === "statement";
-    const [read, options, topups, statement, usage, workspace, business, pricing, planBalance, ai] = await Promise.all([
+    const [read, options, topups, statement, usage, workspace, business, pricing, planBalance, ai, replies] = await Promise.all([
       overview ? getBalance(user.accessToken, tenantId).catch(auth) : null,
       overview ? getOptions(user.accessToken, tenantId).catch(auth) : null,
       overview || statementTab ? listTopups(user.accessToken, tenantId).catch(auth) : null,
@@ -126,6 +131,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       overview ? readPricing(user.accessToken).catch(auth) : null,
       overview ? readBillingBalance(user.accessToken, tenantId).catch(auth) : null,
       overview && usageScreens() !== "off" ? readAiLimit(user.accessToken, tenantId) : null,
+      readReplies(),
     ]);
     return (
       <>
@@ -148,6 +154,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         business={business}
         pricing={pricing}
         planBalance={planBalance}
+        replies={replies ? (add) => <ReplyPriceCard price={replies} words={wordsFor(lang, ["rp."], ["ar.title"])} lang={lang} add={add} /> : null}
         aiLimit={<AiLimit ai={ai} words={wordsFor(lang, ["us."])} lang={lang} />}
         planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId), first: createFirstPlanOrderAction.bind(null, tenantId), start: startPlanAction.bind(null, tenantId) }}
         actions={{ create: createTopupAction.bind(null, tenantId), confirm: confirmTopupAction.bind(null, tenantId), fail: failTopupAction.bind(null, tenantId), statement: range ? loadStatementRangeAction.bind(null, tenantId, range.from, range.to) : loadStatementAction.bind(null, tenantId) }}
@@ -156,28 +163,30 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         checkPayments={owns ? checkPaymentsAction.bind(null, tenantId) : null}
         checkResult={owns ? checkResultOf({ check: pick(sp.check), c: pick(sp.c), s: pick(sp.s), f: pick(sp.f) }) : null}
       />
-      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} replies={howReplies(replies)} />{promo}</div>
       </>
     );
   }
   // BILLING_V2 (owner's final pricing): ONE ₹ wallet with a usage line per feature, limits, warnings, the upgrade hint and numbers on demand; unset = the page below, unchanged
   if (billingV2() !== "off") {
     const demo = (await searchParams).demo;
+    const replies = await readReplies();
     const wallet = await readWallet(user.accessToken, tenantId, typeof demo === "string" ? demo : null);
     return (
       <>
       <BillingV2
-        words={wordsFor(lang, ["bill.", "bv6.", "pay."])}
+        words={wordsFor(lang, ["bill.", "bv6.", "pay."], ["rp.nonumber"])}
         lang={lang}
         base={base}
         help={helpTipFor(lang, base, "billing", true)}
         wallet={wallet}
+        replies={howReplies(replies)}
         facts={facts}
         owner={tenant.role === "owner"}
         topupAmounts={TOPUP_CHOICES.map((paise) => ({ paise, text: formatRupeesShort(paise) }))}
         actions={{ freeStart: freeStartAction.bind(null, tenantId), topup: topupAction.bind(null, tenantId), setLimit: setLimitAction.bind(null, tenantId) }}
       />
-      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
+      <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} replies={howReplies(replies)} />{promo}</div>
       </>
     );
   }
@@ -198,7 +207,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       mock={balanceScreens() === "mock"}
       facts={facts}
     />
-    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} />{promo}</div>
+    <div className={pageMain}><HowYouPay words={wordsFor(lang, ["payhow."])} numberFee={PLAN_FACTS.extraNumber.toLocaleString("en-IN")} lineFee={extraLines() === "off" ? null : PLAN_FACTS.extraLine.toLocaleString("en-IN")} payable={await payableNow()} replies={howReplies(await readReplies())} />{promo}</div>
     </>
   );
 }

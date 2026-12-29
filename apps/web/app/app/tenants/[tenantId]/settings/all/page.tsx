@@ -81,6 +81,8 @@ import { aboutBusinessScreens, assistantScreens, autoReplyScreens, callScreens, 
 import { previewAllowed } from "@/lib/screens/preview";
 import { AboutBusiness } from "@/components/v2/app/assistant/LazyAboutBusiness";
 import { enhanceAction } from ".././enhance-actions";
+import { ReplyPriceForOwner } from "@/components/v2/app/billing/ReplyPriceForOwner";
+import { readReplyPrice } from "@/lib/api/reply-price";
 import { AutoReply } from "@/components/v2/app/assistant/LazyAutoReply";
 import { ReturnCallSwitch } from "@/components/v2/app/assistant/LazyReturnCallSwitch";
 import { Pronunciation } from "@/components/v2/app/assistant/LazyPronunciation";
@@ -374,6 +376,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const aboutApi = section === "assistant" ? apiFor(aboutBusinessScreens(), user.accessToken, tenantId) : null;
   const about = aboutApi ? await aboutApi.get().catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   const autoReply = section === "assistant" && autoReplyScreens() !== "off" ? await readAutoReply(assistantCtx).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
+  const replyPrice = section === "assistant" && autoReplyScreens() === "on" ? await readReplyPrice(user.accessToken, tenantId).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   const returnCall = section === "assistant" && tenant.role === "owner" ? await readReturnCall(assistantCtx).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
   // listening in and taking over a live call is not offered at launch (owner, 18 Nov; the API answers 409 takeover_unavailable): no switch here
   const pronunciation = section === "assistant" && pronunciationScreens() !== "off" ? await readPronunciation(assistantCtx).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null)) : null;
@@ -461,6 +464,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                         words={wordsFor(lang, ["ar."], ["today.err.mfa.link"])}
                         initial={autoReply.data}
                         systemOn={autoReply.systemOn ?? null}
+                        cost={replyPrice ? <ReplyPriceForOwner price={replyPrice} lang={lang} base={base} owner={tenant.role === "owner"} /> : null}
                         canEdit={tenant.role === "owner"}
                         change={setAutoReplyAction.bind(null, tenantId)}
                         securityHref="/app/security"

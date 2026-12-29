@@ -46,6 +46,9 @@ export function pubVars(): Record<string, string | number> {
     gst: PLAN_FACTS.gstPercent,
     minute: PLAN_FACTS.extraMinute, // credits (1 credit = ₹1): the strings carry the word
     number: PLAN_FACTS.extraNumber, // credits a month
+    line: PLAN_FACTS.extraLine, // credits a month
+    free_replies: PLAN_FACTS.freeReplies,
+    reply_price: PLAN_FACTS.repliesPer100, // credits per 100
     pro: rupees(PUBLIC_PLANS[1].monthly),
     cancel: RETENTION.deletionCancelDays,
     days: RESPONSE_DAYS.requests,

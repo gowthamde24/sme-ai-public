@@ -22,6 +22,7 @@ import type { TalkAction } from "@/lib/public/demo";
 import { overall, type Health } from "@/lib/public/health";
 import { startEntry } from "@/lib/site/entry";
 import { ADDRESSES } from "@/lib/site/business";
+import { siteReplyPrice } from "@/lib/screens/flag";
 import { siteWhatsappHref } from "@/lib/site/whatsapp";
 import { talkMode } from "@/lib/public/talk-mode";
 import { sitePath } from "@/lib/site/paths";
@@ -32,14 +33,37 @@ import { quietBtn } from "../ui";
 type Props = { t: SiteT; p: PubT; lang: SiteLang };
 
 /** The pricing question's key: question 1 ("when free early access ends") becomes "How do I pay?" after LAUNCH. */
-const faqKey = (n: 1 | 2 | 3 | 4 | 5, launched: boolean, part: "q" | "a"): PubKey => (launched && n === 1 ? `pub.price.faq.1l.${part}` : `pub.price.faq.${n}.${part}`) as PubKey;
+const faqKey = (n: 1 | 2 | 3 | 4 | 5 | 6 | 7, launched: boolean, part: "q" | "a"): PubKey => (launched && n === 1 ? `pub.price.faq.1l.${part}` : `pub.price.faq.${n}.${part}`) as PubKey;
+
+/** What costs something besides calls and the first number: an extra line and another number; with SITE_REPLY_PRICE also the automatic WhatsApp replies, own replies (free) and WhatsApp's own fees (to Meta, no rate named). The numbers are PLAN_FACTS. */
+function OtherPrices({ p }: { p: PubT }) {
+  const v = pubVars();
+  const rows: [PubKey, PubKey][] = [
+    ["pub.price.more.line.t", "pub.price.more.line.v"],
+    ["pub.price.use.number.t", "pub.price.use.number.v"],
+    ...(siteReplyPrice() ? ([["pub.price.more.reply.t", "pub.price.more.reply.v"], ["pub.price.more.own.t", "pub.price.use.testing.v"], ["pub.price.more.meta.t", "pub.price.more.meta.v"]] as [PubKey, PubKey][]) : []),
+  ];
+  return (
+    <section aria-labelledby="more-h" data-part="other-prices">
+      <h2 id="more-h" className={subHead}>{p("pub.price.more.h")}</h2>
+      <dl className="mt-3 border-t border-line">
+        {rows.map(([name, value]) => (
+          <div key={name} data-row={name} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-line py-3">
+            <dt className="font-semibold">{p(name)}</dt>
+            <dd className="m-0 text-muted">{p(value, v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 /** Pricing (approved mock; the two cards since 11 Dec 2026, the same as the home page's): free early access (no free-credit offer while sign-up is closed), how minutes are billed, five questions. */
 /** `launched` (the LAUNCH switch, as the page is served): after it, pay per use is open, so the early-access line and question give way to how paying works (15 Dec 2026). */
 export function PricingPublic({ t, p, lang, launched = false }: Props & { launched?: boolean }) {
   const v = pubVars();
   const start = startEntry(t, lang, p("pub.c.start"));
-  const asked = [1, 2, 3, 4, 5] as const;
+  const asked = siteReplyPrice() ? ([1, 2, 3, 4, 5, 6, 7] as const) : ([1, 2, 3, 4, 5, 6] as const);
   return (
     <>
       <PubHead title={p("pub.price.title")} sub={p("pub.price.sub")} />
@@ -48,6 +72,7 @@ export function PricingPublic({ t, p, lang, launched = false }: Props & { launch
           <PriceCards t={t} as="h2" start={start} talk={sitePath(lang, { kind: "page", page: "contact" })} />
         </div>
         <p className="mx-auto mt-3 max-w-3xl text-center text-sm text-muted" data-part={launched ? "pay-per-use" : "early-access"}>{p(launched ? "pub.price.paid" : "pub.price.early")}</p>
+        <OtherPrices p={p} />
         <MinutesBilled t={t} lang={lang} />
         {/* the questions in the home page's own accordion (12 Dec 2026) */}
         <div className="v9 faq9-page">

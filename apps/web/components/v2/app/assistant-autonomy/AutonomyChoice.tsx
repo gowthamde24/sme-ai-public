@@ -19,7 +19,7 @@ const LEVELS: readonly { id: AutonomyLevel; key: string }[] = [
  * The state `custom` (replies off but visits booked on calls) is said as it is and has no choice ticked: never "nothing goes out without your OK". Only the Owner can save (the others read it). A failure says whether it may have been saved;
  * pressing Save again is safe. Its own chunk.
  */
-export function AutonomyChoice({ words, initial, canEdit, save, rulesHref, setupHref }: { words: Words; initial: Autonomy; canEdit: boolean; save: SaveAutonomy; rulesHref: string; /** where the first full save of the assistant is made: offered when the API says the settings were never saved */ setupHref?: string }) {
+export function AutonomyChoice({ words, initial, canEdit, save, rulesHref, setupHref, cost = null }: { /** what automatic replies cost, drawn by the server right above Save: two of the three choices turn them on (null = they cost nothing) */ cost?: React.ReactNode; words: Words; initial: Autonomy; canEdit: boolean; save: SaveAutonomy; rulesHref: string; /** where the first full save of the assistant is made: offered when the API says the settings were never saved */ setupHref?: string }) {
   const t = makeT(words);
   const [current, setCurrent] = React.useState<Autonomy>(initial);
   const [pick, setPick] = React.useState<AutonomyLevel | null>(current.level === "custom" ? null : current.level);
@@ -59,6 +59,7 @@ export function AutonomyChoice({ words, initial, canEdit, save, rulesHref, setup
           <b>{t("sg.v.auto.custom")}.</b> {t("sg.v.auto.custom.d")} {t("sg.a.custom.pick")}
         </p>
       ) : null}
+      {cost ? <div data-part="reply-cost" className="border-t border-line pt-3">{cost}</div> : null}
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" data-part="autonomy-save" disabled={busy || !pick || (!changed && said === null)} onClick={send} className={btnMain}>

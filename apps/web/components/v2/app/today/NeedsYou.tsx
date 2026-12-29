@@ -56,6 +56,13 @@ const KIND: Record<NeedsYouItem["kind"], { kind: string; step: string; tone: str
   // Cartesia voice near or past its limit (C1, 6 Nov): the API's own sentence, and Plan & usage
   voice_credits: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   credits_low: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" }, // C1's balance-low item (target {type: "billing"}): opens Credits and billing
+  // what automatic WhatsApp replies cost (29 Dec 2026; target {type: "billing"}): title and sentence are worded on the server (lib/billing/reply-notice.ts)
+  reply_paid_from_first: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_free_80: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_free_used: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_free_used_add_credits: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_credits_low: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
+  reply_credits_empty: { kind: "today.kind.voice", step: "today.step.voice", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // a connected CRM or sheet gave up on a result (migration 20261231992330, target {type: "connectors"}): opens Connectors
   crm_push_failing: { kind: "today.kind.crm", step: "today.step.crm", tone: "bg-amber-bg text-amber-text", who: "today.fact.what" },
   // an extra line could not be renewed (26 Nov 2026, EXTRA_LINES): the API's own sentence, target {type: "billing"}: opens Credits and billing
@@ -384,7 +391,7 @@ function ClassicCard({ c, item, ctx }: { c: NeedsCard; item: NeedsYouItem; ctx: 
           </>
         ) : item.href === "" ? null : (
           <Link prefetch={false} href={item.href} className={rowPrimary}>
-            {say(words, paused ? k.step : `${k.step}.row`)}
+            {say(words, paused || item.kind.startsWith("reply_") ? k.step : `${k.step}.row`)}
           </Link>
         )}
         {enquiryDone ? (

@@ -12,6 +12,7 @@ describe('"How paying works" on Billing (owner, 14 Dec 2026)', () => {
   it("says it plainly: rupees only when adding credits, the number from credits each month (and that real calls need one), free credit first and never refunded", () => {
     const html = renderToStaticMarkup(<HowYouPay words={words("en")} numberFee="499" payable />);
     expect(html).toContain("You pay in rupees only when you add credits");
+    expect(html).not.toMatch(/messages/i); // no WhatsApp message is taken from credits (29 Dec 2026); what automatic replies cost has its own line, shown only while the API charges
     expect(html).toContain("Your business number is ₹499 a month, taken from your credits.");
     expect(html).toContain("Real phone calls need a business number");
     expect(html).toContain("never refunded");
