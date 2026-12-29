@@ -5,7 +5,7 @@ What it does with one claimed message (the database has already decided that it 
   * the number is not on the test allow-list (WHATSAPP_ALLOWED_RECIPIENTS, set on staging)     -> failed `rejected`, nothing leaves
   * the customer's 24-hour window is OPEN                           -> photos first (each an `image` message from its signed URL; the text is the first photo's caption when it fits 1,024
                                                                        characters), else one `text` message
-  * the window is CLOSED (Meta allows only an approved template)    -> the approved template the database named (its variables are the values the database filled: first name and business name; an older single-variable template takes the message text); no template -> failed
+  * the window is CLOSED (Meta allows only an approved template)    -> the approved template the database named (its variables are the values the database filled: {{1}} first name, {{2}} business name; never the message text); no template -> failed
                                                                        `template_required`; a message with photos -> failed `window_closed` (photos cannot go in a template)
   * Meta refuses: 131047 (outside the window) -> `window_closed`; 131026 (cannot be delivered to that number) -> `recipient_unreachable`; 131042 (no payment method at Meta) -> `payment_needed`; 190 / 401 (token) -> `not_configured`;
                   429, 5xx, 130429 / 131056 / 80007 (rate / pair rate / throughput) or the network -> transient (offered again, up to MAX_SEND_ATTEMPTS); any other 4xx -> `rejected`
@@ -132,9 +132,11 @@ class WhatsAppCloudAdapter:
             return SendResult(False, None, "window_closed")
         if ctx.template is None:
             return SendResult(False, None, "template_required")
-        # a structured template (owner, 15 Nov 2026): its variables are the values the database filled (first name, business name), never the message text; an older template has one variable, the text
-        values = [template_param(v) for v in ctx.template.variables] if ctx.template.variables else [template_param(message.body)]
-        if not values or any(v is None for v in values):
+        # its variables are the values the database filled (first name, business name), never the message text (owner, 15 Nov 2026; since migration 20261231998887 also when the template has only {{1}})
+        if not ctx.template.variables:
+            return SendResult(False, None, "template_required")
+        values = [template_param(v) for v in ctx.template.variables]
+        if any(v is None for v in values):
             return SendResult(False, None, "rejected")
         result = self._graph.post_message(ctx.phone_number_id, token, template_payload(to, ctx.template.name, ctx.template.language, [v for v in values if v is not None], callback, opt_out=ctx.template.opt_out))
         return SendResult(True, result.wamid) if result.ok and result.wamid else failure_of(result)

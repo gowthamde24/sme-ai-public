@@ -3,6 +3,8 @@
 --   A modules and roles    B the text and the steps    C the list by import    D the list from the ledger    E preview and samples    F the approval    G any change returns to draft    H pause, resume, cancel    I guards and RLS
 begin;
 select no_plan();
+-- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 520); this file is about everything else, with words of its own
+create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select tests.seed_two_tenants();
 insert into public.talk_training (tenant_id, doc, updated_by) values (tests.tid('a'), '{"say_ai_when_greeting": true}', gen_random_uuid());   -- 21 Nov 2026: the AI sentence follows the business's setting (default OFF); this business turned it on
 -- business b is a textiles shop still on version 1 of the pack, which has no campaigns (version 2, 16 Nov 2026, adds them): the "campaigns are not on" cases

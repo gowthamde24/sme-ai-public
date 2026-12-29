@@ -205,7 +205,7 @@ def test_outside_the_window_the_template_goes_and_the_audio_is_left_out() -> Non
     graph.approve_template("fee_reminder", "en")
     from app.outbox.adapter import TemplateRef
 
-    msg = OutgoingMessage(M1, WA_PHONE, "Fee reminder: pay by Friday.", "en", (), 1, SendContext(PNI, "ref", False, TemplateRef("fee_reminder", "en", "Hello {{1}}")), audio=clip())
+    msg = OutgoingMessage(M1, WA_PHONE, "Fee reminder: pay by Friday.", "en", (), 1, SendContext(PNI, "ref", False, TemplateRef("fee_reminder", "en", "Hello {{1}}", None, ("Ravi",))), audio=clip())
     result = adapter_with(graph).send(msg)
     assert result.ok and [s["type"] for s in graph.sent] == ["template"] and graph.media_uploaded == []
 

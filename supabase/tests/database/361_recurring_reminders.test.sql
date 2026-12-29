@@ -4,6 +4,8 @@
 --   F pause, resume (the dates that went by are not made up), delete     G a call task on the call list     H privileges and the table
 begin;
 select no_plan();
+-- a WhatsApp campaign's words must be its template's words (migration 20261231998887, test 520); this file is about everything else, with words of its own
+create or replace function app.campaign_words_fit(p_text text, p_body text) returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select tests.seed_two_tenants();
 select tests.seed_crm();
 select tests.cn_construction('a');

@@ -134,14 +134,15 @@ def test_a_long_text_is_sent_after_the_photos_not_as_a_caption() -> None:
     assert [s["type"] for s in graph.sent] == ["image", "text"] and "caption" not in graph.sent[0]["payload"]["image"]
 
 
-def test_outside_the_window_an_approved_template_carries_the_text() -> None:
+def test_outside_the_window_the_message_text_is_never_a_templates_value() -> None:
     graph = FakeGraph()
     graph.approve_template("shop_update", "en")
     template = TemplateRef("shop_update", "en", "Update from the shop: {{1}} Reply STOP to stop.")
-    result = adapter_with(graph).send(message(window=False, template=template, body="Your saree is\nready,   come on Monday."))
-    assert result.ok
+    assert adapter_with(graph).send(message(window=False, template=template, body="Your saree is ready.")).failure_code == "template_required" and graph.sent == [], "no value from the database: nothing goes"
+    named = TemplateRef("shop_update", "en", "Update for {{1}}, from the shop. Reply STOP to stop.", None, ("Ravi\n  Kumar",))
+    assert adapter_with(graph).send(message(window=False, template=named, body="Your saree is ready.")).ok
     parameter = graph.sent[0]["payload"]["template"]["components"][0]["parameters"][0]
-    assert parameter == {"type": "text", "text": "Your saree is ready, come on Monday."}, "a template parameter has no new line and no run of spaces"
+    assert parameter == {"type": "text", "text": "Ravi Kumar"}, "a template parameter has no new line and no run of spaces"
     assert graph.sent[0]["payload"]["template"]["language"] == {"code": "en"}
 
 
@@ -186,9 +187,9 @@ def test_a_marketing_template_is_sent_with_its_opt_out_button_and_a_tap_comes_ba
 def test_outside_the_window_without_a_template_or_with_photos_nothing_is_sent() -> None:
     graph = FakeGraph()
     assert adapter_with(graph).send(message(window=False)).failure_code == "template_required"
-    template = TemplateRef("shop_update", "en", "x {{1}} y")
+    template = TemplateRef("shop_update", "en", "x {{1}} y", None, ("x" * 1100,))
     assert adapter_with(graph).send(message(window=False, template=template, media=(photo(1),))).failure_code == "window_closed"
-    assert adapter_with(graph).send(message(window=False, template=template, body="x" * 1100)).failure_code == "rejected"
+    assert adapter_with(graph).send(message(window=False, template=template)).failure_code == "rejected"
     assert graph.sent == [] and graph.refused == [], "none of these reached Meta"
 
 
