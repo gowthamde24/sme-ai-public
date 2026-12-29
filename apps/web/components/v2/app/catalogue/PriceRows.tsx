@@ -2,8 +2,9 @@
 
 import * as React from "react";
 
-import type { PriceRowOut } from "@/lib/api/prices";
+import type { PriceRowOut, QuotesInfo } from "@/lib/api/prices";
 import { MAX_ROWS_PER_SAVE, PRICE_MAX_PAISE, PRICE_MIN_PAISE } from "@/lib/api/prices";
+import { bpsToRate, rateToBps } from "@/lib/gst-rate";
 import { rupeesToPaise } from "@/lib/money";
 import { useLeaveWarning } from "@/lib/use-leave-warning";
 
@@ -11,8 +12,12 @@ import { quietButton } from "@/components/v2/quiet-button";
 import { makeT, type Words } from "../words";
 import { btnMain } from "../ui";
 
-export type PriceItem = { id: string; name: string; thumb: string | null; /** the exact price now, as typed text ("4500"), "" = none */ price: string; /** what is shown to customers when there is no exact price ("₹5,000 to ₹10,000"), else null */ band: string | null };
-export type SaveOut = { ok: true; rows: PriceRowOut[]; quotesUpdated: boolean } | { ok: false; error: "mfa" | "forbidden" | "refused" | "invalid" | "down"; rows?: PriceRowOut[] };
+/** The saved GST rate (basis points), "price includes GST" and smallest quantity of an item (null = not set). Present only when the API sends all three. */
+export type ItemFields = { gstBps: number | null; gstIncluded: boolean | null; minQty: number | null };
+export type PriceItem = { id: string; name: string; thumb: string | null; /** the exact price now, as typed text ("4500"), "" = none */ price: string; /** what is shown to customers when there is no exact price ("₹5,000 to ₹10,000"), else null */ band: string | null; /** the saved "More" fields: no key from the API = no "More" on this row (never empty fields that look like "not set") */ fields?: ItemFields };
+export type FieldRowIn = { id: string; gst_bps?: number | null; gst_included?: boolean | null; min_qty?: number | null };
+export type SaveOut = { ok: true; rows: PriceRowOut[]; quotes: QuotesInfo } | { ok: false; error: "mfa" | "forbidden" | "refused" | "invalid" | "down"; rows?: PriceRowOut[] };
+type Typed = { rate?: string; inc?: "" | "yes" | "no"; min?: string };
 
 const paiseOf = (text: string): number | null => {
   const n = rupeesToPaise(text, PRICE_MAX_PAISE);
@@ -20,43 +25,97 @@ const paiseOf = (text: string): number | null => {
 };
 const asText = (paise: number): string => (paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2));
 const chunk = <T,>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const EMPTY = { prices: {} as Record<string, string>, fields: {} as Record<string, ItemFields> };
+
+/** What changed in one row's "More" fields, as the keys the API wants (a left-out key keeps the saved value, an explicit null clears it), or null when nothing changed; `bad` when a typed value is not a value. */
+function fieldPatch(id: string, base: ItemFields, typed: Typed | undefined): { row: FieldRowIn; bad: boolean } | null {
+  if (!typed) return null;
+  const row: FieldRowIn = { id };
+  let bad = false;
+  if (typed.rate !== undefined) {
+    const r = typed.rate.trim();
+    const bps = r === "" ? null : rateToBps(r);
+    if (r !== "" && bps === null) bad = true;
+    else if (bps !== base.gstBps) row.gst_bps = bps;
+  }
+  if (typed.inc !== undefined) {
+    const inc = typed.inc === "yes" ? true : typed.inc === "no" ? false : null;
+    if (inc !== base.gstIncluded) row.gst_included = inc;
+  }
+  if (typed.min !== undefined) {
+    const m = typed.min.trim();
+    const n = m === "" ? null : /^\d{1,5}$/.test(m) && Number(m) >= 1 && Number(m) <= 10_000 ? Number(m) : undefined;
+    if (n === undefined) bad = true;
+    else if (n !== base.minQty) row.min_qty = n;
+  }
+  return Object.keys(row).length > 1 || bad ? { row, bad } : null;
+}
 
 /**
  * The price page's own rows (planner, 28 Dec 2026, point 10): the shop's items (photo, name), ONE price field each, "Save all" once with the count of what changed, a filter "Without a price", and a warning before leaving with prices not
  * saved. Prices are typed by the Owner and never filled in by a guess; a field may stay empty; a cleared field goes back to the price it had (removing a price is done on the item). One call, all or nothing, at most 100 rows: more
- * go in several calls, each with its own id kept for this exact set, so a second press after a lost answer never saves twice. Says that quotes still use the uploaded price list until the API says they follow.
+ * go in several calls, each with its own id kept for this exact set, so a second press after a lost answer never saves twice.
+ * Review, 29 Dec 2026: the rows remember ONLY what the person typed; the saved price of every row is read from the list the page gives each time it changes (a new item, a price changed elsewhere, the refresh after a save),
+ * so a refresh never crashes on a row it has not seen and never shows a stale price. "More" (GST rate, price includes GST, smallest quantity) stands on a row only when the API sent the three saved values.
+ * After a save the sentence about quotes comes from what the quote store said (never "they will follow later" as a guess).
  */
-export function PriceRows({ words, items, save, canSave, securityHref, moreHref }: { words: Words; items: readonly PriceItem[]; save: (requestId: string, rows: { id: string; price_paise: number }[]) => Promise<SaveOut>; canSave: boolean; securityHref: string; moreHref: string | null }) {
+export function PriceRows({ words, items, save, canSave, securityHref, moreHref }: { words: Words; items: readonly PriceItem[]; save: (requestId: string, rows: { id: string; price_paise: number }[] | FieldRowIn[], fields?: boolean) => Promise<SaveOut>; canSave: boolean; securityHref: string; moreHref: string | null }) {
   const t = makeT(words);
-  const [base, setBase] = React.useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, i.price])));
-  const [values, setValues] = React.useState<Record<string, string>>(() => Object.fromEntries(items.map((i) => [i.id, i.price])));
+  const [typed, setTyped] = React.useState<Record<string, string>>({}); // only what the person typed
+  const [more, setMore] = React.useState<Record<string, Typed>>({});
+  const [open, setOpen] = React.useState<Record<string, boolean>>({});
+  // what was just saved here, until the page's own list shows it: ignored as soon as the list is a new one
+  const [bridge, setBridge] = React.useState<{ of: readonly PriceItem[]; prices: Record<string, string>; fields: Record<string, ItemFields> }>({ of: items, ...EMPTY });
+  const live = bridge.of === items ? bridge : { of: items, ...EMPTY };
   const [only, setOnly] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const [marks, setMarks] = React.useState<Record<string, string>>({}); // id -> sentence
+  const [bulk, setBulk] = React.useState("1");
   const attempt = React.useRef<{ key: string; ids: string[]; done: number } | null>(null);
+  const attemptF = React.useRef<{ key: string; ids: string[]; done: number } | null>(null);
 
-  const changed = items.filter((i) => values[i.id].trim() !== "" && values[i.id].trim() !== base[i.id]);
-  const bad = changed.filter((i) => paiseOf(values[i.id]) === null);
-  const noPrice = items.filter((i) => base[i.id] === "");
-  useLeaveWarning(changed.length > 0 && !busy);
-  const shown = only ? items.filter((i) => base[i.id] === "") : items;
+  const baseOf = (i: PriceItem): string => live.prices[i.id] ?? i.price;
+  const valueOf = (i: PriceItem): string => typed[i.id] ?? baseOf(i);
+  const fieldsOf = (i: PriceItem): ItemFields | undefined => live.fields[i.id] ?? i.fields;
+  const changed = items.filter((i) => valueOf(i).trim() !== "" && valueOf(i).trim() !== baseOf(i));
+  const bad = changed.filter((i) => paiseOf(valueOf(i)) === null);
+  const patches = items.flatMap((i) => {
+    const f = fieldsOf(i);
+    const p = f ? fieldPatch(i.id, f, more[i.id]) : null;
+    return p ? [{ item: i, ...p }] : [];
+  });
+  const badFields = patches.filter((p) => p.bad);
+  const total = changed.length + patches.length;
+  const noPrice = items.filter((i) => baseOf(i) === "");
+  const withoutMin = items.filter((i) => fieldsOf(i) !== undefined && fieldsOf(i)?.minQty === null);
+  useLeaveWarning(total > 0 && !busy);
+  const shown = only ? items.filter((i) => baseOf(i) === "") : items;
 
-  async function saveAll() {
-    if (!canSave || busy || changed.length === 0 || bad.length > 0) return;
-    const rows = changed.map((i) => ({ id: i.id, price_paise: paiseOf(values[i.id]) as number }));
+  /** What the quote store said, in plain words: nothing when the business has no quotes, what is still missing, or that new quotes use the prices. */
+  function quotesSentence(q: QuotesInfo): string {
+    if (q.quotesReason === "quotes_off") return "";
+    const n = (w: string[]) => q.quotesMissing.filter((m) => m.missing.some((x) => w.includes(x))).length;
+    const parts = [
+      [n(["min_qty"]), "pl.rows.q.minqty"],
+      [n(["gst", "gst_included"]), "pl.rows.q.gst"],
+      [n(["price_too_high"]), "pl.rows.q.high"],
+    ].flatMap(([c, key]) => (c ? [t((c === 1 ? `${key}.one` : key) as "pl.rows.q.minqty", { n: c as number })] : []));
+    if (parts.length > 0) return parts.join(" ");
+    return q.quotesUpdated || q.quotesReason === "unchanged" ? t("pl.rows.q.follow") : "";
+  }
+
+  /** Saves `rows` in calls of at most 100, each call with its own id kept for this exact set (a second press after a lost answer replays); returns the last answer's quotes info, or null when something stopped. */
+  async function saveRows(rows: ({ id: string; price_paise: number } | FieldRowIn)[], fields: boolean, ref: React.MutableRefObject<{ key: string; ids: string[]; done: number } | null>, onPart: (part: typeof rows) => void): Promise<QuotesInfo | null> {
     const parts = chunk(rows, MAX_ROWS_PER_SAVE);
     const key = JSON.stringify(rows);
-    if (attempt.current?.key !== key) attempt.current = { key, ids: parts.map(() => crypto.randomUUID()), done: 0 };
-    const run = attempt.current;
-    setBusy(true);
-    setMsg(null);
-    setMarks({});
-    let saved = 0;
+    if (ref.current?.key !== key) ref.current = { key, ids: parts.map(() => crypto.randomUUID()), done: 0 };
+    const run = ref.current;
+    let last: QuotesInfo | null = null;
     for (let p = run.done; p < parts.length; p++) {
       let out: SaveOut;
       try {
-        out = await save(run.ids[p], parts[p]);
+        out = await save(run.ids[p], parts[p] as never, fields);
       } catch {
         out = { ok: false, error: "down" };
       }
@@ -67,17 +126,74 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           setMarks(m);
           setMsg({ ok: false, text: t("pl.rows.refused") });
         } else setMsg({ ok: false, text: t(`pl.rows.err.${out.error}` as "pl.rows.err.down") });
-        break;
+        return null;
       }
       run.done = p + 1;
-      saved += parts[p].length;
-      setBase((b) => ({ ...b, ...Object.fromEntries(parts[p].map((r) => [r.id, asText(r.price_paise)])) }));
-      setValues((v) => ({ ...v, ...Object.fromEntries(parts[p].map((r) => [r.id, asText(r.price_paise)])) }));
-      if (p === parts.length - 1) {
-        attempt.current = null;
-        setMsg({ ok: true, text: `${t("pl.rows.saved", { n: saved })}${out.quotesUpdated ? "" : ` ${t("pl.rows.quotes")}`}` });
-      }
+      last = out.quotes;
+      onPart(parts[p]);
     }
+    ref.current = null;
+    return last;
+  }
+
+  async function saveAll() {
+    if (!canSave || busy || total === 0 || bad.length > 0 || badFields.length > 0) return;
+    setBusy(true);
+    setMsg(null);
+    setMarks({});
+    let savedN = 0;
+    let q: QuotesInfo | null = null;
+    if (changed.length > 0) {
+      const rows = changed.map((i) => ({ id: i.id, price_paise: paiseOf(valueOf(i)) as number }));
+      q = await saveRows(rows, false, attempt, (part) => {
+        savedN += part.length;
+        setBridge((b) => ({ ...(b.of === items ? b : { of: items, ...EMPTY }), prices: { ...(b.of === items ? b.prices : {}), ...Object.fromEntries((part as typeof rows).map((r) => [r.id, asText(r.price_paise)])) } }));
+        setTyped((v) => Object.fromEntries(Object.entries(v).filter(([id]) => !(part as typeof rows).some((r) => r.id === id))));
+      });
+      if (q === null) return setBusy(false);
+    }
+    if (patches.length > 0) {
+      const rows = patches.map((p) => p.row);
+      const q2 = await saveRows(rows, true, attemptF, (part) => {
+        const ids = new Set((part as FieldRowIn[]).map((r) => r.id));
+        setBridge((b) => {
+          const cur = b.of === items ? b : { of: items, ...EMPTY };
+          const fields = { ...cur.fields };
+          for (const r of part as FieldRowIn[]) {
+            const it = items.find((x) => x.id === r.id);
+            const base = (it && (cur.fields[r.id] ?? it.fields)) as ItemFields;
+            fields[r.id] = { gstBps: "gst_bps" in r ? (r.gst_bps ?? null) : base.gstBps, gstIncluded: "gst_included" in r ? (r.gst_included ?? null) : base.gstIncluded, minQty: "min_qty" in r ? (r.min_qty ?? null) : base.minQty };
+          }
+          return { ...cur, fields };
+        });
+        setMore((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !ids.has(id))));
+        savedN += part.length;
+      });
+      if (q2 === null) return setBusy(false);
+      q = q2;
+    }
+    const sentence = q ? quotesSentence(q) : "";
+    setMsg({ ok: true, text: `${t("pl.rows.saved", { n: savedN })}${sentence ? ` ${sentence}` : ""}` });
+    setBusy(false);
+  }
+
+  /** "Smallest quantity for the items on this page without one": one call per 100 rows, only the one key, so nothing else of a row is touched. */
+  async function saveBulk() {
+    const n = Number(bulk.trim());
+    if (!canSave || busy || withoutMin.length === 0 || !/^\d{1,5}$/.test(bulk.trim()) || n < 1 || n > 10_000) return;
+    setBusy(true);
+    setMsg(null);
+    const rows: FieldRowIn[] = withoutMin.map((i) => ({ id: i.id, min_qty: n }));
+    const q = await saveRows(rows, true, attemptF, (part) => setBridge((b) => {
+      const cur = b.of === items ? b : { of: items, ...EMPTY };
+      const fields = { ...cur.fields };
+      for (const r of part as FieldRowIn[]) {
+        const it = items.find((x) => x.id === r.id);
+        if (it?.fields) fields[r.id] = { ...(cur.fields[r.id] ?? it.fields), minQty: n };
+      }
+      return { ...cur, fields };
+    }));
+    if (q) setMsg({ ok: true, text: `${t("pl.rows.bulk.done", { n: rows.length })}${quotesSentence(q) ? ` ${quotesSentence(q)}` : ""}` });
     setBusy(false);
   }
 
@@ -103,9 +219,30 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           {t("pl.rows.noprice", { n: noPrice.length })}
         </button>
       </nav>
-      <ul className={`m-0 flex list-none flex-col border-t border-line p-0 ${changed.length > 0 || msg ? "pb-24" : ""}`} data-part="price-list-rows">
+      {canSave && withoutMin.length > 0 ? (
+        <form
+          data-part="bulk-min"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveBulk();
+          }}
+        >
+          <label className="flex flex-wrap items-center gap-2">
+            <span>{t(withoutMin.length === 1 ? "pl.rows.bulk.one" : "pl.rows.bulk", { n: withoutMin.length })}</span>
+            <input inputMode="numeric" value={bulk} maxLength={5} aria-label={t("pl.rows.f.min")} disabled={busy} onChange={(e) => setBulk(e.target.value)} className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-base text-ink" />
+          </label>
+          <button type="submit" disabled={busy || !/^\d{1,5}$/.test(bulk.trim()) || Number(bulk) < 1 || Number(bulk) > 10_000} className={quietButton} data-part="bulk-min-save">
+            {t("pl.rows.bulk.save")}
+          </button>
+        </form>
+      ) : null}
+      <ul className={`m-0 flex list-none flex-col border-t border-line p-0 ${total > 0 || msg ? "pb-24" : ""}`} data-part="price-list-rows">
         {shown.map((i) => {
-          const wrong = changed.includes(i) && paiseOf(values[i.id]) === null;
+          const wrong = changed.includes(i) && paiseOf(valueOf(i)) === null;
+          const f = fieldsOf(i);
+          const mt = more[i.id];
+          const patch = patches.find((x) => x.item.id === i.id);
           return (
             <li key={i.id} data-row={i.id} data-changed={changed.includes(i) ? "yes" : undefined} className="flex flex-wrap items-center gap-3 border-b border-line py-2.5">
               <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2 text-[10px] text-muted">
@@ -118,7 +255,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
               </span>
               <span className="min-w-0 flex-1 basis-40">
                 <span className="block truncate text-base font-semibold">{i.name}</span>
-                {i.price === "" && i.band ? <span className="block truncate text-sm text-muted">{t("pl.rows.band", { band: i.band })}</span> : null}
+                {baseOf(i) === "" && i.band ? <span className="block truncate text-sm text-muted">{t("pl.rows.band", { band: i.band })}</span> : null}
                 {wrong ? <span role="alert" className="block text-sm font-medium text-red-text">{t("pl.rows.bad")}</span> : null}
                 {marks[i.id] ? <span role="alert" className="block text-sm font-medium text-red-text">{marks[i.id]}</span> : null}
               </span>
@@ -127,16 +264,45 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
                 <input
                   inputMode="decimal"
                   autoComplete="off"
-                  value={values[i.id]}
+                  value={valueOf(i)}
                   readOnly={!canSave}
                   disabled={busy}
                   aria-label={t("pl.rows.field", { name: i.name })}
                   aria-invalid={wrong || marks[i.id] ? true : undefined}
-                  onChange={(e) => setValues((v) => ({ ...v, [i.id]: e.target.value }))}
-                  onBlur={() => values[i.id].trim() === "" && base[i.id] !== "" && setValues((v) => ({ ...v, [i.id]: base[i.id] }))}
+                  onChange={(e) => setTyped((v) => ({ ...v, [i.id]: e.target.value }))}
+                  onBlur={() => valueOf(i).trim() === "" && setTyped((v) => Object.fromEntries(Object.entries(v).filter(([id]) => id !== i.id)))}
                   className={`min-h-11 w-32 rounded-xl border bg-surface px-3 text-right text-base text-ink ${wrong || marks[i.id] ? "border-red-text" : "border-line"}`}
                 />
               </label>
+              {f ? (
+                <>
+                  <button type="button" aria-expanded={!!open[i.id]} onClick={() => setOpen((o) => ({ ...o, [i.id]: !o[i.id] }))} className={`${quietButton} ml-auto`} data-part="row-more">
+                    {t("pl.rows.fields")}
+                    {patch ? <span aria-hidden="true"> •</span> : null}
+                  </button>
+                  {open[i.id] ? (
+                    <div data-part="row-fields" className="flex w-full flex-wrap items-end gap-3 rounded-xl bg-surface-2 p-3 text-sm">
+                      <label className="flex flex-col gap-1">
+                        <span>{t("pl.rows.f.rate")}</span>
+                        <input inputMode="decimal" maxLength={6} disabled={busy || !canSave} value={mt?.rate ?? (f.gstBps === null ? "" : bpsToRate(f.gstBps))} placeholder="18" aria-label={`${t("pl.rows.f.rate")}: ${i.name}`} onChange={(e) => setMore((m) => ({ ...m, [i.id]: { ...m[i.id], rate: e.target.value } }))} className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-base text-ink" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span>{t("pl.rows.f.inc")}</span>
+                        <select disabled={busy || !canSave} value={mt?.inc ?? (f.gstIncluded === null ? "" : f.gstIncluded ? "yes" : "no")} aria-label={`${t("pl.rows.f.inc")}: ${i.name}`} onChange={(e) => setMore((m) => ({ ...m, [i.id]: { ...m[i.id], inc: e.target.value as "" | "yes" | "no" } }))} className="min-h-11 rounded-xl border border-line bg-surface px-3 text-base text-ink">
+                          <option value="">{t("pl.rows.f.inc.none")}</option>
+                          <option value="yes">{t("pl.rows.f.inc.yes")}</option>
+                          <option value="no">{t("pl.rows.f.inc.no")}</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span>{t("pl.rows.f.min")}</span>
+                        <input inputMode="numeric" maxLength={5} disabled={busy || !canSave} value={mt?.min ?? (f.minQty === null ? "" : String(f.minQty))} aria-label={`${t("pl.rows.f.min")}: ${i.name}`} onChange={(e) => setMore((m) => ({ ...m, [i.id]: { ...m[i.id], min: e.target.value } }))} className="min-h-11 w-24 rounded-xl border border-line bg-surface px-3 text-right text-base text-ink" />
+                      </label>
+                      {patch?.bad ? <span role="alert" className="w-full text-sm font-medium text-red-text">{t("pl.rows.f.bad")}</span> : null}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
             </li>
           );
         })}
@@ -148,12 +314,12 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           </a>
         </p>
       ) : null}
-      {canSave && (changed.length > 0 || busy || msg) ? (
+      {canSave && (total > 0 || busy || msg) ? (
         <div className="sticky bottom-24 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 md:bottom-4" data-part="price-save-bar">
-          <button type="button" onClick={() => void saveAll()} disabled={busy || changed.length === 0 || bad.length > 0} className={btnMain} data-part="save-all">
-            {busy ? t("pl.rows.saving") : changed.length > 0 ? t("pl.rows.save.n", { n: changed.length }) : t("pl.rows.save")}
+          <button type="button" onClick={() => void saveAll()} disabled={busy || total === 0 || bad.length > 0 || badFields.length > 0} className={btnMain} data-part="save-all">
+            {busy ? t("pl.rows.saving") : total > 0 ? t("pl.rows.save.n", { n: total }) : t("pl.rows.save")}
           </button>
-          {changed.length > 0 && !busy ? <span className="text-sm text-muted">{t("pl.rows.unsaved", { n: changed.length })}</span> : null}
+          {total > 0 && !busy ? <span className="text-sm text-muted">{t("pl.rows.unsaved", { n: total })}</span> : null}
           {msg ? (
             <span role={msg.ok ? "status" : "alert"} className={`text-sm font-medium ${msg.ok ? "text-green-text" : "text-red-text"}`}>
               {msg.text}

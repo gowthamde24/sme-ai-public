@@ -14,6 +14,7 @@ import { PriceRowsStatic } from "@/components/v2/app/catalogue/PriceRowsStatic";
 import { listCatalogueItems } from "@/lib/api/catalogue";
 import { priceSaveScreens } from "@/lib/screens/flag";
 import { commitPriceListAction, previewPriceListAction } from "./price-list-actions";
+import { gstSummary } from "@/lib/api/prices";
 import { gstQuestionAction } from "./gst-actions";
 import { savePricesAction } from "./price-save-actions";
 import { PriceListImport } from "./price-list-import";
@@ -75,7 +76,7 @@ export default async function PriceListPage({ params, searchParams }: PageProps<
     try {
       const page = await listCatalogueItems(user.accessToken, tenantId, { limit: 50, ...(after && after.length < 400 ? { after } : {}) });
       rows = {
-        items: page.items.map((i) => ({ id: i.id, name: i.name, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? (i.price_paise % 100 === 0 ? String(i.price_paise / 100) : (i.price_paise / 100).toFixed(2)) : "", band: i.price_band_label })),
+        items: page.items.map((i) => ({ id: i.id, name: i.name, thumb: i.cover?.thumb_url ?? null, price: i.price_paise !== null ? (i.price_paise % 100 === 0 ? String(i.price_paise / 100) : (i.price_paise / 100).toFixed(2)) : "", band: i.price_band_label, ...(i.fields ? { fields: i.fields } : {}) })),
         more: page.next_cursor ? `?after=${encodeURIComponent(page.next_cursor)}` : null,
       };
     } catch (error) {
@@ -84,10 +85,20 @@ export default async function PriceListPage({ params, searchParams }: PageProps<
     }
   }
   const owner = tenant.role === "owner";
+  // the shop's SAVED GST answers (C1 998870, GET /prices/gst; Owner or Admin): the card shows them, so a reload never shows a blank question over saved prices. An API without the read, or a failed read: no summary, the card as before.
+  let gstSaved: Awaited<ReturnType<typeof gstSummary>> | null = null;
+  if (priceSaveScreens() !== "off" && admin) {
+    try {
+      gstSaved = await gstSummary(user.accessToken, tenantId);
+    } catch (error) {
+      if (error instanceof ApiAuthError) redirect("/login");
+      gstSaved = null;
+    }
+  }
   return (
     <main className={pageMain} lang={lang}>
       <h1 className={pageH1}>{t("nav.item.catalogue")}</h1>
-      {rows ? <GstLazy words={words} run={gstQuestionAction.bind(null, tenantId)} canSave={owner} securityHref="/app/security" /> : null}
+      {rows ? <GstLazy summary={gstSaved} words={words} run={gstQuestionAction.bind(null, tenantId)} canSave={owner} securityHref="/app/security" /> : null}
       {rows ? <PriceRowsLazy fallback={<PriceRowsStatic words={words} items={rows.items} canSave={owner} moreHref={rows.more} />} failedText={t("pl.rows.loaderr")} retryText={t("pl.rows.retry")} retryClass={quietButton} words={words} items={rows.items} canSave={owner} save={savePricesAction.bind(null, tenantId)} securityHref="/app/security" moreHref={rows.more} /> : null}
       {await LoadedPriceListSection({ accessToken: user.accessToken, tenantId, words })}
       <section aria-labelledby="price-list-heading" data-part="load-price-list">

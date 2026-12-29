@@ -93,7 +93,8 @@ export function toggled(q: CatalogueQuery, kind: "fabric" | "colour" | "occasion
 export function activeFilters(q: CatalogueQuery): number {
   return (q.fabric ? 1 : 0) + (q.colours.length ? 1 : 0) + (q.occasions.length ? 1 : 0) + (q.bands.length ? 1 : 0) + (q.stock ? 1 : 0);
 }
-export const isFiltered = (q: CatalogueQuery): boolean => q.q !== "" || activeFilters(q) > 0;
+/** A search, a filter or an open category is a narrowing: a list that is empty then is "nothing matches", never "add your first one" (review, 29 Dec 2026). */
+export const isFiltered = (q: CatalogueQuery): boolean => q.q !== "" || activeFilters(q) > 0 || !!q.category;
 
 /** What the API is asked. Owner and Admin also read the hidden items (the API ignores the flag for anyone else). */
 export function apiFilters(q: CatalogueQuery, admin: boolean): ItemFilters {

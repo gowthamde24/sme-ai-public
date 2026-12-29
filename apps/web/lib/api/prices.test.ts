@@ -10,6 +10,8 @@ describe("prices client", () => {
     const r = parsePrices({ request_id: U(9), replayed: true, quotes_updated: false, ok: true, items: [{ kind: "catalogue", id: U(1), result: "saved", price_paise: 450000 }, { kind: "catalogue", id: U(2), result: "weird", price_paise: null }] });
     expect(r.replayed).toBe(true);
     expect(r.quotesUpdated).toBe(false);
+    expect(r.quotesReason).toBeNull();
+    expect(r.quotesMissing).toEqual([]);
     expect(r.rows[0]).toMatchObject({ result: "saved", pricePaise: 450000 });
     expect(r.rows[1].result).toBe("refused"); // an unknown word is never read as saved
   });

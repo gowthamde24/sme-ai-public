@@ -97,16 +97,20 @@ describe("a person's own message that waits", () => {
 describe("a held price reply that only lacks the GST answer (C1 #1854)", () => {
   const waiting = { id: U(78), reason: "gst_not_said", source: "assistant", text: "The price is 4,500.", language: "en", media: [], reasons: ["Only one answer is missing: whether your prices include GST."] };
   it("leads the Owner to the shop's one GST question with a real button", () => {
-    render(convo(acts(), { waiting }));
+    render(convo(acts(), { waiting, gstScreens: true }));
     const link = screen.getByRole("link", { name: "Answer the GST question" });
     expect(link).toHaveAttribute("href", `${BASE}/price-list#gst`);
     expect(link.className).not.toMatch(/underline/);
   });
+  it("is NOT drawn while the price page is switched off (PRICE_SAVE_SCREENS): there is nowhere for it to lead", () => {
+    render(convo(acts(), { waiting }));
+    expect(screen.queryByRole("link", { name: "Answer the GST question" })).toBeNull();
+  });
   it("is not drawn for another reason, or for someone who may not decide", () => {
-    render(convo(acts(), { waiting: { ...waiting, reason: "two_prices" } }));
+    render(convo(acts(), { waiting: { ...waiting, reason: "two_prices" }, gstScreens: true }));
     expect(screen.queryByRole("link", { name: "Answer the GST question" })).toBeNull();
     cleanup();
-    render(convo(acts(), { waiting, canDecide: false, canJudge: true }));
+    render(convo(acts(), { waiting, canDecide: false, canJudge: true, gstScreens: true }));
     expect(screen.queryByRole("link", { name: "Answer the GST question" })).toBeNull();
   });
 });

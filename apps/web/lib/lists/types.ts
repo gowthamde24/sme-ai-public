@@ -1,3 +1,5 @@
+import { cleanRupees } from "@/lib/money";
+
 /**
  * "What you sell" as named lists (owner's idea, 29 Nov 2026; C1's contract docs/contracts/sell-lists.md). A list has a name, a kind, columns the owner shapes and items (rows). The words on screen come from the string
  * store; the codes below are the API's closed words.
@@ -58,8 +60,8 @@ export function rupees(paise: number): string {
 }
 /** What the person types ("1450", "1,450", "₹1,450.50") as whole paise, or null when it is not an amount of at least ₹1. */
 export function parseRupees(text: string): number | null {
-  const t = text.replace(/[₹,\s]/g, "");
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null;
+  const t = cleanRupees(text);
+  if (t === null || !/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null;
   const paise = Math.round(Number(t) * 100);
   return paise >= 100 ? paise : null;
 }

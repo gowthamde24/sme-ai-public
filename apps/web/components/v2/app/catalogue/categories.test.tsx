@@ -206,3 +206,28 @@ describe("Select: the tick frame and the Put panel", () => {
   });
 });
 
+
+describe("search and an empty category (review 7 and 8)", () => {
+  const chipsFor = [{ key: "all", label: "All", n: 3, href: "/c", on: false }];
+  const cats = (id: string) => ({ data, chips: chipsFor, actions: null, put: null, current: { id, name: "Beds" }, noneHref: "/c?category=none" });
+  it("the search form keeps the open category (a search inside Beds stays inside Beds)", async () => {
+    const { CatalogueView } = await import("./CatalogueView");
+    const { catalogueWords } = await import("@/app/app/tenants/[tenantId]/catalogue/catalogue-words");
+    const { EMPTY_QUERY } = await import("./catalogue-logic");
+    const q = { ...EMPTY_QUERY, category: U(1) };
+    for (const simple of [true, false]) {
+      render(<CatalogueView base="/app/tenants/t" words={catalogueWords("en", true)} role="owner" query={q} items={[]} more={null} lead={null} simple={simple} cats={cats(U(1)) as never} />);
+      expect(document.querySelector('form[role="search"] input[type="hidden"][name="category"]')?.getAttribute("value"), `simple=${simple}`).toBe(U(1));
+      cleanup();
+    }
+  });
+  it("an empty (or just emptied) category says it is empty, never 'add your first saree'", async () => {
+    const { CatalogueView } = await import("./CatalogueView");
+    const { catalogueWords } = await import("@/app/app/tenants/[tenantId]/catalogue/catalogue-words");
+    const { EMPTY_QUERY } = await import("./catalogue-logic");
+    render(<CatalogueView base="/app/tenants/t" words={catalogueWords("en", true)} role="owner" query={{ ...EMPTY_QUERY, category: U(1) }} items={[]} more={null} lead={null} simple cats={cats(U(1)) as never} />);
+    expect(document.querySelector('[data-part="category-empty"]')).not.toBeNull();
+    expect(document.querySelector('[data-state="empty"]')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/first saree|catalogue\.empty\.title|Add your first/i);
+  });
+});

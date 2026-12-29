@@ -15,7 +15,7 @@ import { assistantOn, parseChatFilter, replyMode } from "@/lib/chats/handling";
 import { leadTitle } from "@/lib/lead-desk/leads";
 import { nameToEdit } from "@/lib/names/edit-name";
 import { mayEditName } from "@/lib/names/may-edit";
-import { chatQueueScreens, teachScreens } from "@/lib/screens/flag";
+import { chatQueueScreens, priceSaveScreens, teachScreens } from "@/lib/screens/flag";
 import { previewAllowed } from "@/lib/screens/preview";
 import { firstShown } from "@/components/v2/app/chats/v6/queue/queue-model";
 
@@ -99,6 +99,7 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
           ? { id: w.id, reason: w.reason, source: w.source, text: w.text, language: w.language, media: w.media.map((m) => ({ position: m.position, thumb_url: m.thumb_url })), reasons: [...w.flags.map((f) => words[`outbox.flag.${f}`]), words[`outbox.reason.${w.reason}`]].filter((x): x is string => !!x) }
           : null,
         canDecide: decider,
+        gstScreens: priceSaveScreens() !== "off",
         canJudge: mayDecide,
         canReply: decider || role === "sales",
         notConnected: link.connected === false && thread.data.channel !== "instagram",

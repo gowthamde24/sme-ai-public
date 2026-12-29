@@ -24,6 +24,11 @@ export async function gstQuestionAction(tenantId: string, input: { preview: bool
     bps = rateToBps(input.rate);
     if (bps === null) return { ok: false, error: "rate" };
   } else if (input.answer === "none") bps = 0;
+  else if (input.rate.trim() !== "") {
+    // "Yes, included" with a rate (needed for quotes): the rate is kept with the answer; with "also change the ones already answered" it is REQUIRED, so a saved 5 % is never overwritten by nothing
+    bps = rateToBps(input.rate);
+    if (bps === null) return { ok: false, error: "rate" };
+  } else if (input.replaceAnswered) return { ok: false, error: "needs_rate" };
   try {
     const data = await gstShop(user.accessToken, tenantId, { preview: input.preview, gst_included: input.answer === "included" ? true : input.answer === "extra" ? false : null, gst_bps: bps, replace_answered: input.replaceAnswered });
     if (!input.preview) {

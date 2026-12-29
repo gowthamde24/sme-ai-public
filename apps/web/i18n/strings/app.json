@@ -185022,5 +185022,247 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pl.gst.rate.quotes": {
+  "en": "GST rate, needed for quotes",
+  "te": "GST రేటు (కోట్స్ కోసం కావాలి)",
+  "hi": "GST दर, कोट के लिए ज़रूरी",
+  "kn": "GST ದರ (ಕೋಟ್‌ಗಳಿಗೆ ಬೇಕು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.nochange": {
+  "en": "Nothing was changed: the prices already say this.",
+  "te": "ఏమీ మారలేదు: ధరలు ఇప్పటికే ఇలాగే ఉన్నాయి.",
+  "hi": "कुछ नहीं बदला: दाम पहले से यही कहते हैं।",
+  "kn": "ಏನೂ ಬದಲಾಗಲಿಲ್ಲ: ಬೆಲೆಗಳು ಈಗಾಗಲೇ ಹೀಗೆಯೇ ಇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.gst.counts": {
+  "en": "Saved so far: {a} include GST, {b} have GST on top, {c} have no GST, {d} are not answered yet.",
+  "te": "ఇప్పటివరకు సేవ్ అయినవి: {a} లో GST కలిసి ఉంది, {b} కి GST అదనం, {c} కి GST లేదు, {d} ఇంకా చెప్పలేదు.",
+  "hi": "अब तक सेव: {a} में GST शामिल है, {b} में GST ऊपर से लगता है, {c} में GST नहीं है, {d} का जवाब अभी नहीं दिया।",
+  "kn": "ಇಲ್ಲಿಯವರೆಗೆ ಉಳಿಸಿದ್ದು: {a} ರಲ್ಲಿ GST ಸೇರಿದೆ, {b} ಕ್ಕೆ GST ಹೆಚ್ಚುವರಿ, {c} ಕ್ಕೆ GST ಇಲ್ಲ, {d} ಇನ್ನೂ ಹೇಳಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.minqty": {
+  "en": "{n} items need a smallest quantity before they can go into a quote.",
+  "te": "{n} వస్తువులకు కనీస పరిమాణం కావాలి, అప్పుడే అవి కోట్‌లోకి వెళ్తాయి.",
+  "hi": "{n} चीज़ों के लिए कम से कम मात्रा चाहिए, तभी वे कोट में जा सकती हैं।",
+  "kn": "{n} ವಸ್ತುಗಳಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅವು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.minqty.one": {
+  "en": "1 item needs a smallest quantity before it can go into a quote.",
+  "te": "1 వస్తువుకు కనీస పరిమాణం కావాలి, అప్పుడే అది కోట్‌లోకి వెళ్తుంది.",
+  "hi": "1 चीज़ के लिए कम से कम मात्रा चाहिए, तभी वह कोट में जा सकती है।",
+  "kn": "1 ವಸ್ತುವಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅದು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.gst": {
+  "en": "{n} items need a GST answer before they can go into a quote.",
+  "te": "{n} వస్తువులకు GST సమాధానం కావాలి, అప్పుడే అవి కోట్‌లోకి వెళ్తాయి.",
+  "hi": "{n} चीज़ों के लिए GST का जवाब चाहिए, तभी वे कोट में जा सकती हैं।",
+  "kn": "{n} ವಸ್ತುಗಳಿಗೆ GST ಉತ್ತರ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅವು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.gst.one": {
+  "en": "1 item needs a GST answer before it can go into a quote.",
+  "te": "1 వస్తువుకు GST సమాధానం కావాలి, అప్పుడే అది కోట్‌లోకి వెళ్తుంది.",
+  "hi": "1 चीज़ के लिए GST का जवाब चाहिए, तभी वह कोट में जा सकती है।",
+  "kn": "1 ವಸ್ತುವಿಗೆ GST ಉತ್ತರ ಬೇಕು, ಆಗ ಮಾತ್ರ ಅದು ಕೋಟ್‌ಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.high": {
+  "en": "{n} prices are above ₹10,00,000, which cannot be put in a quote yet.",
+  "te": "{n} ధరలు ₹10,00,000 కంటే ఎక్కువ; వాటిని ఇంకా కోట్‌లో పెట్టలేం.",
+  "hi": "{n} दाम ₹10,00,000 से ऊपर हैं, उन्हें अभी कोट में नहीं रखा जा सकता।",
+  "kn": "{n} ಬೆಲೆಗಳು ₹10,00,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು; ಅವನ್ನು ಇನ್ನೂ ಕೋಟ್‌ನಲ್ಲಿ ಇಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.high.one": {
+  "en": "1 price is above ₹10,00,000, which cannot be put in a quote yet.",
+  "te": "1 ధర ₹10,00,000 కంటే ఎక్కువ; దాన్ని ఇంకా కోట్‌లో పెట్టలేం.",
+  "hi": "1 दाम ₹10,00,000 से ऊपर है, उसे अभी कोट में नहीं रखा जा सकता।",
+  "kn": "1 ಬೆಲೆ ₹10,00,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು; ಅದನ್ನು ಇನ್ನೂ ಕೋಟ್‌ನಲ್ಲಿ ಇಡಲಾಗದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.follow": {
+  "en": "New quotes use these prices.",
+  "te": "కొత్త కోట్స్ ఈ ధరలను వాడతాయి.",
+  "hi": "नए कोट इन दामों का इस्तेमाल करेंगे।",
+  "kn": "ಹೊಸ ಕೋಟ್‌ಗಳು ಈ ಬೆಲೆಗಳನ್ನು ಬಳಸುತ್ತವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.fields": {
+  "en": "GST and smallest quantity",
+  "te": "GST, కనీస పరిమాణం",
+  "hi": "GST और कम से कम मात्रा",
+  "kn": "GST, ಕನಿಷ್ಠ ಪ್ರಮಾಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.rate": {
+  "en": "GST rate (%)",
+  "te": "GST రేటు (%)",
+  "hi": "GST दर (%)",
+  "kn": "GST ದರ (%)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc": {
+  "en": "Price includes GST",
+  "te": "ధరలో GST కలిసి ఉందా",
+  "hi": "दाम में GST शामिल है",
+  "kn": "ಬೆಲೆಯಲ್ಲಿ GST ಸೇರಿದೆಯೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc.none": {
+  "en": "Not set",
+  "te": "చెప్పలేదు",
+  "hi": "तय नहीं",
+  "kn": "ಹೇಳಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc.yes": {
+  "en": "Yes, included",
+  "te": "అవును, కలిసి ఉంది",
+  "hi": "हाँ, शामिल है",
+  "kn": "ಹೌದು, ಸೇರಿದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.inc.no": {
+  "en": "No, added on top",
+  "te": "కాదు, అదనం",
+  "hi": "नहीं, ऊपर से लगता है",
+  "kn": "ಇಲ್ಲ, ಹೆಚ್ಚುವರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.min": {
+  "en": "Smallest quantity",
+  "te": "కనీస పరిమాణం",
+  "hi": "कम से कम मात्रा",
+  "kn": "ಕನಿಷ್ಠ ಪ್ರಮಾಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.f.bad": {
+  "en": "Check the GST rate (at most one decimal) and the smallest quantity (a whole number from 1 to 10,000).",
+  "te": "GST రేటు (ఒక దశాంశం వరకు), కనీస పరిమాణం (1 నుండి 10,000 వరకు పూర్ణ సంఖ్య) చూడండి.",
+  "hi": "GST दर (ज़्यादा से ज़्यादा एक दशमलव) और कम से कम मात्रा (1 से 10,000 तक पूरी संख्या) देखें।",
+  "kn": "GST ದರ (ಒಂದು ದಶಮಾಂಶ ಮಾತ್ರ) ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣ (1 ರಿಂದ 10,000 ವರೆಗಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆ) ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk": {
+  "en": "Smallest quantity for the {n} items on this page without one:",
+  "te": "ఈ పేజీలో కనీస పరిమాణం లేని {n} వస్తువులకు కనీస పరిమాణం:",
+  "hi": "इस पेज की जिन {n} चीज़ों में कम से कम मात्रा नहीं है, उनके लिए:",
+  "kn": "ಈ ಪುಟದಲ್ಲಿ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಇಲ್ಲದ {n} ವಸ್ತುಗಳಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk.one": {
+  "en": "Smallest quantity for the 1 item on this page without one:",
+  "te": "ఈ పేజీలో కనీస పరిమాణం లేని 1 వస్తువుకు కనీస పరిమాణం:",
+  "hi": "इस पेज की जिस 1 चीज़ में कम से कम मात्रा नहीं है, उसके लिए:",
+  "kn": "ಈ ಪುಟದಲ್ಲಿ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಇಲ್ಲದ 1 ವಸ್ತುವಿಗೆ ಕನಿಷ್ಠ ಪ್ರಮಾಣ:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk.save": {
+  "en": "Save",
+  "te": "సేవ్",
+  "hi": "सेव",
+  "kn": "ಉಳಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.bulk.done": {
+  "en": "Smallest quantity saved for {n} items.",
+  "te": "{n} వస్తువులకు కనీస పరిమాణం సేవ్ అయింది.",
+  "hi": "{n} चीज़ों की कम से कम मात्रा सेव हो गई।",
+  "kn": "{n} ವಸ್ತುಗಳ ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

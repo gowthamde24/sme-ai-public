@@ -144,6 +144,7 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
           {query.occasions.length ? <input type="hidden" name="occasion" value={query.occasions.join(",")} /> : null}
           {query.bands.length ? <input type="hidden" name="band" value={query.bands.join(",")} /> : null}
           {query.stock ? <input type="hidden" name="stock" value={query.stock} /> : null}
+          {query.category ? <input type="hidden" name="category" value={query.category} /> : null}
           {leadId ? <input type="hidden" name="lead" value={leadId} /> : null}
           <div className="min-w-48 flex-1">
             <label htmlFor="catalogue-q" className="mb-1.5 block text-sm font-semibold">
@@ -226,13 +227,16 @@ export function CatalogueView({ ds = false, title = null, base, words, role, que
           </div>
         ) : items.length === 0 ? (
           isFiltered(query) ? (
-            <div className={`${card} flex-row items-center`} data-state="nomatch">
-              <OrbMark px={56} mood={"idle"} className="size-14" />
-              <div>
-                <p className="font-semibold">{say(words, "catalogue.nomatch.title")}</p>
-                <p className="text-sm text-muted">{say(words, "catalogue.nomatch.body")}</p>
+            // an open category with nothing else narrowing it says so above ("Beds is empty"); never "no match" and never "add your first"
+            cats?.current && query.q === "" && activeFilters(query) === 0 ? null : (
+              <div className={`${card} flex-row items-center`} data-state="nomatch">
+                <OrbMark px={56} mood={"idle"} className="size-14" />
+                <div>
+                  <p className="font-semibold">{say(words, "catalogue.nomatch.title")}</p>
+                  <p className="text-sm text-muted">{say(words, "catalogue.nomatch.body")}</p>
+                </div>
               </div>
-            </div>
+            )
           ) : ds && admin ? (
             <EmptyNext title={say(words, "catalogue.empty.title")} text={say(words, "catalogue.empty.admin")} action={{ href: `${base}/catalogue/new`, label: say(words, "catalogue.add") }} />
           ) : (

@@ -72,6 +72,8 @@ export type ConversationProps = {
   waiting: WaitingReply | null;
   /** Owner and Admin send, edit and decline the waiting reply; Sales reads it */
   canDecide: boolean;
+  /** the price page and its GST question are switched on (PRICE_SAVE_SCREENS): only then is there a page for "Answer the GST question" to lead to */
+  gstScreens?: boolean;
   /** may send, edit and decline the waiting message of this chat (C1 #1849: Sales too, where the API says so); default = `canDecide`. It never opens the owner-only links (approvals, templates, setup). */
   canJudge?: boolean;
   canReply: boolean;
@@ -572,7 +574,7 @@ export function Conversation(p: ConversationProps) {
             ) : null}
             {p.waiting.reasons.length ? <p className="m-0 text-xs text-muted">{t("chats6.ready.why", { why: p.waiting.reasons.join(", ") })}</p> : null}
             {/* the held price reply that only lacks the shop's GST answer: a real button to the one question (C1 #1854) */}
-            {p.waiting.reason === "gst_not_said" && p.canDecide ? (
+            {p.waiting.reason === "gst_not_said" && p.canDecide && p.gstScreens ? (
               <Link href={`${appBase}/price-list#gst`} className={`${quietButton} self-start`} data-part="gst-link">
                 {t("pl.gst.link")}
               </Link>

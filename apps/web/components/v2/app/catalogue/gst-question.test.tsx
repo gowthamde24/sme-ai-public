@@ -8,7 +8,7 @@ import { GstQuestion, type GstOut } from "./GstQuestion";
 afterEach(cleanup);
 const words = new Proxy({} as Record<string, string>, { get: (_t, k: string) => k });
 const result = (over: Record<string, unknown> = {}) => ({ ok: true as const, data: { preview: true, replaceAnswered: false, catalogue: 23, entries: 0, lists: 1, listPrices: 19, alreadyAnswered: 0, changed: null, ...over } }) as GstOut;
-const show = (run = vi.fn(async () => result()), canSave = true) => render(<GstQuestion words={words} run={run as never} canSave={canSave} securityHref="/s" />);
+const show = (run: ReturnType<typeof vi.fn> = vi.fn(async () => result()), canSave = true) => render(<GstQuestion words={words} run={run as never} canSave={canSave} securityHref="/s" />);
 
 describe("the shop's GST question", () => {
   it("offers the three answers; the rate field only for 'GST is added'; Preview needs an answer", () => {
@@ -21,7 +21,7 @@ describe("the shop's GST question", () => {
     expect(screen.getByRole("button", { name: "pl.gst.preview" })).toBeEnabled();
   });
   it("previews first (nothing written), says what it would set, and Save comes only after", async () => {
-    const run = vi.fn(async () => result());
+    const run = vi.fn(async (i: { preview: boolean }) => (i.preview ? result() : result({ preview: false, changed: { catalogue: 23, entries: 0, lists: 1 } })));
     show(run);
     fireEvent.click(screen.getByLabelText("pl.gst.a.included"));
     expect(screen.queryByRole("button", { name: "pl.gst.save" })).toBeNull();
@@ -109,5 +109,75 @@ describe("the lazy GST card", () => {
     expect(container.querySelector('[data-part="gst-loading"]')).not.toBeNull();
     expect(await screen.findAllByRole("radio")).toHaveLength(3);
     expect(container.querySelector('[data-part="gst-loading"]')).toBeNull();
+  });
+});
+
+/* ---- Review of 29 Dec 2026 (each of these fails on 95f5c724c) ---- */
+const sum = (over: Record<string, unknown> = {}) => ({ included: 0, extra: 0, none: 0, notAnswered: 0, unclear: 0, answer: null, ...over });
+describe("the GST card tells the truth (MUST 1)", () => {
+  const nothingToDo = () => result({ catalogue: 0, entries: 0, lists: 0, listPrices: 0 });
+  it("Save is NOT offered when the preview would change nothing", async () => {
+    show(vi.fn(async () => nothingToDo()));
+    fireEvent.click(screen.getByLabelText("pl.gst.a.extra"));
+    fireEvent.change(screen.getByLabelText("pl.gst.rate"), { target: { value: "18" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    expect(await screen.findByText("pl.gst.nothing.waiting")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "pl.gst.save" })).toBeNull();
+  });
+  it("the card folds only after a REAL change; a save that changed nothing says so and stays open", async () => {
+    const run = vi.fn(async (i: { preview: boolean }) => (i.preview ? result() : result({ preview: false, changed: { catalogue: 0, entries: 0, lists: 0 } })));
+    show(run as never);
+    fireEvent.click(screen.getByLabelText("pl.gst.a.none"));
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "pl.gst.save" }));
+    expect(await screen.findByText("pl.gst.nochange")).toBeInTheDocument();
+    expect(document.querySelector('[data-folded="yes"]')).toBeNull();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+  });
+  it("shows the SAVED answer from the API's read: everything the same = folded with that answer", () => {
+    render(<GstQuestion words={words} run={vi.fn() as never} canSave securityHref="/s" summary={sum({ extra: 23, answer: { kind: "extra", gstBps: 1800 } }) as never} />);
+    const folded = document.querySelector('[data-folded="yes"]') as HTMLElement;
+    expect(folded).not.toBeNull();
+    expect(folded.textContent).toContain("pl.gst.sum.extra");
+  });
+  it("shows the counts when the saved prices differ, and the question open", () => {
+    render(<GstQuestion words={words} run={vi.fn() as never} canSave securityHref="/s" summary={sum({ included: 12, extra: 8, notAnswered: 3, answer: null }) as never} />);
+    expect(document.querySelector('[data-folded="yes"]')).toBeNull();
+    expect(screen.getByText("pl.gst.counts")).toBeInTheDocument();
+  });
+  it("a blank question is still blank when nothing is saved (no summary line)", () => {
+    render(<GstQuestion words={words} run={vi.fn() as never} canSave securityHref="/s" summary={sum({ notAnswered: 23 }) as never} />);
+    expect(screen.queryByText("pl.gst.counts")).toBeNull();
+    expect(document.querySelector('[data-folded="yes"]')).toBeNull();
+  });
+});
+
+describe("'also change the ones already answered' (3) and a saved rate (4)", () => {
+  const already = () => result({ alreadyAnswered: 4 });
+  it("is unticked again for every new answer and every new rate", async () => {
+    show(vi.fn(async () => already()));
+    fireEvent.click(screen.getByLabelText("pl.gst.a.extra"));
+    fireEvent.change(screen.getByLabelText("pl.gst.rate"), { target: { value: "18" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    const box = (await screen.findByRole("checkbox")) as HTMLInputElement;
+    fireEvent.click(box);
+    await waitFor(() => expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true));
+    fireEvent.click(screen.getByLabelText("pl.gst.a.none")); // a new answer
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    expect(((await screen.findByRole("checkbox")) as HTMLInputElement).checked).toBe(false);
+  });
+  it("'Yes, included' has a rate field too ('needed for quotes')", () => {
+    show();
+    fireEvent.click(screen.getByLabelText("pl.gst.a.included"));
+    expect(screen.getByLabelText("pl.gst.rate.quotes")).toBeInTheDocument();
+  });
+  it("'Yes, included' with the box ticked and no rate is refused here: a saved 5 % is never overwritten by nothing", async () => {
+    const run = vi.fn(async () => already());
+    show(run);
+    fireEvent.click(screen.getByLabelText("pl.gst.a.included"));
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    fireEvent.click(await screen.findByRole("checkbox"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("pl.gst.err.needs_rate"));
+    expect(run).toHaveBeenCalledTimes(1); // only the first preview: the ticked one was never sent
   });
 });

@@ -12,7 +12,8 @@ const items: PriceItem[] = [
   { id: U(3), name: "Green cotton", thumb: null, price: "", band: null },
 ];
 const words = new Proxy({} as Record<string, string>, { get: (_t, k: string) => k });
-const ok = (rows = 1): SaveOut => ({ ok: true, rows: Array.from({ length: rows }, (_, i) => ({ kind: "catalogue", id: U(i + 1), result: "saved" as const, reason: null, pricePaise: null })), quotesUpdated: false });
+const Q0 = { quotesUpdated: false, quotesReason: null as string | null, quotesMissing: [] as { kind: string; id: string; missing: string[] }[] };
+const ok = (rows = 1): SaveOut => ({ ok: true, rows: Array.from({ length: rows }, (_, i) => ({ kind: "catalogue", id: U(i + 1), result: "saved" as const, reason: null, pricePaise: null })), quotes: Q0 });
 const show = (save = vi.fn(async () => ok()), canSave = true) => render(<PriceRows words={words} items={items} save={save} canSave={canSave} securityHref="/s" moreHref={null} />);
 const input = (n: number) => document.querySelectorAll<HTMLInputElement>('[data-part="price-list-rows"] input')[n];
 
@@ -57,7 +58,7 @@ describe("the price rows", () => {
     const [id, rows] = save.mock.calls[0] as unknown as [string, { id: string; price_paise: number }[]];
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(rows).toEqual([{ id: U(2), price_paise: 750000 }, { id: U(3), price_paise: 125050 }]);
-    expect(await screen.findByText(/pl\.rows\.saved/)).toHaveTextContent("pl.rows.quotes");
+    expect(await screen.findByText(/pl\.rows\.saved/)).not.toHaveTextContent("pl.rows.quotes"); // no guess any more: only what the quote store said
     expect(screen.getByText("pl.rows.save")).toBeInTheDocument(); // nothing changed any more
   });
   it("one refused row saves nothing: the row says why, the values stay, and the retry uses the same id", async () => {
@@ -145,5 +146,113 @@ describe("the lazy price rows (server rows first, fields after)", () => {
     fireEvent.click(screen.getByRole("button", { name: "AGAIN" }));
     await waitFor(() => expect(screen.getAllByRole("textbox")).toHaveLength(2));
     vi.doUnmock("./PriceRows");
+  });
+});
+
+/* ---- Review of 29 Dec 2026 (each of these fails on 95f5c724c) ---- */
+import * as React from "react";
+const good = (over: Partial<typeof Q0> = {}): SaveOut => ({ ok: true, rows: [], quotes: { ...Q0, ...over } });
+const mount = (list: PriceItem[], save = vi.fn(async () => good())) => {
+  const view = render(<PriceRows words={words} items={list} save={save as never} canSave securityHref="/s" moreHref={null} />);
+  return { ...view, save, again: (next: PriceItem[]) => view.rerender(<PriceRows words={words} items={next} save={save as never} canSave securityHref="/s" moreHref={null} />) };
+};
+
+describe("rows after a refresh of the list (MUST 2)", () => {
+  it("a new item in the refreshed list does not crash the page and the typed prices stay", () => {
+    const { again } = mount(items);
+    fireEvent.change(input(1), { target: { value: "7500" } });
+    fireEvent.change(input(2), { target: { value: "1250" } });
+    again([...items, { id: U(4), name: "New sari", thumb: null, price: "", band: null }]);
+    expect(document.querySelectorAll('[data-part="price-list-rows"] li')).toHaveLength(4);
+    expect(input(1).value).toBe("7500");
+    expect(input(2).value).toBe("1250");
+    expect(input(3).value).toBe("");
+  });
+  it("a price changed elsewhere shows as saved, and typing the old price counts as a change", () => {
+    const { again } = mount(items);
+    again(items.map((i) => (i.id === U(1) ? { ...i, price: "4800" } : i)));
+    expect(input(0).value).toBe("4800");
+    fireEvent.change(input(0), { target: { value: "4500" } });
+    expect(screen.getByRole("button", { name: "pl.rows.save.n" })).toBeEnabled();
+  });
+  it("after Save all the refreshed list gives the saved prices and the rows are clean", async () => {
+    const { save, again } = mount(items);
+    fireEvent.change(input(1), { target: { value: "7500" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.rows.save.n" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    again(items.map((i) => (i.id === U(2) ? { ...i, price: "7500" } : i)));
+    expect(input(1).value).toBe("7500");
+    expect(document.querySelector('[data-row="' + U(2) + '"]')).not.toHaveAttribute("data-changed");
+  });
+});
+
+describe("the sentence about quotes (5)", () => {
+  const typeAndSave = async (save: ReturnType<typeof vi.fn>) => {
+    mount(items, save as never);
+    fireEvent.change(input(1), { target: { value: "7500" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.rows.save.n" }));
+    return screen.findByText(/pl\.rows\.saved/);
+  };
+  it("a business without quotes: no sentence at all", async () => {
+    const line = await typeAndSave(vi.fn(async () => good({ quotesReason: "quotes_off" })));
+    expect(line.textContent).not.toMatch(/pl\.rows\.(q\.|quotes)/);
+  });
+  it("items that lack a smallest quantity are named plainly", async () => {
+    const line = await typeAndSave(vi.fn(async () => good({ quotesReason: "none_ready", quotesMissing: [{ kind: "catalogue", id: U(1), missing: ["min_qty"] }, { kind: "catalogue", id: U(2), missing: ["min_qty", "gst"] }] })));
+    expect(line.textContent).toContain("pl.rows.q.minqty");
+    expect(line.textContent).toContain("pl.rows.q.gst.one");
+    expect(line.textContent).not.toContain("pl.rows.q.follow");
+  });
+  it("when the quote store followed: 'new quotes use these prices'", async () => {
+    const line = await typeAndSave(vi.fn(async () => good({ quotesUpdated: true })));
+    expect(line.textContent).toContain("pl.rows.q.follow");
+    expect(line.textContent).not.toContain("pl.rows.quotes");
+  });
+});
+
+describe("the fields behind More (only when the API sent the three saved values)", () => {
+  const withFields: PriceItem[] = [
+    { id: U(1), name: "Red pattu", thumb: null, price: "4500", band: null, fields: { gstBps: 500, gstIncluded: false, minQty: null } },
+    { id: U(2), name: "Blue silk", thumb: null, price: "6000", band: null }, // an older API: no keys, no More
+    { id: U(3), name: "Green cotton", thumb: null, price: "300", band: null, fields: { gstBps: null, gstIncluded: null, minQty: 10 } },
+  ];
+  it("shows More only on rows that have the saved values, and the saved values in it (null = not set)", () => {
+    mount(withFields);
+    expect(document.querySelectorAll('[data-part="row-more"]')).toHaveLength(2);
+    fireEvent.click(document.querySelectorAll('[data-part="row-more"]')[0]);
+    const f = document.querySelector('[data-part="row-fields"]') as HTMLElement;
+    expect((f.querySelector('input[inputmode="decimal"]') as HTMLInputElement).value).toBe("5");
+    expect((f.querySelector("select") as HTMLSelectElement).value).toBe("no");
+    expect((f.querySelector('input[inputmode="numeric"]') as HTMLInputElement).value).toBe("");
+  });
+  it("sends only the keys that changed (a left-out key keeps the saved value) and never a null for an untouched field", async () => {
+    const { save } = mount(withFields);
+    fireEvent.click(document.querySelectorAll('[data-part="row-more"]')[0]);
+    const f = document.querySelector('[data-part="row-fields"]') as HTMLElement;
+    fireEvent.change(f.querySelector('input[inputmode="numeric"]') as HTMLInputElement, { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.rows.save.n" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [, rows, fields] = save.mock.calls[0] as unknown as [string, unknown[], boolean];
+    expect(fields).toBe(true);
+    expect(rows).toEqual([{ id: U(1), min_qty: 20 }]);
+  });
+  it("a wrong rate or quantity is marked and Save all stays off", () => {
+    mount(withFields);
+    fireEvent.click(document.querySelectorAll('[data-part="row-more"]')[0]);
+    const f = document.querySelector('[data-part="row-fields"]') as HTMLElement;
+    fireEvent.change(f.querySelector('input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "12.25" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("pl.rows.f.bad");
+    expect(screen.getByRole("button", { name: "pl.rows.save.n" })).toBeDisabled();
+  });
+  it("'Smallest quantity for all items without one' sends only min_qty for the items without one", async () => {
+    const { save } = mount(withFields);
+    const bar = document.querySelector('[data-part="bulk-min"]') as HTMLElement;
+    expect(bar).not.toBeNull();
+    fireEvent.change(bar.querySelector("input") as HTMLInputElement, { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.rows.bulk.save" }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    const [, rows, fields] = save.mock.calls[0] as unknown as [string, unknown[], boolean];
+    expect(fields).toBe(true);
+    expect(rows).toEqual([{ id: U(1), min_qty: 5 }]); // item 3 has one already, item 2 has no fields
   });
 });
