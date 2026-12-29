@@ -48,6 +48,9 @@ def test_the_fence_is_not_declared_and_automatic_replies_are_declared_exactly() 
             assert off not in declared, f"{name}: {off}"
     # AUTOMATIC WHATSAPP REPLIES (owner line AUTO-REPLY-ON): on in both; the worker's start time is set at the release (PROD_AUTO_REPLY_SINCE), so its value is not for git
     assert pairs("api.env")["AUTO_REPLY_ENABLED"] == "true" and "AUTO_REPLY_SINCE" not in pairs("api.env")
+    # CUSTOMERS' PHOTOS (FINAL-DB-30DEC): the same value on the API and the worker; the worker gets it from its own switch in production.sh
+    assert pairs("api.env")["CUSTOMER_PHOTOS"] == "true" and pairs("worker.env")["CUSTOMER_PHOTOS"] == "true"
+    assert 'PROD_WORKER_CUSTOMER_PHOTOS:-0}" != 1 ] || W_ENV="$W_ENV,CUSTOMER_PHOTOS=true"' in (PROD.parents[1] / "production.sh").read_text()
     worker = pairs("worker.env")
     assert {k: worker[k] for k in ("AUTO_REPLY_ENABLED", "AUTO_REPLY_MODEL", "AUTO_REPLY_SINCE", "ANTHROPIC_API_KEY")} == {"AUTO_REPLY_ENABLED": "true", "AUTO_REPLY_MODEL": "claude-haiku-5-5", "AUTO_REPLY_SINCE": "@ignore", "ANTHROPIC_API_KEY": "secret:sme-anthropic-api-key:latest"}
     for name in ("api.env", "worker.env", "api.secrets"):   # the sending switch is a database statement, not a setting
