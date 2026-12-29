@@ -24,7 +24,7 @@ const M = (n: number) => `bbbbbbbb-bbbb-4bbb-8bbb-00000000000${n}`;
 const THREAD_OPEN = parseThread({ lead_id: L1, name: "Ravi Kumar", display_name: "Ravi Kumar", stopped: false, whatsapp_consent: "granted", window_open: true, window_expires_at: null, next_before: null, items: [{ direction: "in", id: M(2), at: "2026-11-13T03:00:00Z", text: "Do you have red sarees?" }] });
 const THREAD = { ...THREAD_OPEN, window_open: false };
 const Q = (k: keyof typeof QUEUED_FIXTURES, over: Record<string, unknown> = {}): QueuedMessage => parseQueuedMessage({ ...QUEUED_FIXTURES[k], ...over });
-const HELP = "WhatsApp allows free messages for 24 hours after the customer's last message. We'll send a short hello first; your message goes as soon as they reply.";
+const HELP = "You can write your own message only within 24 hours of the customer's last message. We'll send a short hello first; your message goes as soon as they reply.";
 
 const acts = () => ({
   reply: vi.fn(async () => ({ ok: true as const, data: { status: "queued", reason: "" } })),
