@@ -7,6 +7,7 @@ import type { Done } from "@/lib/employees/types";
 
 import { alertBox, btnQuiet, fieldHelp, fieldInput, fieldLabel } from "../../ui";
 import { makeT, type Words } from "../../words";
+import { GROUPED } from "@/lib/grouped-commas";
 
 export type QuestionActions = { ask: (job: string) => Promise<readonly JobQuestion[]>; save: (answers: readonly JobAnswer[]) => Promise<Done<readonly AnswerResult[]>> };
 /** What the screen after Create says about the answers: kept and told on calls, kept but an amount or a too long note stays out of calls, or not kept. */
@@ -18,8 +19,9 @@ const TEXT_MAX = 300;
 const ITEM_MAX = 120;
 
 const rupeesOf = (s: string): number | null => {
-  const n = s.replace(/[,\s₹]/g, "");
-  return /^\d{1,9}$/.test(n) && Number(n) >= 1 && Number(n) <= 100_000_000 ? Number(n) : null;
+  const g = s.replace(/[\s₹]/g, "");
+  const n = g.replace(/,/g, "");
+  return GROUPED.test(g) && /^\d{1,9}$/.test(n) && Number(n) >= 1 && Number(n) <= 100_000_000 ? Number(n) : null;
 };
 
 /**

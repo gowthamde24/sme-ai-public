@@ -27,3 +27,36 @@ describe("typed money: a comma is only a grouping comma", () => {
     expect(parseGoodwill("10,00")).toBeNull();
   });
 });
+
+/** The other readers of typed money in the app (review, 29 Dec 2026): the same rule, so "4500,50" is never 4,50,050 anywhere. */
+import { rupeesTyped } from "@/components/v2/app/setup/guided-logic";
+import { rupeesToPaise as catalogueRupees } from "@/components/v2/app/catalogue/catalogue-logic";
+import { parseRupees as orderRupees } from "@/lib/api/orders";
+import { rupeesToPaise as importCost } from "@/lib/lead-desk/imports/types";
+import { parseBigMoney } from "@/lib/sell/big-money";
+import { rupeesOf } from "@/lib/sell/forms";
+import { rupeesToPaise as topupRupees } from "@/lib/topups/input";
+
+describe("every other reader of typed money says the same about commas", () => {
+  const readers: [string, (t: string) => number | null | undefined][] = [
+    ["catalogue price", catalogueRupees],
+    ["what you sell price", rupeesOf],
+    ["top-up", topupRupees],
+    ["guided setup", (t) => rupeesTyped(t)],
+    ["big money", parseBigMoney],
+    ["order amount", orderRupees],
+    ["lead import cost", importCost],
+  ];
+  for (const [name, read] of readers) {
+    it(`${name}: grouping commas are read, stray commas are refused`, () => {
+      expect(read("1,500"), "1,500").not.toBeNull();
+      expect(read("1,500"), "1,500").not.toBeUndefined();
+      for (const bad of ["4500,50", "4,5", "15,00", "1,,000", ",500"]) expect(read(bad) ?? null, bad).toBeNull();
+    });
+  }
+  it("the values are right where the reader keeps paise or rupees", () => {
+    expect(catalogueRupees("38,500")).toBe(3850000);
+    expect(parseBigMoney("68,50,000")).toBe(6850000 * 100);
+    expect(rupeesTyped("8,500")).toBe(8500);
+  });
+});

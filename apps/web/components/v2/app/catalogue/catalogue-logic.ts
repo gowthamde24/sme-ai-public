@@ -1,5 +1,6 @@
 import { COLOURS, FABRICS, OCCASIONS, PRICE_BANDS, type Colour, type Fabric, type Item, type ItemFilters, type ItemSummary, type Occasion, type PriceBand } from "@/lib/api/catalogue";
 import { parseBigMoney } from "@/lib/sell/big-money";
+import { GROUPED } from "@/lib/grouped-commas";
 
 /**
  * The catalogue's list page, as pure functions (job BC): what the address asks for, which of it the API does and which the page does, how an item is badged and priced, how a photo is moved. No React, no
@@ -172,8 +173,9 @@ export function soonestExpiry(items: readonly Pick<Item, "photos">[] | readonly 
 
 /** Rupees typed by the person ("38,500" or "38500.50") to paise, or null if it is not a plain amount of ₹1 to ₹10,00,000. */
 export function rupeesToPaise(text: string): number | null {
-  const t = text.replace(/[,\s₹]/g, "");
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
+  const g = text.replace(/[\s₹]/g, "");
+  const t = g.replace(/,/g, "");
+  if (!GROUPED.test(g) || !/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
   const paise = Math.round(Number(t) * 100);
   return paise >= 100 && paise <= 100_000_000 ? paise : null;
 }

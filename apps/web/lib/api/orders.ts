@@ -1,5 +1,6 @@
 import { ApiContractError, apiRequest } from "./client";
 import { isCanonicalUuid } from "./crm";
+import { GROUPED } from "@/lib/grouped-commas";
 
 /**
  * Server-side client for the order endpoints of OUR API (rehearsal step 4; ADR 0021).
@@ -187,8 +188,8 @@ export function formatRupees(paise: number): string {
 
 /** What a person types ("1,50,000", "40000.50", "₹ 500") as integer paise, or null when it is not a plain amount of at most two decimals. */
 export function parseRupees(text: string): number | null {
-  const cleaned = text.trim().replace(/^₹\s*/, "").replace(/,/g, "");
-  const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(cleaned);
+  const raw = text.trim().replace(/^₹\s*/, "");
+  const m = GROUPED.test(raw) ? /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(raw.replace(/,/g, "")) : null;
   if (!m) return null;
   const paise = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
   return paise >= 1 && paise <= 1_000_000_000 ? paise : null;

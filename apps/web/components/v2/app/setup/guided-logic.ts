@@ -2,6 +2,7 @@ import type { QtyUnit, SellForm, SellStyle } from "@/lib/sell/types";
 import { LIMITS, sameWords, type Reason } from "@/lib/talk-training/types";
 
 import { MAX_NAMES, type SoldName, type StepId } from "./guided-steps";
+import { GROUPED } from "@/lib/grouped-commas";
 
 /**
  * The checks of the guided questions (guided setup v1, owner 22 Dec 2026): the names, the prices, the never-say phrases and the minutes. Loaded only with the questions' own chunk (GuidedSteps.tsx) and on the server;
@@ -42,8 +43,9 @@ export type PriceRow = Partial<Record<PriceField, string>>;
 
 /** A typed amount in rupees ("8,500", "₹ 1200.50") as a number, or null. */
 export function rupeesTyped(text: string | undefined): number | null {
-  const t = (text ?? "").replace(/[,\s₹]/g, "");
-  return /^\d{1,10}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
+  const g = (text ?? "").replace(/[\s₹]/g, "");
+  const t = g.replace(/,/g, "");
+  return GROUPED.test(g) && /^\d{1,10}(\.\d{1,2})?$/.test(t) ? Number(t) : null;
 }
 
 /** `unit` = what the owner chose for the price-list lines; without it the save is refused: it is never a piece by itself. The form "What you sell" itself sends for one name and its row (the server action checks it with the same rules as the sheet and answers in words). */

@@ -1,3 +1,5 @@
+import { GROUPED } from "@/lib/grouped-commas";
+
 /**
  * Lead imports and the sheets kept in sync (night 4, Lead Desk, items 3; contract-lead-sources.md): the words of the wire, the checks of what the browser sends, and the answers the screens draw. The shapes mirror the API's
  * generated models (`services/ai-api/app/lead_sources/models.py`): a body that is not exactly the contract is refused here, before it leaves the server. Pure (no server import): the client components import the types only.
@@ -195,9 +197,10 @@ export function checkSheetLinkBody(v: unknown): Checked<SheetLinkBody> {
 
 /** "12" or "12.50" rupees -> paise, or null when it is not an amount (at most two decimals, at most 100,000 rupees). Empty text is `undefined`: no cost given. */
 export function rupeesToPaise(text: string): number | null | undefined {
-  const s = text.trim().replace(/^₹\s*/, "").replace(/,/g, "");
+  const raw = text.trim().replace(/^₹\s*/, "");
+  const s = raw.replace(/,/g, "");
   if (s === "") return undefined;
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
+  if (!GROUPED.test(raw) || !/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null;
   const [whole, frac = ""] = s.split(".");
   const paise = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
   return paise <= MAX_COST_PAISE ? paise : null;
