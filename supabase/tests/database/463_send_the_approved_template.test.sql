@@ -103,7 +103,7 @@ select is(pg_temp.ctx('m3') -> 'template' ->> 'name', 'followup_nudge', 'E4 with
 update integrations.wa_templates set status = 'approved' where id = tests.rid('t2');
 
 -- G. words a person wrote or approved: never another template's words in their place
-select pg_temp.mk('t3', 'order_note', 'utility', 'order_status', 'Hello {{1}}, there is news about your order at {{2}}. Reply here to know more.', '2026-10-03T10:00:00+05:30');
+select pg_temp.mk('t3', 'lead_ack', 'utility', 'order_status', 'Hello {{1}}, there is news about your order at {{2}}. Reply here to know more.', '2026-10-03T10:00:00+05:30');
 create function pg_temp.sub(p_msg text, p_text text, p_cat text, p_source text) returns text language sql as $$
   select pg_temp.sc('a_owner', format($q$select public.outbox_submit(%L, %L, %L, 'whatsapp', %L, 'en', %L, %L)::text$q$, tests.rid(p_msg), tests.tid('a'), pg_temp.lead(), p_text, p_cat, p_source)) $$;
 select is(pg_temp.sub('g1', 'Please pay here: https://pay.example.test/l/1', 'order_status', 'owner') like '{%', true, 'G1 (the setup) a payment link');
@@ -114,13 +114,31 @@ select is(pg_temp.ctx('g2') -> 'template', 'null'::jsonb, 'G5 ... never another 
 select is(pg_temp.sub('g3', 'Shall we call you this week?', 'followup', 'assistant') like '{%', true, 'G6 (the setup) the approved words of a job');
 select is(pg_temp.ctx('g3') -> 'template', 'null'::jsonb, 'G7 ... neither');
 select is(pg_temp.sub('g4', 'Your order is on its way.', 'order_status', 'system') like '{%', true, 'G8 (the setup) an automatic order update');
-select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'order_note', 'G9 ... takes the approved template of its kind, as before');
+select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'lead_ack', 'G9 ... takes the approved template of its kind, as before');
 select pg_temp.mk('t4', 'shop_news', 'utility', 'order_status', 'News from our shop: {{1}} Reply STOP to stop these messages.', '2026-10-04T10:00:00+05:30');
 select is(pg_temp.ctx('g1') -> 'template', 'null'::jsonb, 'G10 a template with one variable does not take the shop''s own words either');
 select pg_temp.mk('t5', 'payment_reminder', 'utility', 'info', 'Hello {{1}}, a small reminder that a payment is pending with us. Reply here if you have already paid.', '2026-10-05T10:00:00+05:30');
 select is(pg_temp.sub('g5', 'Yes, the blue saree is in stock.', 'info', 'assistant') like '{%', true, 'G11 (the setup) an answer in the assistant''s own words');
 select is(pg_temp.ctx('g5') -> 'template', 'null'::jsonb, 'G11b ... never becomes a payment reminder');
-select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'order_note', 'G12 ... an automatic one still takes the oldest');
+select is(pg_temp.ctx('g4') -> 'template' ->> 'name', 'lead_ack', 'G12 ... an automatic one still takes the oldest');
+
+-- H. an automatic message never goes inside a template the business wrote itself (migration 20261231998885)
+update integrations.wa_templates set status = 'paused' where id = tests.rid('t3');
+select is((select w.status || '/' || w.name from integrations.wa_templates w where w.id = tests.rid('t4')), 'approved/shop_news', 'H1 (the setup) only the business''s own words are left for an order update');
+select is(pg_temp.ctx('g4') -> 'template', 'null'::jsonb, 'H2 ... they do not take the automatic message: nothing goes');
+select is(pg_temp.ctx('g4', '2026-11-12T15:00:00+05:30') ->> 'window_open', 'true', 'H3 ... inside the 24 hours its words go as they are');
+select pg_temp.mk('t6', 'our_visit_words', 'utility', 'visit', 'Hello {{1}}, we are open on Sunday too. Reply here to know more.', '2026-10-01T09:00:00+05:30');
+select pg_temp.mk('t7', 'our_visit_words_two', 'utility', 'visit', 'Hello {{1}}, {{2}} has moved to the main road. Reply here to know more.', '2026-10-01T09:30:00+05:30');
+select is(pg_temp.sub('h1', 'Your visit is tomorrow at eleven.', 'visit', 'system') like '{%', true, 'H4 (the setup) an automatic visit reminder');
+select is(pg_temp.ctx('h1') -> 'template', 'null'::jsonb, 'H5 neither one with only the name nor one with the name and the business is used for it');
+select pg_temp.mk('t8', 'visit_booked', 'utility', 'visit', 'Hello {{1}}, your visit is noted. Reply here to change the time.', '2026-10-01T09:40:00+05:30');
+select is(pg_temp.ctx('h1') -> 'template', 'null'::jsonb, 'H6 nor one of ours whose words were changed so that the business''s name is gone: the whole message would stand in {{1}}');
+select pg_temp.mk('t9', 'visit_confirmation', 'utility', 'visit', 'Hello {{1}}, thank you! {{2}} is looking forward to your visit. See you soon.', '2026-10-06T10:00:00+05:30');
+select is(pg_temp.ctx('h1') -> 'template' ->> 'name', 'visit_confirmation', 'H7 one of ours is, though it is the youngest');
+select is(jsonb_array_length(pg_temp.ctx('h1') -> 'template' -> 'variables'), 2, 'H8 ... with the name and the business as its values');
+select is(pg_temp.send('h2', 't6') like '{%', true, 'H9 a person may still pick the business''s own words in the chat');
+select is(pg_temp.ctx('h2') -> 'template' -> 'variables' ->> 0, (select app.wa_first_name(pg_temp.contact()::uuid, 'en')), 'H10 ... they go with the name in them');
+select is(jsonb_array_length(pg_temp.ctx('h2') -> 'template' -> 'variables'), 1, 'H11 ... and nothing else');
 
 -- F. waiting since before the migration, and no template has its words: the empty id
 update public.outbox_messages set wa_template_id = '00000000-0000-0000-0000-000000000000', wa_template_lengths = null where id = tests.rid('m1');

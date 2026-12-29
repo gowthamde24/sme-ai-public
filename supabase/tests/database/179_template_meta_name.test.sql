@@ -25,7 +25,7 @@ create function pg_temp.save(p_id text, p_name text, p_lang text, p_meta text) r
   select pg_temp.sc('a_owner', format($q$select public.wa_template_save(%L, %L, %L, %L, 'utility', 'info', 'Hello {{1}}, this is {{2}} with a short note for you.', null, %L)::text$q$, tests.rid(p_id), tests.tid('a'), p_name, p_lang, p_meta)) $$;
 
 select is(pg_temp.j(pg_temp.save('t1', 'missed_call_followup', 'en', 'missed_call_followup_v2'), 'meta_name'), 'missed_call_followup_v2', 'A1 a template can be known to Meta under another name');
-select is(pg_temp.j(pg_temp.save('t2', 'plain_note', 'en', null), 'meta_name'), null, 'A2 without one, Meta knows it by its own name');
+select is(pg_temp.j(pg_temp.save('t2', 'followup_nudge', 'en', null), 'meta_name'), null, 'A2 without one, Meta knows it by its own name');
 select is(pg_temp.save('t3', 'other_note', 'en', 'Bad Name'), 'ERR:22023', 'A3 the name is lower-case letters, digits and underscores');
 select is(pg_temp.save('t4', 'third_note', 'en', 'missed_call_followup_v2'), 'ERR:23505', 'A4 two templates of one business cannot share a Meta name in one language');
 select is(pg_temp.j(pg_temp.save('t5', 'third_note', 'te', 'missed_call_followup_v2'), 'language'), 'te', 'A5 ... but another language can');
@@ -39,7 +39,7 @@ select is(app.wa_send_context((select m from public.outbox_messages m where m.id
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'disabled')$q$, tests.tid('a'), tests.rid('t1')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'submitted')$q$, tests.tid('a'), tests.rid('t2')));
 select pg_temp.sc('a_owner', format($q$select public.wa_template_set_status(%L, %L, 'approved')$q$, tests.tid('a'), tests.rid('t2')));
-select is(app.wa_send_context((select m from public.outbox_messages m where m.id = tests.rid('m1')), '2026-11-15T14:00:00+05:30') -> 'template' ->> 'name', 'plain_note', 'B2 a template without a Meta name is named as before');
+select is(app.wa_send_context((select m from public.outbox_messages m where m.id = tests.rid('m1')), '2026-11-15T14:00:00+05:30') -> 'template' ->> 'name', 'followup_nudge', 'B2 a template without a Meta name is named as before');
 
 select * from finish();
 rollback;
