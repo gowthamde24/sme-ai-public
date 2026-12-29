@@ -256,3 +256,69 @@ describe("the fields behind More (only when the API sent the three saved values)
     expect(rows).toEqual([{ id: U(1), min_qty: 5 }]); // item 3 has one already, item 2 has no fields
   });
 });
+
+/* ---- Third look, 29 Dec 2026 (fails on 012a76f31) ---- */
+describe("the sentences after a save tell the truth", () => {
+  const both: PriceItem[] = [
+    { id: U(1), name: "Red pattu", thumb: null, price: "4500", band: null, fields: { gstBps: null, gstIncluded: null, minQty: null } },
+    { id: U(2), name: "Blue silk", thumb: null, price: "6000", band: null, fields: { gstBps: 500, gstIncluded: false, minQty: null } },
+  ];
+  const open = (n: number) => fireEvent.click(document.querySelectorAll('[data-part="row-more"]')[n]);
+  const qty = (n: number, v: string) => fireEvent.change(document.querySelectorAll('[data-part="row-fields"]')[n].querySelector('input[inputmode="numeric"]') as HTMLInputElement, { target: { value: v } });
+  const twoCalls = (first: SaveOut, second: SaveOut) => vi.fn(async (_id: string, _rows: unknown, fields?: boolean) => (fields ? second : first));
+  const goSave = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "pl.rows.save.n" }));
+    return screen.findByText(/pl\.rows\.(saved|partial)/);
+  };
+  it("the first call's answer is not thrown away: A lacks GST and quantity, B's quantity is set: the screen does NOT say 'New quotes use these prices'", async () => {
+    const save = twoCalls(good({ quotesMissing: [{ kind: "catalogue", id: U(1), missing: ["gst", "min_qty"] }] }), good({ quotesUpdated: true }));
+    mount(both, save as never);
+    fireEvent.change(input(0), { target: { value: "4600" } });
+    open(1);
+    qty(0, "10");
+    const line = await goSave();
+    expect(line.textContent).toContain("pl.rows.q.minqty.one");
+    expect(line.textContent).toContain("pl.rows.q.gst.one");
+    expect(line.textContent).not.toContain("pl.rows.q.follow");
+  });
+  it("a later call that touched the item clears what the earlier call said about it", async () => {
+    const save = twoCalls(good({ quotesMissing: [{ kind: "catalogue", id: U(2), missing: ["min_qty"] }] }), good({ quotesUpdated: true }));
+    mount(both, save as never);
+    fireEvent.change(input(1), { target: { value: "6100" } });
+    open(1);
+    qty(0, "5"); // item 2 (the only open panel) gets its quantity in the second call
+    const line = await goSave();
+    expect(line.textContent).toContain("pl.rows.q.follow");
+    expect(line.textContent).not.toContain("pl.rows.q.minqty");
+  });
+  it("an item without a price is named; too many prices is one plain sentence", async () => {
+    mount(items, vi.fn(async () => good({ quotesMissing: [{ kind: "catalogue", id: U(3), missing: ["price"] }] })) as never);
+    fireEvent.change(input(1), { target: { value: "7500" } });
+    expect((await goSave()).textContent).toContain("pl.rows.q.price.one");
+    cleanup();
+    mount(items, vi.fn(async () => good({ quotesReason: "too_many_rows" })) as never);
+    fireEvent.change(input(1), { target: { value: "7500" } });
+    expect((await goSave()).textContent).toContain("pl.rows.q.many");
+  });
+  it("prices saved, the second call refused: 'The prices are saved. GST and smallest quantity are not saved yet.' and the typed fields stay", async () => {
+    const save = twoCalls(good(), { ok: false, error: "refused", rows: [{ kind: "catalogue", id: U(1), result: "refused", reason: "removed", pricePaise: null }] });
+    mount(both, save as never);
+    fireEvent.change(input(0), { target: { value: "4600" } });
+    open(0);
+    qty(0, "20");
+    const line = await goSave();
+    expect(line.textContent).toContain("pl.rows.partial");
+    expect(line.textContent).not.toContain("pl.rows.refused");
+    expect((document.querySelector('[data-part="row-fields"] input[inputmode="numeric"]') as HTMLInputElement).value).toBe("20");
+  });
+  it("only GST fields saved: 'Saved.' (never 'Saved 2 prices'); one price: singular", async () => {
+    mount(both, vi.fn(async () => good()) as never);
+    open(0);
+    qty(0, "20");
+    expect((await goSave()).textContent).toBe("pl.rows.saved.fields");
+    cleanup();
+    mount(items, vi.fn(async () => good()) as never);
+    fireEvent.change(input(1), { target: { value: "7500" } });
+    expect((await goSave()).textContent).toContain("pl.rows.saved.one");
+  });
+});

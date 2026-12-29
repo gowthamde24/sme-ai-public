@@ -29,8 +29,12 @@ export function GstQuestion({ words, run, canSave, securityHref, summary = null 
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string; mfa?: boolean } | null>(null);
   // after the shop has answered here, the card folds to one line ("GST: added on top, 5 %") with a Change button
   const foldOf = (a: GstAnswer, r: string): string => (a === "included" ? t("pl.gst.sum.included") : a === "none" ? t("pl.gst.sum.none") : t("pl.gst.sum.extra", { rate: r.trim().replace(",", ".").replace(/%$/, "").trim() }));
-  // every saved price says the same: the card stands folded at once, with the saved answer
-  const [folded, setFolded] = React.useState<string | null>(() => (known && summary && summary.notAnswered === 0 && summary.unclear === 0 ? foldOf(known.kind, known.gstBps !== null ? bpsToRate(known.gstBps) : "") : null));
+  // The card follows what is SAVED: when the page's own read says every price gives the same answer it stands folded with that answer, and it follows the next read after a change here or under "More" (the page reads again after each save).
+  // `opened` = the person pressed Change. Without the read (an older API) the card folds only after a change that reached every price.
+  const [opened, setOpened] = React.useState(false);
+  const [localFold, setLocalFold] = React.useState<string | null>(null);
+  const bySummary = summary ? (known && summary.notAnswered === 0 && summary.unclear === 0 ? foldOf(known.kind, known.gstBps !== null ? bpsToRate(known.gstBps) : "") : null) : localFold;
+  const folded = opened ? null : bySummary;
   const stale = () => (setShown(null), setMsg(null));
   const what = (r: GstResult): string =>
     [
@@ -57,7 +61,9 @@ export function GstQuestion({ words, run, canSave, securityHref, summary = null 
     const real = c ? c.catalogue + c.entries + c.lists : 0;
     // folded and "saved" only after a REAL change: when nothing changed, the card stays open and says so
     if (real === 0) return setMsg({ ok: true, text: t("pl.gst.nochange") });
-    setFolded(foldOf(answer, rate));
+    setOpened(false);
+    // no read: fold only when this answer now stands on EVERY price (nothing was left with an answer of its own)
+    if (!summary) setLocalFold(r.data.alreadyAnswered === 0 || r.data.replaceAnswered ? foldOf(answer, rate) : null);
     setMsg({ ok: true, text: t("pl.gst.saved", { what: what({ ...r.data, catalogue: c!.catalogue, entries: c!.entries, lists: c!.lists }) || t("pl.gst.nothing") }) });
   }
   const pick = (a: GstAnswer) => (setAnswer(a), setReplace(false), stale());
@@ -67,7 +73,7 @@ export function GstQuestion({ words, run, canSave, securityHref, summary = null 
         <h2 id="gst-h" className="m-0 text-base font-semibold text-ink">
           {folded}
         </h2>
-        <button type="button" onClick={() => (setFolded(null), setMsg(null))} className={quietButton} data-part="gst-change">
+        <button type="button" onClick={() => (setOpened(true), setLocalFold(null), setMsg(null))} className={quietButton} data-part="gst-change">
           {t("pl.gst.change")}
         </button>
         {msg?.ok ? (

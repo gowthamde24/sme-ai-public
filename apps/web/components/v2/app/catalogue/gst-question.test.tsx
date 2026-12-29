@@ -181,3 +181,35 @@ describe("'also change the ones already answered' (3) and a saved rate (4)", () 
     expect(run).toHaveBeenCalledTimes(1); // only the first preview: the ticked one was never sent
   });
 });
+
+/* ---- Third look, 29 Dec 2026 (fails on 012a76f31) ---- */
+describe("the card folds only when EVERY price has the answer (1)", () => {
+  const saved = (already: number) => vi.fn(async (i: { preview: boolean }) => (i.preview ? result({ alreadyAnswered: already }) : result({ preview: false, alreadyAnswered: already, changed: { catalogue: 5, entries: 0, lists: 0 } })));
+  const doIt = async (run: ReturnType<typeof vi.fn>) => {
+    show(run);
+    fireEvent.click(screen.getByLabelText("pl.gst.a.extra"));
+    fireEvent.change(screen.getByLabelText("pl.gst.rate"), { target: { value: "18" } });
+    fireEvent.click(screen.getByRole("button", { name: "pl.gst.preview" }));
+    fireEvent.click(await screen.findByRole("button", { name: "pl.gst.save" }));
+    await screen.findByText("pl.gst.saved");
+  };
+  it("10 prices already said 'included', 5 were open, the box was not ticked: the card does NOT fold to 'on top 18 %' for the whole shop", async () => {
+    await doIt(saved(10));
+    expect(document.querySelector('[data-folded="yes"]')).toBeNull();
+  });
+  it("nothing had an answer of its own: it folds", async () => {
+    await doIt(saved(0));
+    expect(document.querySelector('[data-folded="yes"]')).not.toBeNull();
+  });
+  it("with the page's read the card follows the NEXT read: mixed prices = open with the counts; every price the same = folded (also after a change under More)", () => {
+    const mixed = sum({ included: 10, extra: 5, answer: null });
+    const same = sum({ extra: 15, answer: { kind: "extra", gstBps: 1800 } });
+    const view = render(<GstQuestion words={words} run={vi.fn() as never} canSave securityHref="/s" summary={mixed as never} />);
+    expect(document.querySelector('[data-folded="yes"]')).toBeNull();
+    expect(screen.getByText("pl.gst.counts")).toBeInTheDocument();
+    view.rerender(<GstQuestion words={words} run={vi.fn() as never} canSave securityHref="/s" summary={same as never} />);
+    expect(document.querySelector('[data-folded="yes"]')).not.toBeNull();
+    view.rerender(<GstQuestion words={words} run={vi.fn() as never} canSave securityHref="/s" summary={mixed as never} />);
+    expect(document.querySelector('[data-folded="yes"]')).toBeNull();
+  });
+});

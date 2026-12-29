@@ -185264,5 +185264,82 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "pl.rows.q.price": {
+  "en": "{n} items have no price yet, so they cannot go into a quote.",
+  "te": "{n} వస్తువులకు ఇంకా ధర లేదు, అందుకే అవి కోట్‌లోకి వెళ్లవు.",
+  "hi": "{n} चीज़ों का अभी दाम नहीं है, इसलिए वे कोट में नहीं जा सकतीं।",
+  "kn": "{n} ವಸ್ತುಗಳಿಗೆ ಇನ್ನೂ ಬೆಲೆ ಇಲ್ಲ, ಹಾಗಾಗಿ ಅವು ಕೋಟ್‌ಗೆ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.price.one": {
+  "en": "1 item has no price yet, so it cannot go into a quote.",
+  "te": "1 వస్తువుకు ఇంకా ధర లేదు, అందుకే అది కోట్‌లోకి వెళ్లదు.",
+  "hi": "1 चीज़ का अभी दाम नहीं है, इसलिए वह कोट में नहीं जा सकती।",
+  "kn": "1 ವಸ್ತುವಿಗೆ ಇನ್ನೂ ಬೆಲೆ ಇಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಕೋಟ್‌ಗೆ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.q.many": {
+  "en": "You have more than 1,000 prices, so new quotes do not follow them yet.",
+  "te": "మీకు 1,000 కంటే ఎక్కువ ధరలు ఉన్నాయి, అందుకే కొత్త కోట్స్ వాటిని ఇంకా అనుసరించవు.",
+  "hi": "आपके 1,000 से ज़्यादा दाम हैं, इसलिए नए कोट अभी उन्हें नहीं अपनाते।",
+  "kn": "ನಿಮ್ಮಲ್ಲಿ 1,000 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಬೆಲೆಗಳಿವೆ, ಹಾಗಾಗಿ ಹೊಸ ಕೋಟ್‌ಗಳು ಅವನ್ನು ಇನ್ನೂ ಅನುಸರಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.partial": {
+  "en": "The prices are saved. GST and smallest quantity are not saved yet.",
+  "te": "ధరలు సేవ్ అయ్యాయి. GST, కనీస పరిమాణం ఇంకా సేవ్ కాలేదు.",
+  "hi": "दाम सेव हो गए। GST और कम से कम मात्रा अभी सेव नहीं हुए।",
+  "kn": "ಬೆಲೆಗಳು ಉಳಿಸಲಾಗಿದೆ. GST ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣ ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved.one": {
+  "en": "Saved 1 price.",
+  "te": "1 ధర సేవ్ అయింది.",
+  "hi": "1 दाम सेव हुआ।",
+  "kn": "1 ಬೆಲೆ ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved.fields": {
+  "en": "Saved.",
+  "te": "సేవ్ అయింది.",
+  "hi": "सेव हो गया।",
+  "kn": "ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "pl.rows.saved.fields2": {
+  "en": "GST and smallest quantity are saved too.",
+  "te": "GST, కనీస పరిమాణం కూడా సేవ్ అయ్యాయి.",
+  "hi": "GST और कम से कम मात्रा भी सेव हो गए।",
+  "kn": "GST ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣವೂ ಉಳಿಸಲಾಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

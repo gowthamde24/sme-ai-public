@@ -25,6 +25,13 @@ const paiseOf = (text: string): number | null => {
 };
 const asText = (paise: number): string => (paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2));
 const chunk = <T,>(xs: readonly T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+/** The quote store's answers of two calls as one: what the earlier call said stays unless the later call touched that item (then the later answer is the truth for it); "quotes off" from either call wins. */
+const mergeQuotes = (a: QuotesInfo | null, b: QuotesInfo, touched: readonly string[]): QuotesInfo => {
+  if (!a) return b;
+  const gone = new Set(touched);
+  const kept = a.quotesMissing.filter((m) => !gone.has(m.id));
+  return { quotesUpdated: a.quotesUpdated || b.quotesUpdated, quotesReason: a.quotesReason === "quotes_off" || b.quotesReason === "quotes_off" ? "quotes_off" : (b.quotesReason ?? a.quotesReason), quotesMissing: [...kept, ...b.quotesMissing] };
+};
 const EMPTY = { prices: {} as Record<string, string>, fields: {} as Record<string, ItemFields> };
 
 /** What changed in one row's "More" fields, as the keys the API wants (a left-out key keeps the saved value, an explicit null clears it), or null when nothing changed; `bad` when a typed value is not a value. */
@@ -100,8 +107,11 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
       [n(["min_qty"]), "pl.rows.q.minqty"],
       [n(["gst", "gst_included"]), "pl.rows.q.gst"],
       [n(["price_too_high"]), "pl.rows.q.high"],
+      [n(["price"]), "pl.rows.q.price"],
     ].flatMap(([c, key]) => (c ? [t((c === 1 ? `${key}.one` : key) as "pl.rows.q.minqty", { n: c as number })] : []));
     if (parts.length > 0) return parts.join(" ");
+    if (q.quotesReason === "too_many_rows") return t("pl.rows.q.many");
+    // "New quotes use these prices" only when nothing is missing
     return q.quotesUpdated || q.quotesReason === "unchanged" ? t("pl.rows.q.follow") : "";
   }
 
@@ -129,7 +139,7 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
         return null;
       }
       run.done = p + 1;
-      last = out.quotes;
+      last = mergeQuotes(last, out.quotes, parts[p].map((r) => r.id));
       onPart(parts[p]);
     }
     ref.current = null;
@@ -141,7 +151,8 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
     setBusy(true);
     setMsg(null);
     setMarks({});
-    let savedN = 0;
+    let savedN = 0; // prices saved
+    let fieldN = 0; // rows whose GST or smallest quantity were saved
     let q: QuotesInfo | null = null;
     if (changed.length > 0) {
       const rows = changed.map((i) => ({ id: i.id, price_paise: paiseOf(valueOf(i)) as number }));
@@ -167,13 +178,18 @@ export function PriceRows({ words, items, save, canSave, securityHref, moreHref 
           return { ...cur, fields };
         });
         setMore((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !ids.has(id))));
-        savedN += part.length;
+        fieldN += part.length;
       });
-      if (q2 === null) return setBusy(false);
-      q = q2;
+      if (q2 === null) {
+        // the prices went through, the second call did not: say so, and keep what was typed in the fields
+        if (savedN > 0) setMsg({ ok: false, text: t("pl.rows.partial") });
+        return setBusy(false);
+      }
+      q = mergeQuotes(q, q2, rows.map((r) => r.id));
     }
     const sentence = q ? quotesSentence(q) : "";
-    setMsg({ ok: true, text: `${t("pl.rows.saved", { n: savedN })}${sentence ? ` ${sentence}` : ""}` });
+    const lead = savedN === 0 ? t("pl.rows.saved.fields") : savedN === 1 ? t("pl.rows.saved.one") : t("pl.rows.saved", { n: savedN });
+    setMsg({ ok: true, text: `${lead}${savedN > 0 && fieldN > 0 ? ` ${t("pl.rows.saved.fields2")}` : ""}${sentence ? ` ${sentence}` : ""}` });
     setBusy(false);
   }
 
