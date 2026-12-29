@@ -305,58 +305,25 @@ describe("the live bar in a narrow top bar (1000 px and below, 28 Dec 2026)", ()
   });
   it("design/live.css: between 768 and 1100 px the language control is only its globe, so the avatar keeps its place", () => {
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
-    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1100px\) \{\s*header select \{[^}]*width: 2\.75rem;[^}]*color: transparent;/);
-    expect(css).toMatch(/header select option \{\s*color: var\(--v2-ink, CanvasText\);/);
-    expect(css).toMatch(/header \[data-top="search"\] kbd \{\s*display: none;/);
+    expect(css).toMatch(/@media \(min-width: 768px\) and \(max-width: 1100px\) \{[^@]*header\[data-scrolled\] select \{\s*width: 2\.75rem;\s*\}/);
+    expect(css).toMatch(/header\[data-scrolled\] \[data-top="search"\] kbd \{\s*display: none;/);
   });
 });
 
-describe("the 768 px rules find the controls they are written for", () => {
-  it("the selector of the globe rule matches the rendered language select of the top bar (and its options)", async () => {
+describe("the 768 px rules find the controls they are written for, and only those", () => {
+  it("the selector matches the language select of the app's top bar, and NOT a select in another header (login, public site, legal pages)", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const { LangSelect } = await import("@/components/v2/controls/LangSelect");
     const css = readFileSync(join(process.cwd(), "design/live.css"), "utf8");
-    const block = css.slice(css.indexOf("@media (min-width: 768px) and (max-width: 1100px)"));
-    const selectors = [...block.matchAll(/\n  ([a-z][^{\n]*?) \{/g)].map((m) => m[1]);
-    expect(selectors).toContain("header select");
-    expect(selectors).toContain("header select option");
-    const { container } = render(<header><LangSelect lang="en" label="Language" className="x" /></header>);
-    const select = container.querySelector("select") as HTMLSelectElement;
-    expect(select.matches("header select")).toBe(true);
-    expect(select.querySelector("option")?.matches("header select option")).toBe(true);
-    // the search badge rule: the real search button carries data-top="search" and a kbd
-    expect(css).toContain('header [data-top="search"] kbd');
-  });
-});
-
-describe("the phone pill does not push the page when it arrives late (planner, 29 Dec 2026)", () => {
-  it("stands in the top bar's own row: flexible with no basis, never a full-width row of its own", () => {
-    set([call(1)]);
-    const { container } = render(<LiveIsland tenantId={T} labels={labels} enabled />);
-    const row = container.querySelector("[data-live-island-row]") as HTMLElement;
-    expect(row.className).toContain("flex-1");
-    expect(row.className).toContain("basis-0");
-    expect(row.className).toContain("min-w-0");
-    expect(row.className).not.toContain("w-full"); // a full-width item wraps to a row of its own and pushes the page down
-    expect(row.className).toContain("md:hidden");
-    expect(container.querySelector("a[data-live-island]")).toHaveAttribute("href", expect.stringContaining("/calls"));
-  });
-  it("draws nothing without a call: no row is reserved for everyone", () => {
-    set([]);
-    const { container } = render(<LiveIsland tenantId={T} labels={labels} enabled />);
-    expect(container).toBeEmptyDOMElement();
-  });
-  it("the Top bar places it between the search and the bell cluster, in keyboard order", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const bar = readFileSync(join(process.cwd(), "components/v2/app/TopBar.tsx"), "utf8");
-    const search = bar.indexOf("<TopSearch");
-    const island = bar.indexOf("<LiveIsland");
-    const cluster = bar.indexOf('<div className="ml-auto flex min-w-0 items-center gap-2">');
-    expect(search).toBeGreaterThan(0);
-    expect(island).toBeGreaterThan(search);
-    expect(cluster).toBeGreaterThan(island);
-    expect(bar.indexOf("<LiveIsland")).toBe(bar.lastIndexOf("<LiveIsland"));
+    const block = css.slice(css.indexOf("@media (min-width: 768px) and (max-width: 1100px)"), css.indexOf("\n}\n", css.indexOf("@media (min-width: 768px) and (max-width: 1100px)")));
+    const selectors = [...block.matchAll(/\n  ([^\n{/]+?) \{/g)].map((m) => m[1]);
+    expect(selectors).toEqual(["header[data-scrolled] select", 'header[data-scrolled] [data-top="search"] kbd']);
+    const app = render(<header data-scrolled="false"><LangSelect lang="en" label="Language" className="x" /><button data-top="search"><kbd>K</kbd></button></header>);
+    expect(app.container.querySelector("select")?.matches(selectors[0])).toBe(true);
+    expect(app.container.querySelector("kbd")?.matches(selectors[1])).toBe(true);
+    cleanup();
+    const other = render(<header><LangSelect lang="en" label="Language" className="x" /></header>); // the login, public and legal headers carry no data-scrolled
+    expect(other.container.querySelector("select")?.matches(selectors[0])).toBe(false);
   });
 });

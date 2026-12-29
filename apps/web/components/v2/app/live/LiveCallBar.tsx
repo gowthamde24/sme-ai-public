@@ -1,6 +1,6 @@
 "use client";
 
-import { Captions } from "lucide-react";
+import { Captions, Phone } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -119,7 +119,8 @@ export function LiveIsland({ tenantId, labels, enabled }: { tenantId: string; la
       <Link href={hrefOf(base, calls)} data-live-island="" role="status" aria-live="polite" className="flex max-w-full items-center gap-2 rounded-md bg-[#1e1e24] py-1.5 pl-3 pr-1.5 text-xs font-extrabold text-white no-underline shadow-[0_12px_28px_-12px_rgba(194,65,12,.7),0_0_0_1px_rgba(255,119,60,.35)]">
         <span aria-hidden="true" className="lv-dot" />
         {WAVE}
-        <span className="min-w-0 truncate">{text}</span>
+        <Phone aria-hidden="true" data-island-phone="" className="size-4 shrink-0" />
+        <span data-island-words="" className="min-w-0 truncate">{text}</span>
         {one && !ringing ? <span className="shrink-0 tabular-nums text-[#ffb38f]">{clock(one)}</span> : null}
         <span role="img" aria-label={SHOWN(labels, "frame.live.bar.read", "Read along")} className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ff773c] text-[#1e1e24]">
           <Captions className="size-4" aria-hidden="true" />
