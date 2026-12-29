@@ -126,5 +126,26 @@ select pg_temp.mk('c10', 'continue_chat', 'te', 'utility', 'followup', 'నమ�
 update public.lead_profiles set language = 'te', need = null where lead_id = pg_temp.lead()::uuid;
 select is((select x ->> 'preview' from jsonb_array_elements(pg_temp.list()) x where x ->> 'name' = 'continue_chat') like '%మా products%', true, 'F10 in Telugu the fallback is "మా products"');
 
+-- G. a template a business wrote itself (29 Dec 2026): only the name; the name, the business and the visit's day and time
+update public.lead_profiles set language = 'en' where lead_id = pg_temp.lead()::uuid;
+select pg_temp.mk('g1', 'our_sunday_hours', 'en', 'utility', 'info', 'Hello {{1}}, we are open on Sunday too. Reply here to know more.');
+select pg_temp.mk('g2', 'our_visit_words', 'en', 'utility', 'visit', 'Hello {{1}}, {{2}} is waiting for you on {{3}}. Reply here to change the time.');
+select is((select x ->> 'preview' from jsonb_array_elements(pg_temp.list()) x where x ->> 'name' = 'our_sunday_hours'), 'Hello Kavitha, we are open on Sunday too. Reply here to know more.', 'G1 a template with only the name is offered with the name filled in');
+select is((select x -> 'variables' from jsonb_array_elements(pg_temp.list()) x where x ->> 'name' = 'our_sunday_hours'), '[{"key": "first_name", "label": "Customer first name", "value": "Kavitha", "editable": false}]'::jsonb, 'G2 ... its one value is the first name');
+select is(pg_temp.send('m7', 'g1') like '{%', true, 'G3 it can be sent from the chat');
+select is((select body from public.outbox_messages where id = tests.rid('m7')), 'Hello Kavitha, we are open on Sunday too. Reply here to know more.', 'G4 the message has the name in it');
+select is(pg_temp.ctx('m7', '2026-11-22T14:00:00+05:30') -> 'template' ->> 'name', 'our_sunday_hours', 'G5 after the 24 hours the sender names that template');
+select is(pg_temp.ctx('m7', '2026-11-22T14:00:00+05:30') -> 'template' -> 'variables', '["Kavitha"]'::jsonb, 'G6 ... with the name as its only value, never the whole message');
+select is((select count(*) from jsonb_array_elements(pg_temp.list()) x where x ->> 'name' = 'our_visit_words'), 0::bigint, 'G7 with no visit coming the one with the day and time is not offered');
+select ok(pg_temp.send('m8', 'g2') like 'ERR:%', 'G8 ... and cannot be sent');
+select is((select count(*) from public.outbox_messages where id = tests.rid('m8')), 0::bigint, 'G9 ... nothing was made');
+insert into public.store_visits (id, tenant_id, lead_id, contact_id, visit_date, starts_at, ends_at, status, confirmed_at, request_sha256, created_by)
+select tests.rid('v2'), tests.tid('a'), pg_temp.lead()::uuid, pg_temp.contact()::uuid, '2026-11-28', '2026-11-28T17:30:00+05:30', '2026-11-28T18:00:00+05:30', 'booked', null, repeat('b', 64), tests.uid('a_owner');
+select is((select x ->> 'preview' from jsonb_array_elements(pg_temp.list()) x where x ->> 'name' = 'our_visit_words'), 'Hello Kavitha, ' || (select name from public.tenants where id = tests.tid('a')) || ' is waiting for you on Sat 28 Nov, 05:30 PM. Reply here to change the time.', 'G10 with a visit coming it is offered with all three filled in');
+select is(pg_temp.send('m9', 'g2') like '{%', true, 'G11 it can be sent');
+select is((select body from public.outbox_messages where id = tests.rid('m9')), 'Hello Kavitha, ' || (select name from public.tenants where id = tests.tid('a')) || ' is waiting for you on Sat 28 Nov, 05:30 PM. Reply here to change the time.', 'G12 the message has the three values in it');
+select is(pg_temp.ctx('m9', '2026-11-22T14:00:00+05:30') -> 'template' ->> 'name', 'our_visit_words', 'G13 the sender names that template');
+select is(pg_temp.ctx('m9', '2026-11-22T14:00:00+05:30') -> 'template' -> 'variables', jsonb_build_array('Kavitha', (select name from public.tenants where id = tests.tid('a')), 'Sat 28 Nov, 05:30 PM'), 'G14 ... with the three values in their order');
+
 select * from finish();
 rollback;
