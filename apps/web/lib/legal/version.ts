@@ -1,6 +1,7 @@
 /**
  * The version of the Terms of Use AND the Privacy Policy (one number for both: they are accepted together at sign-up, and the database records one `terms_version`
  * with the time, `public.terms_acceptances`). A new text means a new version here, never an edit under the same name. Format of the database: `^[a-z0-9][a-z0-9.-]{0,29}$`.
+ * 2026-12-30: the Terms and the refund page AWAIT THE OWNER (six sentences: extra lines, automatic WhatsApp replies after the free ones, WhatsApp's fees paid directly to Meta, what happens without credits); the Privacy notice says that photos customers send on WhatsApp are saved for 90 days (English approved by the owner on 29 Dec 2026; te/hi/kn drafts). Places and order: docs/releases/legal-version-2026-12-30.md.
  * 2026-12-29: WAITS FOR THE OWNER'S RELEASE LINE (release B, do-not-call; the date is the planned release day: move it in all the places of docs/releases/privacy-version-2026-12-29.md if the day changes). The Privacy notice says that a caller's full number is also kept when we are not sure whether they asked not to be called, until the business has answered, at most 14 days, and that we do not call it automatically meanwhile (English approved by the owner on 27 Dec 2026; te/hi/kn drafts).
  * 2026-12-26: WAITS FOR THE OWNER'S APPROVAL. The Privacy notice says what is kept and sent when photos go to a caller, a booking is confirmed on WhatsApp, a question had no answer, or a caller is connected to the business's phone, and that the number of a caller who books or gets photos stays in the customer list; the Terms get one sentence (docs/releases/privacy-version-2026-12-26.md). The API's TERMS_VERSION and PRIVACY_VERSION and the two sign-up settings of the database move to this value in the SAME step.
  * 2026-12-25: wording approved by the owner on 24 Dec 2026 (legal-names-for-owner.md; the date is the release day, moved from the prepared 2026-12-23): the Privacy notice and the Terms say what KIND of partner handles data and in which country, no longer the partner's name (Meta stays named), and that a person can ask us which companies received their data (docs/releases/privacy-version-2026-12-25.md). The API's TERMS_VERSION and PRIVACY_VERSION and the two sign-up settings of the database move to this value in the SAME step.
@@ -13,10 +14,10 @@
  * Job DM (2026-10-25): the free trial is 14 days, counted from the day the workspace's WhatsApp is connected (owner decision of 25 October); the Terms text and its summary say so.
  * Job DB (2026-10-24): the texts were rewritten from the owner's facts (Stack19, Mumbai hosting, the four addresses, the trial). Job DD (2026-10-24.2): the response times became two, 7 days to access, correct or erase and 30 days for any other grievance.
  */
-export const LEGAL_VERSION = "2026-12-29";
+export const LEGAL_VERSION = "2026-12-30";
 
 /** The day the texts were last changed, shown on every legal page as "Last updated". Moves together with LEGAL_VERSION. ISO date. */
-export const LEGAL_UPDATED = "2026-12-29";
+export const LEGAL_UPDATED = "2026-12-30";
 
 /**
  * A page that changed on its own carries its own version and date. The data-deletion page is not part of what is ACCEPTED at sign-up (that is LEGAL_VERSION, which the API's TERMS_VERSION must equal), so correcting it must not move that number.

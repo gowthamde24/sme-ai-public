@@ -4,7 +4,7 @@ import type { LegalText } from "./types";
  * The Terms of Use for LAUNCH (owner, 14 Dec 2026): pay per use from credits, 30 days' notice before we stop the service, unused paid credits refunded only if we stop the service or charge by mistake, and the data facts C1 checked
  * (~/Desktop/stack19-jobs/reports/legal-launch-drafts-14dec.md, section A). Plain and about one page (no lawyer before the first pilots). Names and e-mail addresses are {tokens} filled from lib/site/business.ts. This English text counts;
  * its translations are terms-text.{te,hi,kn}.ts and follow it sentence by sentence. The page opens with a short summary.
- * 29 Dec 2026, WAITS FOR THE OWNER'S APPROVAL and a new version number (docs/releases/terms-reply-price-draft.md): extra lines, automatic WhatsApp replies, Meta's own fees, and what happens without credits (sections 1 and 2).
+ * 29 Dec 2026, AWAITS THE OWNER, version 2026-12-30 (docs/releases/legal-version-2026-12-30.md): extra lines, automatic WhatsApp replies, Meta's own fees, and what happens without credits (sections 1 and 2).
  */
 export const TERMS: LegalText = {
   title: "Terms of Use",
