@@ -382,8 +382,8 @@ class BusinessKycService:
     def refresh_pending(self, system_token: str, rpc: RpcClient) -> int:
         """The worker's pass: ask VoiceLink about each client still waiting and mark the approved ones, so a number goes live without the owner opening a page. Returns how many were marked."""
         marked = 0
-        waiting = rpc.call(system_token, "business_client_pending", {"p_limit": 50})
-        for item in waiting if isinstance(waiting, list) else []:
+        waiting = rpc.call(system_token, "business_client_pending", {"p_limit": PENDING_FETCH})
+        for item in this_tick(waiting if isinstance(waiting, list) else [], int(time.time() // 60)):
             try:
                 live = self._api.kyc_status(int(item["client_id"]))
             except (VoicelinkError, KeyError, ValueError, TypeError):
@@ -785,3 +785,17 @@ class BusinessKycService:
             raise refusal("stuck", status=409) from None
         self._repo.put(token, tenant_id, client_id, None, "submitted", kept_reason(row))
         return self.status(token, tenant_id)
+
+
+# the worker's KYC pass (fast-reads review, 30 Dec 2026): business_client_pending lists the open verifications oldest first and asking does not move a row, so a fixed "first 50" would ask the same
+# 50 abandoned ones forever and never a newer shop. The pass fetches up to PENDING_FETCH (the function's own cap) and asks a window of ASK_PER_TICK that moves by one window each minute: with up
+# to 200 open, every one is asked at least every 4 ticks. VoiceLink is still asked at most ASK_PER_TICK times a tick.
+PENDING_FETCH = 200
+ASK_PER_TICK = 50
+
+
+def this_tick(waiting: list[Any], minute: int) -> list[Any]:
+    if len(waiting) <= ASK_PER_TICK:
+        return waiting
+    start = (minute * ASK_PER_TICK) % len(waiting)
+    return [waiting[(start + i) % len(waiting)] for i in range(ASK_PER_TICK)]
