@@ -270,6 +270,15 @@ def test_a_line_quoted_with_its_heading_is_a_true_quotation(asked_thing: str, so
     assert (made is not None and why is None) if fine else why == "not_in_facts", (source, why)
 
 
+@pytest.mark.parametrize(("facts", "asked_thing", "source"), [
+    ("Laptops and phones\nPhone repair, screen change", "laptop repair", "Laptops and phones: Phone repair"), ("Phone covers\nLaptop bags", "laptop covers", "Phone covers: Laptop bags"),
+    ("SILK SAREES\nLehengas in cotton, blouses", "silk lehenga", "SILK SAREES: Lehengas"), ("- Mutton curry\n- Chicken biryani", "mutton biryani", "Mutton curry: Chicken biryani"),
+    ("AC repair\nFridge installation", "AC installation", "AC repair: Fridge installation"), ("2 BHK flats\n3 shops", "3 BHK flat", "2 BHK flats: 3 shops"),
+    ("Class 5 tuition\n6 to 8 pm", "Class 6 tuition", "Class 5 tuition: 6 to 8 pm")])
+def test_two_neighbouring_lines_never_become_one_thing(facts: str, asked_thing: str, source: str) -> None:
+    assert parse_why(have("Yes, we do.", asked_thing, source, "yes"), "en", None, frozenset(), facts, True) == (None, "not_in_facts"), source
+
+
 def test_the_field_is_needed_only_when_something_is_asked_for() -> None:
     plain = json.dumps({"text": "We are open on Sunday.", "gloss_en": "Open on Sunday.", "confidence": 0.9})
     assert parse_why(plain, "en", None, frozenset(), GUARD_SHOPS["hotel"], False)[1] is None

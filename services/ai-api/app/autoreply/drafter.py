@@ -306,8 +306,8 @@ def _flat(text: str) -> str:
 
 
 def _with_heading(source: str, facts: str) -> tuple[str, bool, str] | None:
-    """(the heading and the first sentence below it as one line, does the heading say no, the quoted words inside that line) when the words are the END of a short heading line and the BEGINNING of the line right below it, word for word;
-    None otherwise. Nothing between may be left out, so two far-apart pieces of the notes never become one fact."""
+    """(the heading and the first sentence below it as one line, does the heading say no, the quoted words of the LOWER line) when the words are the END of a short heading line and the BEGINNING of the line right below it, word for word;
+    None otherwise. Only the lower line is proof: a heading names nothing by itself ("Phone covers" above "Laptop bags" is no laptop cover). Nothing between may be left out, so two far-apart pieces of the notes never become one fact."""
     want = f" {_flat(source)} "
     lines = [c for line in facts.split("\n") if (c := _norm(re.sub(r"^\s*[-*•]\s+", "", line)))]
     for head, below in itertools.pairwise(lines):
@@ -318,7 +318,7 @@ def _with_heading(source: str, facts: str) -> tuple[str, bool, str] | None:
         joined = f" {top} {sentence} "
         at = f" {top} {_flat(below)} ".find(want)
         if at >= 0 and at < len(top) < at + len(want) - 2:   # it really crosses from the heading into the line
-            return joined.strip(), _NEGATION.search(_NOT_A_NO.sub(" ", top)) is not None or _LIST_NO.search(top + ":") is not None, joined[at : at + len(want)].strip()
+            return joined.strip(), _NEGATION.search(_NOT_A_NO.sub(" ", top)) is not None or _LIST_NO.search(top + ":") is not None, joined[len(top) + 1 : at + len(want)].strip()
     return None
 
 
