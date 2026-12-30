@@ -5,7 +5,7 @@ import { CookieConsent } from "@/components/v2/legal/CookieConsent";
 import { COOKIE_WORD_KEYS } from "@/components/v2/legal/cookie-words";
 import { BRAND_NAME, SHORT_NAME } from "@/design/brand";
 import { ServiceWorker } from "@/components/v2/pwa/ServiceWorker";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import { legalT } from "@/i18n/legal";
 import { LANG_COOKIE, THEME_COOKIE, readLang, readTheme } from "@/i18n/preferences";
 import { readSiteLangCookie } from "@/i18n/site-lang";
@@ -16,7 +16,7 @@ import { websiteOnly } from "@/lib/site/mode";
 
 import "./globals.css";
 
-// The pages draw their own fonts (design/fonts.ts, through V2Root); no font is loaded here, so no page downloads one it does not use.
+// The pages draw their own fonts (design/fonts.ts, through V2Frame); no font is loaded here, so no page downloads one it does not use.
 // A nonce-based CSP (proxy.ts) needs every page rendered per request: a prerendered page has no nonce for its scripts.
 export const dynamic = "force-dynamic";
 
@@ -65,9 +65,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         {websiteOnly() ? null : <ServiceWorker lang={lang} />}
         {/* the public website: STICKY (it takes its own room at the end, so no link or button is left under it; fixed hid the footer's links, 7 Dec 2026). The app keeps release 7's fixed bar. */}
-        <V2Root theme={theme} lang={frame} className={websiteOnly() ? "sticky bottom-0 z-[70]" : "fixed inset-x-0 bottom-0 z-[70]"}>
+        <SiteRoot theme={theme} lang={frame} className={websiteOnly() ? "sticky bottom-0 z-[70]" : "fixed inset-x-0 bottom-0 z-[70]"}>
           <CookieConsent initial={readConsent(jar.get(CONSENT_COOKIE)?.value)} words={Object.fromEntries(COOKIE_WORD_KEYS.map((k) => [k, t(k)]))} />
-        </V2Root>
+        </SiteRoot>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   The ONE entry stylesheet of design v2 (ADR 0060). Loaded only through components/v2/V2Root.tsx, so only pages that
-   opt in receive it. Rules of the isolation (audited by scripts/audit-leaks.mjs):
+   The ONE entry stylesheet of design v2 (ADR 0060). Loaded only through components/v2/V2Root.tsx (and the staff
+   console's layout), so only the app's pages receive it; the public website has its own, much smaller one: v2-site.css. Rules of the isolation (audited by scripts/audit-leaks.mjs):
    - Tailwind v4 utilities are marked `important`, so unlayered legacy CSS cannot override them;
    - tokens exist only under [data-ui="v2"] (tokens.css), the reset only inside it (reset.css);
    - no Tailwind preflight, no selector outside [data-ui="v2"], nothing global.
@@ -9,6 +9,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) important source(none);
 @source "../components/v2";
+@import "./v2-theme.css";
 @import "./tokens.css";
 @import "./ds.css";
 @import "./jobs.css";
@@ -28,71 +29,6 @@
 @import "./live.css";
 @import "./tap.css";
 @import "./phone-preview.css";
-
-@theme {
-  /* the hero headline: tight in Latin, Telugu and Hindi; base.css raises it for Kannada */
-  --leading-hero: 1.1;
-}
-
-@theme inline {
-  --font-sans: var(--v2-font-sans-stack);
-  --font-display: var(--v2-font-display-stack);
-
-  --color-bg: var(--v2-bg);
-  --color-surface: var(--v2-surface);
-  --color-surface-2: var(--v2-surface-2);
-  --color-ink: var(--v2-ink);
-  --color-muted: var(--v2-muted);
-  --color-line: var(--v2-border);
-  --color-edge: var(--v2-border-strong);
-  --color-brand: var(--v2-brand);
-  --color-on-brand: var(--v2-on-brand);
-  --color-brand-edge: var(--v2-brand-edge);
-  --color-brand-text: var(--v2-brand-text);
-  --color-brand-bg: var(--v2-brand-bg);
-  --color-ring: var(--v2-ring);
-  --color-charcoal: var(--v2-charcoal);
-  --color-on-charcoal: var(--v2-on-charcoal);
-  --color-night: var(--v2-night);
-  --color-on-night: var(--v2-on-night);
-  --color-night-muted: var(--v2-night-muted);
-  --color-night-2: var(--v2-night-2);
-  --color-night-line: var(--v2-night-line);
-  --color-info-text: var(--v2-info-text);
-  --color-info-bg: var(--v2-info-bg);
-  --color-green-text: var(--v2-green-text);
-  --color-green-bg: var(--v2-green-bg);
-  --color-amber-text: var(--v2-amber-text);
-  --color-amber-bg: var(--v2-amber-bg);
-  --color-red-text: var(--v2-red-text);
-  --color-red-bg: var(--v2-red-bg);
-  --color-pack-text: var(--pack-text, var(--v2-brand-text));
-  --color-pack-bg: var(--pack-bg, var(--v2-brand-bg));
-  --color-pack-edge: var(--pack-edge, var(--v2-brand-edge));
-
-  /* Type scale: body 16px, nothing smaller than 14px. Even text-xs resolves to 14px. */
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.25rem;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.375rem;
-  --text-base: 1rem;
-  --text-base--line-height: 1.5rem;
-
-  /* ONE radius set (owner, 26 Nov 2026, measured from Meta's console): panels and cards 8 px, buttons, inputs, menus, chips and rows 6 px, tags 4 px. Every Tailwind rounded-* reads these, so the whole app and the public site follow. Round only: avatars, dots, the orb, switches. */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 8px;
-  --radius-3xl: 8px;
-  --radius-4xl: 8px;
-}
-
-/* job CL: the accent of a business type, set by data-accent on the element that wears it (the badge, a sign-up card). The tokens are in tokens.css (and audited by scripts/contrast.mjs). */
-[data-ui="v2"] [data-accent="rose_silk"] { --pack-text: var(--v2-pack-rose-text); --pack-bg: var(--v2-pack-rose-bg); --pack-edge: var(--v2-pack-rose-edge); }
-[data-ui="v2"] [data-accent="terracotta"] { --pack-text: var(--v2-pack-terracotta-text); --pack-bg: var(--v2-pack-terracotta-bg); --pack-edge: var(--v2-pack-terracotta-edge); }
-[data-ui="v2"] [data-accent="sky_blue"] { --pack-text: var(--v2-pack-sky-text); --pack-bg: var(--v2-pack-sky-bg); --pack-edge: var(--v2-pack-sky-edge); }
 
 /*
  * Sidebar v2 (owner, 5 Nov 2026): frosted glass ONLY on the floating layers (the phone's bottom bar, the More sheet, the top bar once the page scrolls, the open assistant panel). Content cards stay solid.

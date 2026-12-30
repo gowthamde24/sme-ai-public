@@ -21,6 +21,7 @@ const KYC = (over: Partial<KycStatus> = {}): KycStatus => ({ state: "verified", 
 
 const api = vi.hoisted(() => ({
   role: "owner", numbers: [] as unknown[], rent: null as unknown, unread: false, kyc: null as unknown, total: 1, inUse: 0, extra: null as unknown, people: [] as unknown[], answered: null as unknown, paused: false, phoneState: "ready" as string | undefined, plan: null as unknown, history: {} as unknown,
+  kycReads: [] as number[],
   refresh: vi.fn(), poll: vi.fn(async () => null as unknown), answeredBy: vi.fn(), renew: vi.fn(async () => ({ ok: false, error: "held" })), add: vi.fn(async () => ({ ok: true })), wa: null as unknown,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: api.refresh, push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams(), redirect: vi.fn(), notFound: vi.fn() }));
@@ -40,7 +41,7 @@ vi.mock("@/lib/extra-lines/source", async (orig) => ({ ...(await orig<typeof imp
 vi.mock("@/lib/api/employee-copy", () => ({ readAnsweredLines: async () => api.answered, getCopyStart: async () => null }));
 vi.mock("@/lib/api/employees", () => ({ getEmployees: async () => ({ employees: api.people }) }));
 vi.mock("@/lib/phone-picker/source", async (orig) => ({ ...(await orig<typeof import("@/lib/phone-picker/source")>()), readOwnAllAndRent: async () => ({ numbers: api.numbers, rent: api.rent, ...(api.unread ? { unread: true } : {}) }), readNumber: async () => ({ mode: "ok", own: api.numbers[0] ?? null }) }));
-vi.mock("@/lib/phone-kyc/source", () => ({ readStatusOrUnread: async () => api.kyc }));
+vi.mock("@/lib/phone-kyc/source", () => ({ readStatusOrUnread: async () => (api.kycReads.push(Date.now()), api.kyc) }));
 vi.mock("@/lib/phone-picker/renewal", async (orig) => ({ ...(await orig<typeof import("@/lib/phone-picker/renewal")>()), readPlan: async () => api.plan }));
 vi.mock("@/lib/phone-picker/history", async (orig) => ({ ...(await orig<typeof import("@/lib/phone-picker/history")>()), readHistories: async () => api.history }));
 vi.mock("../employees/actions", () => ({ answeredByAction: async (_t: string, ...a: unknown[]) => api.answeredBy(...a), loadLinesAction: async () => ({ ok: true, data: api.answered }) }));
@@ -355,5 +356,32 @@ describe("a number whose business is still being verified", () => {
     cleanup();
     api.kyc = KYC({ state: "submitted" });
     expect(card(await draw(), "01").dataset.badge).toBe("setup");
+  });
+});
+
+describe("the verification status is asked on EVERY load, for the Owner and the Admin (C1: that read stores 'verified', reopens a badly ended check and retries a waiting line)", () => {
+  beforeEach(() => {
+    api.kycReads.length = 0;
+  });
+  it.each([["owner"], ["admin"]])("%s: asked once, also when the numbers are all verified and live", async (role) => {
+    api.role = role;
+    api.numbers = [N("01")];
+    api.kyc = KYC({ state: "verified" });
+    await draw();
+    expect(api.kycReads).toHaveLength(1);
+  });
+  it("asked together with the other reads, not after them: it starts before the workspace answer is awaited", async () => {
+    api.role = "owner";
+    api.numbers = [N("01")];
+    api.kyc = KYC({ state: "verified" });
+    await draw();
+    expect(api.kycReads).toHaveLength(1);
+  });
+  it("a shop with a check still running is asked too (the page is the verification flow then)", async () => {
+    api.role = "owner";
+    api.numbers = [];
+    api.kyc = KYC({ state: "in_review" as never });
+    await draw();
+    expect(api.kycReads).toHaveLength(1);
   });
 });

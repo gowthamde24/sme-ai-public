@@ -1,12 +1,13 @@
 "use client";
 
 import { ProblemView } from "@/components/v2/app/robust/ProblemView";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 
-/** The body of the root error page (app/global-error.tsx): the owl, the plain sentence and a reload. Its own file so that the page's first load does not carry it (the route-JS budget counts what every page loads): it is fetched only when this error happens. */
+/** The body of the root error page (app/global-error.tsx): the owl, the plain sentence and a reload. Its own file so that the page's first load does not carry it (the route-JS budget counts what every page loads): it is fetched only when this error happens.
+ * SiteRoot, not V2Root: the root layout already loads the website's stylesheet, so nothing has to be fetched for it; with V2Root the address of the app's stylesheet stands in the first load of every page. */
 export function GlobalErrorScreen({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
-    <V2Root className="min-h-dvh bg-bg text-ink">
+    <SiteRoot className="min-h-dvh bg-bg text-ink">
             <ProblemView
               kind={500}
               reference={error.digest}
@@ -16,6 +17,6 @@ export function GlobalErrorScreen({ error, retry }: { error: Error & { digest?: 
                 </button>
               }
             />
-          </V2Root>
+          </SiteRoot>
   );
 }

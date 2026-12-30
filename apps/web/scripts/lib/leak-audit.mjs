@@ -25,12 +25,15 @@ export const ROOT = path.resolve(import.meta.dirname, "../..");
  */
 export const BASE_ALLOW = ["width", "height", "inline-size", "block-size", "perspective-origin", "transform-origin"];
 
-/** Compiles design/v2.css (plus the probe folder) with the project's own PostCSS + Tailwind plugin. */
-export async function compileV2Css(root = ROOT) {
+/** The two v2 stylesheets: the app's (V2Root) and the public website's (SiteRoot). */
+export const V2_SHEETS = ["v2.css", "v2-site.css"];
+
+/** Compiles one of design/'s v2 stylesheets (plus the probe folder) with the project's own PostCSS + Tailwind plugin. */
+export async function compileV2Css(root = ROOT, sheet = "v2.css") {
   const req = createRequire(import.meta.url);
   const tailwind = (await import(req.resolve("@tailwindcss/postcss"))).default;
   const postcss = createRequire(req.resolve("@tailwindcss/postcss"))("postcss");
-  const entry = '@import "./v2.css";\n@source "../scripts/audit";\n';
+  const entry = `@import "./${sheet}";\n@source "../scripts/audit";\n`;
   const result = await postcss([tailwind()]).process(entry, { from: path.join(root, "design/audit-entry.css") });
   return result.css;
 }
@@ -156,16 +159,18 @@ export async function detectorSelfTest(tab) {
   return { ...checks, ok: Object.values(checks).every(Boolean) };
 }
 
-/** Runs the fixture audit in light and dark. Returns one result per colour scheme. */
+/** Runs the fixture audit of each v2 stylesheet in light and dark. Returns one result per stylesheet and colour scheme. */
 export async function runFixtureAudit(chromePort, root = ROOT) {
-  const page = buildPage({ legacyCss: readLegacyCss(root), v2Css: await compileV2Css(root), body: readProbe(root) });
   const out = [];
-  for (const dark of [false, true]) {
-    const tab = await Tab.open(chromePort, { dark });
-    try {
-      out.push({ scheme: dark ? "dark" : "light", ...(await auditPage(tab, page)) });
-    } finally {
-      await tab.close();
+  for (const sheet of V2_SHEETS) {
+    const page = buildPage({ legacyCss: readLegacyCss(root), v2Css: await compileV2Css(root, sheet), body: readProbe(root) });
+    for (const dark of [false, true]) {
+      const tab = await Tab.open(chromePort, { dark });
+      try {
+        out.push({ scheme: `${sheet} ${dark ? "dark" : "light"}`, ...(await auditPage(tab, page)) });
+      } finally {
+        await tab.close();
+      }
     }
   }
   return out;

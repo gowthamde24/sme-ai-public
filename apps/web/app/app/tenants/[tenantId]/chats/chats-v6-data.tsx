@@ -50,12 +50,15 @@ const beforeOf = (sp: Record<string, string | string[] | undefined>): string | n
  */
 export function startChatsV6Reads(o: { token: string; tenantId: string; searchParams: Record<string, string | string[] | undefined> }) {
   const { token, tenantId } = o;
-  return {
+  const reads = {
     list: settle(() => listConversations(token, tenantId, { limit: 50, before: beforeOf(o.searchParams) })),
     approvals: settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })),
     off: readOffList(),
     sending: settle(() => getOutboxSettings(token, tenantId)),
   };
+  // `settle` lets a refused session through (it goes to sign-in where the page awaits it): a read that is never awaited (the viewer's, the approvals of a role that does not decide) or that rejects before the page gets to it must not be an unhandled rejection
+  for (const p of Object.values(reads)) p.catch(() => undefined);
+  return reads;
 }
 export type ChatsEarly = ReturnType<typeof startChatsV6Reads>;
 
