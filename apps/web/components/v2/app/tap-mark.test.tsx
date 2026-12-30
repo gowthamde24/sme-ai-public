@@ -90,7 +90,7 @@ describe("the shaped skeletons", () => {
     render(<PageSkeleton shape={shape}><SkeletonShapes /></PageSkeleton>);
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(document.querySelector("[data-skeleton]")?.getAttribute("aria-busy")).toBe("true");
-    expect(document.querySelector("[data-skeleton]")?.getAttribute("data-shape")).toBe(shape); // (the shapes are on the page; this attribute shows the one asked for)
+    expect(document.querySelector("[data-skeleton] [data-shape]")?.getAttribute("data-shape")).toBe(shape); // (the shapes are on the page; this attribute shows the one asked for)
   });
 });
 

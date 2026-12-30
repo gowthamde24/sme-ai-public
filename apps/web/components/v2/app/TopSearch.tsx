@@ -1,5 +1,6 @@
 "use client";
 
+import "./tap-mark"; // (a menu link tapped is marked at once: its own small module, here so that no page's first load carries it)
 import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as React from "react";

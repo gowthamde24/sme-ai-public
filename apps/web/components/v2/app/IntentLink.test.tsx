@@ -16,8 +16,8 @@ describe("IntentLink: prefetched only when the person shows intent", () => {
     render(<IntentLink href="/a" prefetch>One</IntentLink>);
     expect(screen.getByText("One")).toHaveAttribute("data-prefetch", "false");
   });
-  it("`always` (the phone's bottom bar, the More sheet) asks for the page's frame as soon as the row is drawn; the others wait for intent (a finger's touch comes with its pointerenter, before the press)", () => {
-    render(<><IntentLink href="/d">Four</IntentLink><IntentLink href="/e" always>Five</IntentLink></>);
+  it("`hot` (the phone's bottom bar, the More sheet) asks for the page's frame as soon as the row is drawn; the others wait for intent (a finger's touch comes with its pointerenter, before the press)", () => {
+    render(<><IntentLink href="/d">Four</IntentLink><IntentLink href="/e" hot>Five</IntentLink></>);
     expect(screen.getByText("Five")).toHaveAttribute("data-prefetch", "null");
     expect(screen.getByText("Four")).toHaveAttribute("data-prefetch", "false");
   });
