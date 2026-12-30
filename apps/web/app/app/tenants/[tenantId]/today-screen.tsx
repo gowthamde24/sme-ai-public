@@ -103,9 +103,10 @@ export async function TodayScreen({ briefing: briefingGiven, pack: packGiven, ac
   if (firstRunType() && manages && pack !== null && !usesChecklist(pack)) redirect(`${base}/start`);
   const tt: T = (key, vars) => t(key as "frame.notyet", vars);
   // does this business type have a lead template (the API's own list)? Only then does "Your team" show the Lead Desk workers (and are the leads read for it)
-  const deskPack = pack ? (await templatesAsked).some((x) => x.packId === pack.packId) : false;
+  // (job fast-taps: asked, not awaited here: design v6 never draws the Lead Desk team, so only the older look and the checklist steps below need the answer; the template list is also cached in the server, lib/lead-desk/source.ts)
+  const deskPackAsked: Promise<boolean> = pack ? templatesAsked.then((list) => list.some((x) => x.packId === pack.packId)) : Promise.resolve(false);
   // TODAY_SUMMARY_SCREENS=1: the page body's reads are asked of the API in ONE request (lib/api/today-summary.ts): the default sections minus what this page will not draw for this role and these flags, plus the opt-in ones this business type's own cards and checklist need (`include=`, `checks=`). The readers below are answered from it.
-  const leadSteps = ownSteps && pack ? await leadDeskSteps(pack, deskPack) : [];
+  const leadSteps = ownSteps && pack ? await leadDeskSteps(pack, await deskPackAsked) : [];
   const checks = ownSteps && pack ? stepChecks(pack.modules, leadSteps) : [];
   primeTodaySummary(accessToken, tenantId, summarySkip({ role, finderOn: role !== "viewer" && finderAccessNow?.access === "on", outreachOn: outreachScreens() === "on", tasksOn: taskScreens() === "on", leadsOn: leadsScreens() === "on", v6: designV6() && role !== "viewer" }), { include: summaryInclude({ role, modules: pack?.modules ?? null, checks, outcomesOn: outcomeScreens() === "on" }), checks });
   // design system v6 (Owner, Admin, Sales): the page is drawn in parts as they are read, the briefing line and the first rows of Needs you without waiting for the slowest data (today-stream.tsx). The older looks wait for everything, as they always did.
@@ -114,8 +115,9 @@ export async function TodayScreen({ briefing: briefingGiven, pack: packGiven, ac
     // C1's small briefing read (asked at the top of this function): its answer, if it comes within 300 ms, sizes the placeholders of the parts that are still on the way (no layout shift when they arrive)
     const briefingNow = await timed("briefing_wait", () => Promise.race([briefing, new Promise<null>((r) => setTimeout(() => r(null), 300))]));
     mark("today_shell"); // (SERVER_TIMING=1 only) the page's box and its placeholders go out from here
-    return streamedToday({ briefing, briefingNow, accessToken, userId, tenantId, role, shop, lang, pack, t, tt, base, now, hour: hourInIndia(new Date(now)), deskPack, finderState, chipKeys: todayChips({ finder: finderState === "on", files: assistantWorkScreens(tenantId) !== "off" }), example, kept, setupParam, liveParam, help: helpTipFor(lang, `/app/tenants/${tenantId}`, "today") });
+    return streamedToday({ briefing, briefingNow, accessToken, userId, tenantId, role, shop, lang, pack, t, tt, base, now, hour: hourInIndia(new Date(now)), deskPack: deskPackAsked, finderState, chipKeys: todayChips({ finder: finderState === "on", files: assistantWorkScreens(tenantId) !== "off" }), example, kept, setupParam, liveParam, help: helpTipFor(lang, `/app/tenants/${tenantId}`, "today") });
   }
+  const deskPack = await deskPackAsked;
   // These four do not wait for the page's data: they start NOW, with the big read below, and are awaited where they are drawn (Today made them one after another after it: staging, 12 Nov 2026, about four extra round trips before the first byte of the page).
   // A rejection that arrives while the page is still waiting for something else is not lost: the same promise is awaited below (and raises there).
   const totalsAsked = early(role === "viewer" ? Promise.resolve({ mode: "off" } as const) : readOutcomeTotals({ token: accessToken, tenantId }));

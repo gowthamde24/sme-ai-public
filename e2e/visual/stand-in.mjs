@@ -26,7 +26,10 @@ export function startStandIn({ port, certPath, keyPath, delayMs = 0, trace = nul
   const hits = [];
   const server = https.createServer({ key: readFileSync(keyPath), cert: readFileSync(certPath) }, (req, res) => {
     // `delayMs` (the speed measurement, e2e/perf) stands for the round trip to a real API / Auth server, so sequential reads on the server show up in the page's time; the visual tests leave it at 0
-    if (delayMs > 0) return void setTimeout(() => handle(req, res), delayMs);
+    // STAND_IN_SLOW="/v1/lead-templates=800,/v1/tenants/x/y=300": a path prefix answers that many ms later than the rest (what production does: the template list took 250-1800 ms there); how a slow read shows in the page's waves
+    const slow = (process.env.STAND_IN_SLOW ?? "").split(",").map((kv) => kv.split("=")).find(([prefix]) => prefix && req.url?.startsWith(prefix));
+    const wait = delayMs + (slow ? Number(slow[1]) || 0 : 0);
+    if (wait > 0) return void setTimeout(() => handle(req, res), wait);
     handle(req, res);
   });
   const handle = (req, res) => {

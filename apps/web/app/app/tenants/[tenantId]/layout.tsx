@@ -1,5 +1,6 @@
 import { noticeProps } from "@/components/v2/notices/NoticeSlot";
 import { NoticeBar } from "@/components/v2/notices/NoticeBar";
+import { wordsFor } from "@/i18n/app-words";
 import { readTenantNotices } from "@/lib/notices/notices";
 import { NO_FRAME_DATA } from "@/components/v2/app/contract";
 import Link from "next/link";
@@ -82,7 +83,7 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
   // the 403 page for a MOVE inside the app to a part the business type does not have (job CL; a typed address is judged by template.tsx): made here, in the person's language, and drawn by the gate only when needed
   const dict = appDict(lang) as Record<string, string>;
   const notices = await readTenantNotices(token, tenantId);
-  const labels = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("problem.")));
+  const labels = wordsFor(lang, ["problem."]); // (the same words as filtering the whole dictionary here, made once per language)
   const t = appT(lang);
   // a switched-off assistant (first run: the workspace's own switch starts off): the Owner and Admin get the button that turns it on, everyone else is told whom to ask
   // "Turn on" only where it can work: the workspace's own switch (not the system's, not a workspace the assistant is not open for yet)
@@ -106,11 +107,11 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
     rawPath = null;
   }
   const backPath = rawPath && rawPath.startsWith(`/app/tenants/${tenantId}`) ? rawPath.slice(`/app/tenants/${tenantId}`.length) || "/" : null;
-  const backWords = Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("bk.")));
+  const backWords = wordsFor(lang, ["bk."]);
   const turnOn = canTurnOn ? turnOnAssistantAction.bind(null, tenantId) : null;
   const askWords = Object.fromEntries(ASK_WORD_KEYS.map((k) => [k, t(k)]));
   // the suggestion chips of the screens, in the person's language and for the business type (`ask.chip.quotes@programmes`)
-  const chipWords = withModuleWords(Object.fromEntries(Object.entries(dict).filter(([k]) => k.startsWith("ask.chip."))), data.pack);
+  const chipWords = withModuleWords(wordsFor(lang, ["ask.chip."]), data.pack);
   return (
     <>
       <FrameDataSlot data={finderUsed ? data : { ...data, pack: menuPack(data.pack) }} />
