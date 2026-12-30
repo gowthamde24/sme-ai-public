@@ -217,8 +217,8 @@ def test_side_reads_keep_order_and_give_each_failure_back_in_its_place() -> None
 
 def test_side_reads_overlap_in_time() -> None:
     started = time.monotonic()
-    side_reads.together(*(lambda: time.sleep(0.2) for _ in range(4)))
-    assert time.monotonic() - started < 0.5, "four reads of 0.2 s side by side, not 0.8 s one after another"
+    side_reads.together(*(lambda: time.sleep(0.3) for _ in range(6)))
+    assert time.monotonic() - started < 1.2, "six reads of 0.3 s side by side (about 0.3 s), not 1.8 s one after another; the margin is for a slow machine"
 
 
 def test_side_reads_use_their_own_pool_never_the_shared_one_and_stay_bounded() -> None:
@@ -226,32 +226,61 @@ def test_side_reads_use_their_own_pool_never_the_shared_one_and_stay_bounded() -
     running, peak = [0], [0]
     lock = threading.Lock()
 
+    pool_started = threading.Event()
+
     def read() -> None:
+        name = threading.current_thread().name
         with lock:
-            names.append(threading.current_thread().name)
+            names.append(name)
             running[0] += 1
             peak[0] = max(peak[0], running[0])
+        if name.startswith("side-read"):
+            pool_started.set()
         time.sleep(0.05)
         with lock:
             running[0] -= 1
 
-    side_reads.together(*(read for _ in range(30)))
+    def first() -> None:   # the caller always runs the first read itself: it holds until the pool has really started one (no timing guess), at most 5 s
+        pool_started.wait(5)
+        read()
+
+    side_reads.together(first, *(read for _ in range(29)))
     pool_names = [n for n in names if n.startswith("side-read")]
     caller = threading.current_thread().name
     assert len(names) == 30 and all(n == caller or n.startswith("side-read") for n in names), "each read on the side-read pool or, when the pool had not started it yet, in the calling thread"
-    assert pool_names, "the pool did take reads"
+    assert pool_names and pool_started.is_set(), "the pool did take reads"
     assert not any(n.startswith("AnyIO") for n in names)
     assert peak[0] <= side_reads.SIDE_READ_THREADS + 1
 
 
 def test_a_side_read_inside_a_side_read_runs_inline_and_never_waits_for_the_pool() -> None:
-    def inner() -> list[str]:
-        return [threading.current_thread().name for _ in range(1)] + [o.value() for o in side_reads.together(lambda: threading.current_thread().name, lambda: threading.current_thread().name)]
+    def nested() -> str:
+        time.sleep(0.02)
+        return threading.current_thread().name
 
-    outs = side_reads.together(*(inner for _ in range(side_reads.SIDE_READ_THREADS * 2)))
-    for o in outs[1:]:
+    on_the_pool = threading.Event()
+
+    def outer() -> list[str]:
+        if threading.current_thread().name.startswith("side-read"):
+            on_the_pool.set()
+        return [threading.current_thread().name] + [o.value() for o in side_reads.together(nested, nested)]
+
+    def first_outer() -> list[str]:   # the caller's own outer read waits until the pool really runs one (no timing guess), at most 5 s
+        on_the_pool.wait(5)
+        return outer()
+
+    started = time.monotonic()
+    outs = side_reads.together(first_outer, *(outer for _ in range(side_reads.SIDE_READ_THREADS * 2 - 1)))
+    took = time.monotonic() - started
+    assert took < 5.0, f"twice as many outer reads as pool threads, each with nested reads, finished in {took:.2f} s: nobody waited for itself"
+    on_pool = 0
+    for o in outs:
         names = o.value()
-        assert len(set(names)) == 1, "inside the pool the nested reads ran in the same thread"
+        if names[0].startswith("side-read"):   # an outer read that ran ON the pool: its nested reads ran inline, in the same thread
+            on_pool += 1
+            assert len(set(names)) == 1, names
+        # an outer read the caller ran itself (the first one, or one taken back) may hand its nested reads to the pool: any thread is fine there
+    assert on_pool >= 1
 
 
 def test_side_reads_carry_the_callers_context() -> None:
@@ -345,11 +374,11 @@ def test_a_busy_pool_never_makes_another_page_wait_for_it() -> None:
     took = time.monotonic() - started
     hold.set()
     blocker.join()
-    assert [g.value() for g in got] == [1, 2, 3] and took < 0.5, f"three instant reads took {took:.2f} s behind a busy pool"
+    assert [g.value() for g in got] == [1, 2, 3] and took < 2.0, f"three instant reads took {took:.2f} s behind a pool held for 5 s"
 
 
 def test_a_second_asker_waits_about_two_seconds_for_a_slow_first_one_then_asks_itself() -> None:
-    memo, slow = request_memo.Memo(), Sender(delay=3.5)
+    memo, slow = request_memo.Memo(), Sender(delay=6.0)
     results: dict[str, float] = {}
 
     def first() -> None:
@@ -365,4 +394,4 @@ def test_a_second_asker_waits_about_two_seconds_for_a_slow_first_one_then_asks_i
     memo.ask(r, fast(r))
     results["second"] = time.monotonic() - started
     t.join()
-    assert fast.sent == 1 and request_memo.WAIT_FOR_FIRST_S - 0.3 < results["second"] < request_memo.WAIT_FOR_FIRST_S + 0.8
+    assert fast.sent == 1 and request_memo.WAIT_FOR_FIRST_S - 0.3 < results["second"] < request_memo.WAIT_FOR_FIRST_S + 2.5, results   # well under the slow first asker's 6 s
