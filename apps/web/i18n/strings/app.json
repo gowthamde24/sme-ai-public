@@ -186188,5 +186188,82 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "chats6.ready.dismiss": {
+  "en": "Don't send",
+  "te": "పంపవద్దు",
+  "hi": "न भेजें",
+  "kn": "ಕಳುಹಿಸಬೇಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.ready.dismissed": {
+  "en": "Not sent. Nothing went to the customer.",
+  "te": "పంపలేదు. కస్టమర్‌కి ఏమీ వెళ్ళలేదు.",
+  "hi": "नहीं भेजा। ग्राहक को कुछ नहीं गया।",
+  "kn": "ಕಳುಹಿಸಲಿಲ್ಲ. ಗ್ರಾಹಕರಿಗೆ ಏನೂ ಹೋಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.close": {
+  "en": "Close",
+  "te": "మూసివేయి",
+  "hi": "बंद करें",
+  "kn": "ಮುಚ್ಚಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.addn.one": {
+  "en": "Add 1 photo",
+  "te": "1 ఫోటో జోడించండి",
+  "hi": "1 फ़ोटो जोड़ें",
+  "kn": "1 ಫೋಟೋ ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.addn.other": {
+  "en": "Add {n} photos",
+  "te": "{n} ఫోటోలు జోడించండి",
+  "hi": "{n} फ़ोटो जोड़ें",
+  "kn": "{n} ಫೋಟೋಗಳನ್ನು ಸೇರಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.photos.sell": {
+  "en": "Open What you sell",
+  "te": "మీరు అమ్మేవి తెరవండి",
+  "hi": "आप जो बेचते हैं वह खोलें",
+  "kn": "ನೀವು ಮಾರುವುದನ್ನು ತೆರೆಯಿರಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "chats6.composer.placeholder.short": {
+  "en": "Message {name}…",
+  "te": "{name}కి సందేశం…",
+  "hi": "{name} को संदेश…",
+  "kn": "{name} ಗೆ ಸಂದೇಶ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

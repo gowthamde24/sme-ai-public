@@ -1,5 +1,5 @@
 import { goesWhen, isDeleted, isUnsupported } from "@/lib/chats/when";
-import Link from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (prefetched when a pointer or a finger comes near, never all at once: a refresh of this screen empties the router cache and every Link in sight would be asked for again)
 
 import type { Conversation } from "@/lib/api/whatsapp";
 import { avatarOf, chatTime, PHOTO_ONLY } from "@/lib/chats/display";

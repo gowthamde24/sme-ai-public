@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { within, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,9 +40,47 @@ afterEach(() => {
 
 async function pickAll() {
   fireEvent.click(await screen.findByRole("button", { name: "Add photos" }));
-  fireEvent.click(screen.getByRole("button", { name: "From what you sell" }));
   for (const b of await screen.findAllByRole("checkbox")) fireEvent.click(b);
 }
+
+describe("the Add photos panel (owner, 31 Dec 2026: 'I clicked Add photos, what is done here')", () => {
+  const open = async () => fireEvent.click(await screen.findByRole("button", { name: "Add photos" }));
+  it("opening it shows the items AT ONCE: one source, no second click, no 'From what you sell' button", async () => {
+    const a = acts();
+    render(convo(a));
+    await open();
+    expect(await screen.findAllByRole("checkbox")).toHaveLength(6);
+    expect(a.photoItems).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "From what you sell" })).toBeNull();
+  });
+  it("the closing button says Close while nothing is picked, then Add 1 photo, Add 2 photos; the picked items stay above the box", async () => {
+    render(convo(acts()));
+    await open();
+    const panel = () => document.querySelector('[data-part="add-photos-panel"]') as HTMLElement;
+    expect(within(panel()).getByRole("button", { name: "Close" })).toBeInTheDocument();
+    const boxes = await screen.findAllByRole("checkbox");
+    fireEvent.click(boxes[0]);
+    expect(within(panel()).getByRole("button", { name: "Add 1 photo" })).toBeInTheDocument();
+    fireEvent.click(boxes[1]);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Add 2 photos" }));
+    expect(document.querySelector('[data-part="add-photos-panel"]')).toBeNull();
+    expect(document.querySelectorAll('[data-part="photos-picked"] li')).toHaveLength(2);
+  });
+  it("no item with a photo: says so plainly, with a real button to What you sell", async () => {
+    render(convo(acts({ photoItems: vi.fn(async () => ({ ok: true as const, data: [] })) })));
+    await open();
+    expect(await screen.findByText(/None of your items has a photo yet/)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Open What you sell" });
+    expect(link.getAttribute("href")).toMatch(/\/what-you-sell$/);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+  it("a person who may not open What you sell gets the sentence without the button", async () => {
+    render(convo(acts({ photoItems: vi.fn(async () => ({ ok: true as const, data: [] })) }), { canDecide: false, canReply: true }));
+    await open();
+    expect(await screen.findByText(/None of your items has a photo yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open What you sell" })).toBeNull();
+  });
+});
 
 describe("Add photos in a chat", () => {
   it("six items go as two messages: the first with the typed words and four photos, the second with two", async () => {

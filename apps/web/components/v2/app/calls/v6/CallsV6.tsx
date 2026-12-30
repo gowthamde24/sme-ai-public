@@ -1,4 +1,5 @@
-import Link from "next/link";
+import NextLink from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (no automatic prefetch: this screen refreshes itself while a call is live, and every refresh would ask for every Link in sight again)
 import type { ReactNode } from "react";
 
 import { EmptyNext } from "@/components/v2/app/ds/EmptyNext";
@@ -122,9 +123,9 @@ export function CallsV6(p: CallsV6Props) {
             ) : null}
             {p.simple ? null : <CallsSearch words={p.words} base={p.base} query={p.query} />}
             {p.searchInside ? (
-              <Link href={p.searchInside} prefetch={false} data-part="search-inside" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+              <NextLink href={p.searchInside} prefetch={false} data-part="search-inside" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
                 {t("cs.open")}
-              </Link>
+              </NextLink>
             ) : null}
           </>
         )
