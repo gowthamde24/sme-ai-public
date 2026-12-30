@@ -122,7 +122,13 @@ def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.U
     rows = repo.listing(token, tenant_id)   # (first: who may see the numbers is the database's own rule)
     kyc_known = True
     try:
-        pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
+        # fast-reads (30 Dec 2026): the page shows the STORED verification (the worker refreshes it every tick; one bounded live check per shop per 5 minutes), never a VoiceLink wait on each load or poll
+        shown = getattr(kyc, "shown_as", None) if kyc is not None else None
+        if shown is not None:
+            has, verified = shown(token, tenant_id)
+            pending = has and not verified
+        else:
+            pending = kyc is not None and not kyc.verified(token, tenant_id) and kyc.has_client(token, tenant_id)
     except Forbidden:   # only an Owner or Admin may read the business's verification (business_client_get): a Sales or Viewer member still sees the numbers, with the state the database holds
         pending, kyc_known = False, False   # (`takes_real_calls` is then null where it would have been true: unknown, never a "yes" that was not checked)
     out = []

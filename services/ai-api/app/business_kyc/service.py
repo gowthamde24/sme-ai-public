@@ -9,11 +9,15 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextvars
 import logging
 import re
 import secrets
+import threading
+import time
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
@@ -25,6 +29,13 @@ from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
 from app.tenancy.repository import TokenRejected
 
 log = logging.getLogger("app.business_kyc")
+
+# the numbers page's live check of an open verification (shown_as): at most once per shop per LIVE_CHECK_EVERY_S, waited for at most LIVE_CHECK_WAIT_S, on a pool of its own (never the routes' or the side reads')
+LIVE_CHECK_EVERY_S = 300.0
+LIVE_CHECK_WAIT_S = 2.5
+_SHOWN_CHECKED: dict[uuid.UUID, float] = {}
+_SHOWN_LOCK = threading.Lock()
+_LIVE_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="kyc-live")
 MAX_FILE = 10 * 1024 * 1024
 MAX_PHOTO = 5 * 1024 * 1024
 TYPES = {"image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf"}
@@ -385,6 +396,34 @@ class BusinessKycService:
         except Exception as exc:  # noqa: BLE001 - a failed release never hides the approvals above; it is tried again next tick
             log.warning("business_kyc release_failed %s", exc.__class__.__name__)
         return marked
+
+    def shown_as(self, token: str, tenant_id: uuid.UUID) -> tuple[bool, bool]:
+        """(has a client, verified) for the NUMBERS PAGE only (fast-reads, 30 Dec 2026; planner's decision): the stored state, which the worker refreshes every tick for every open state
+        (business_client_pending: created, in_progress, submitted; a VoiceLink error is asked again next tick), so "verified" may show about a minute later. No dead end: an open state gets ONE live
+        check per shop per LIVE_CHECK_EVERY_S, waited for at most LIVE_CHECK_WAIT_S on its own small pool; a slow or failed check answers the stored state. Buying, attaching and paying never use this:
+        they keep `client_for` (the live check). A member who may not read the business's verification gets Forbidden, as before."""
+        row = self._row(token, tenant_id)
+        if row is None:
+            return False, False
+        if row["state"] == "verified":
+            return True, True
+        if row["state"] not in ("submitted", "in_progress", "created"):
+            return True, False
+        now = time.monotonic()
+        with _SHOWN_LOCK:
+            last = _SHOWN_CHECKED.get(tenant_id)
+            if last is not None and now - last < LIVE_CHECK_EVERY_S:
+                return True, False
+            _SHOWN_CHECKED[tenant_id] = now
+            if len(_SHOWN_CHECKED) > 5000:
+                _SHOWN_CHECKED.clear()
+                _SHOWN_CHECKED[tenant_id] = now
+        future = _LIVE_POOL.submit(contextvars.copy_context().run, self.status, token, tenant_id)
+        try:
+            return True, future.result(timeout=LIVE_CHECK_WAIT_S)["state"] == "verified"
+        except Exception as exc:  # noqa: BLE001 - slow or failed: the stored state answers; only the class is logged
+            log.info("business_kyc shown_as: live check not used (%s)", exc.__class__.__name__)
+            return True, False
 
     def client_for(self, token: str, tenant_id: uuid.UUID) -> int | None:
         """The client number may be bought under: only when its KYC is complete."""
