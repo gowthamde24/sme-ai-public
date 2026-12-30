@@ -17,7 +17,7 @@ export function KeepListPlace({ children, className }: { children: ReactNode; cl
     if (!ul || !k || Date.now() - k.at > 5000) return;
     ul.scrollTop = k.top;
     const row = [...ul.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => a.getAttribute("href") === k.href);
-    row?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) row?.focus({ preventScroll: true }); // (only when nothing else has the focus: never taken from a field the person is in)
   }, []);
   return (
     <ul
