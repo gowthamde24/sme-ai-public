@@ -161,12 +161,18 @@ def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut
 
 
 def _credits(runtime: Runtime, ctx: TenantContext) -> int | None:
-    """The wallet's balance in whole credits (1 credit = Rs 1, the owner's decision of 9 Dec 2026): the wallet's paise divided by 100, rounded DOWN. None when billing v2 is off or the read fails: the page never fails for it."""
+    """The wallet's balance in whole credits (1 credit = Rs 1, the owner's decision of 9 Dec 2026): the wallet's paise divided by 100, rounded DOWN. Only for the people who see Billing (Owner, Admin) and never
+    for a billing-exempt workspace (it is never asked to pay). None when billing v2 is off or a read fails: the page never fails for it.
+    (30 Dec 2026: this was always None: it called .get() on the BalanceOut the pricing service returns, and the error was swallowed.)"""
+    from app.pricing.routes import _exempt_known
+
     pricing = getattr(runtime, "pricing", None)
-    if pricing is None:
+    if pricing is None or ctx.role not in (Role.OWNER, Role.ADMIN):
         return None
     try:
-        paise = pricing.balance(ctx.principal.token, ctx.tenant.id).get("balance_paise")
+        if _exempt_known(runtime, ctx.principal.token, ctx.tenant.id) is not False:   # exempt, or not known: say nothing about money
+            return None
+        paise = pricing.balance(ctx.principal.token, ctx.tenant.id).balance_paise
         return max(0, int(paise) // 100) if isinstance(paise, int) and not isinstance(paise, bool) else None
     except Exception:  # noqa: BLE001 - a wallet read never fails the morning page
         return None
