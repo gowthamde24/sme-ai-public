@@ -8,6 +8,7 @@ import { leadTitle } from "@/lib/lead-desk/leads";
 import { numberEnd } from "@/lib/person-name";
 
 import { makeT, type Words } from "../../words";
+import { KeepListPlace } from "./KeepListPlace";
 import { quietButton } from "@/components/v2/quiet-button";
 
 export type ChatListProps = { words: Words; base: string; filter: ChatFilter; q: string; chats: readonly Conversation[]; waiting: ReadonlySet<string>; selectedId: string | null; now: number; olderHref: string | null; /** the list is only part of the chats (an Older page exists, or this page was reached through it): the chips then show no numbers, and the search says it looks here only */ partial?: boolean };
@@ -47,7 +48,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
           {t("chats6.none")}
         </p>
       ) : (
-        <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0" data-part="chat-list">
+        <KeepListPlace className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
           {shown.map(({ c, h }) => {
             const raw = leadTitle(c.display_name ?? c.name ?? c.company, null, t("wa.chats.customer"));
             // "Customer ending 123" is cut off before its digits in a narrow row, so every such row looked the same: the digits come last and short ("Customer …123")
@@ -89,7 +90,7 @@ export function ChatList({ words, base, filter, q, chats, waiting, selectedId, n
               </li>
             );
           })}
-        </ul>
+        </KeepListPlace>
       )}
       {olderHref ? (
         <Link href={olderHref} className={`${quietButton} self-start`}>

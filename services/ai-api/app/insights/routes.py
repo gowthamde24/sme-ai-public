@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
+from app.hardening import side_reads
 from app.pricing.inr import inr
 from app.rpc_base import RpcClient
 from app.tenancy.models import Role
@@ -169,14 +170,20 @@ def performance(ctx: Reader, runtime: RuntimeDep, days: Annotated[int, Query()] 
 
 @router.get("/billing/usage-by-employee", response_model=UsageByEmployeeOut)
 def usage_by_employee(ctx: OwnerAdmin, runtime: RuntimeDep, days: Annotated[int, Query()] = 30) -> UsageByEmployeeOut:
-    d = _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, _days(days))
+    # fast-reads (30 Dec 2026): the asked days and the 7 days for the pace are read side by side (both were read one after another); the asked days decide first, as before
+    asked = _days(days)
+    d_o, week_o = side_reads.together(
+        lambda: _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, asked),
+        lambda: None if asked == PACE_DAYS else _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, PACE_DAYS),
+    )
+    d = d_o.value()
     employees = [
         {**e, "spent_text": inr(int(e["spent_paise"])), "avg_per_call_text": inr(int(e["avg_paise_per_call"])) if e.get("avg_paise_per_call") is not None else None}
         for e in d.get("employees") or []
     ]
     s = d.get("searches") or {"spent_paise": 0, "searches": 0, "share": None}
     top = d.get("last_top_up")
-    week = d if int(d["days"]) == PACE_DAYS else _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, PACE_DAYS)
+    week = d if int(d["days"]) == PACE_DAYS else (week_o.value() if asked != PACE_DAYS else _repo(runtime).usage_by_employee(ctx.principal.token, ctx.tenant.id, PACE_DAYS))
     daily, runway = pace(week, int(d["balance_paise"]))
     return UsageByEmployeeOut.model_validate({
         "days": d["days"], "total_spent_paise": d["total_spent_paise"], "total_spent_text": inr(int(d["total_spent_paise"])), "employees": employees,

@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
+from app.hardening import side_reads
 from app.numbers.service import NumberService, PickerBlocked, display
 from app.tenancy.models import Role
 
@@ -113,32 +114,50 @@ def _blocked(exc: PickerBlocked) -> ApiError:
 def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
     # reading the workspace's own numbers needs no VoiceLink login and no picker: it has its own reader (buying, /available and /claim, still needs the service)
     reader = getattr(runtime, "number_listing", None) or _service(runtime)
-    alerts: StockAlertsOut | None
+    # fast-reads (30 Dec 2026): the stock tick, the numbers and the balance for the rent line do not depend on each other: side by side, looked at in the old order (the tick and the balance swallow
+    # their own failure as before; a failing numbers read fails the answer as before)
+    alerts_o, rows_o, money_o = side_reads.together(lambda: _stock_tick(reader, ctx), lambda: reader.numbers(ctx.principal.token, ctx.tenant.id), lambda: _rent_money(runtime, ctx))
+    alerts = alerts_o.value()
+    rows = rows_o.value()
+    return NumbersOut(numbers=[NumberOut(**n) for n in rows], stock_alerts=alerts, **_rent_line(rows, money_o.value()))
+
+
+def _stock_tick(reader: Any, ctx: TenantContext) -> StockAlertsOut | None:
     try:
-        alerts = StockAlertsOut(mobile=bool(reader.stock_alerts(ctx.principal.token, ctx.tenant.id).get("mobile")))
+        return StockAlertsOut(mobile=bool(reader.stock_alerts(ctx.principal.token, ctx.tenant.id).get("mobile")))
     except Exception as exc:  # noqa: BLE001 - the list of numbers never fails for the tick; only the class is logged
         log.warning("numbers: the stock tick could not be read (%s)", exc.__class__.__name__)
-        alerts = None
-    rows = reader.numbers(ctx.principal.token, ctx.tenant.id)
-    return NumbersOut(numbers=[NumberOut(**n) for n in rows], stock_alerts=alerts, **_rent(runtime, ctx, rows))
+        return None
 
 
-def _rent(runtime: Runtime, ctx: TenantContext, rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """The next rent against the balance (display only). Nothing when billing v2 is off or the balance cannot be read."""
-    from app.pricing.rent_outlook import rent_outlook
+def _rent_money(runtime: Runtime, ctx: TenantContext) -> tuple[bool, int, int] | None:
+    """(exempt, balance, owed) for the rent line; None when billing v2 is off or the balance cannot be read."""
     from app.pricing.routes import _billing_exempt
 
     pricing = getattr(runtime, "pricing", None)
     if pricing is None:
-        return {}
+        return None
     try:
         exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
         bal = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
-        paise, owed = bal.balance_paise, bal.owed_paise
+        return exempt, bal.balance_paise, bal.owed_paise
     except Exception as exc:  # noqa: BLE001 - the numbers page never fails for the rent line
         log.warning("numbers: the balance could not be read (%s)", exc.__class__.__name__)
+        return None
+
+
+def _rent_line(rows: list[dict[str, Any]], money: tuple[bool, int, int] | None) -> dict[str, Any]:
+    from app.pricing.rent_outlook import rent_outlook
+
+    if money is None:
         return {}
+    exempt, paise, owed = money
     return rent_outlook(rows, paise, exempt=exempt, owed_paise=owed)
+
+
+def _rent(runtime: Runtime, ctx: TenantContext, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The next rent against the balance (display only). Nothing when billing v2 is off or the balance cannot be read."""
+    return _rent_line(rows, _rent_money(runtime, ctx))
 
 
 class StockAlertIn(BaseModel):
