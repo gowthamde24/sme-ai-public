@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import { BRAND_NAME } from "@/design/brand";
 import { THEME_COOKIE, readTheme } from "@/i18n/preferences";
 import { siteT } from "@/i18n/site";
@@ -50,13 +50,13 @@ export async function IndustryScreen({ slug, lang }: { slug: string; lang: Indus
   const t = siteT(lang, launched);
   const start = launched ? signupHref() : undefined;
   return (
-    <V2Root theme={theme} lang={lang} site className="min-h-screen">
+    <SiteRoot theme={theme} lang={lang} site className="min-h-screen">
       <div id="top" data-screen="landing" data-page="industry">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("skip")}
         </a>
         {guide ? <DevGuidePage t={t} lang={lang} /> : <IndustryPage industry={found!.industry} ui={found!.ui} lang={lang} t={t} start={start} />}
       </div>
-    </V2Root>
+    </SiteRoot>
   );
 }

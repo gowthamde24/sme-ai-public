@@ -125,7 +125,7 @@ function draw(ctx: CanvasRenderingContext2D, W: number, t: number, state: OrbMot
 /**
  * the assistant, the assistant's picture: a glass sphere with ribbons of warm light flowing inside, drawn on a canvas (the one orb of the product: the Today card, the floating orb, voice mode, the live call, the setup, the home page).
  * `analyser` is a Web Audio analyser: while `listening` the ribbons follow the microphone, while `speaking` they follow the voice that is playing; without one, speaking pulses by itself and listening breathes. The drawing pauses while the orb is
- * off screen (IntersectionObserver), is capped at a device pixel ratio of 1.5, paints 30 times a second while idle (12 Dec 2026: smooth scrolling on a phone), and with "reduce motion" (or `still`) is one frame and never moves. It fills its parent (`size` puts a width and height of its own on a wrapper), so nothing jumps
+ * off screen (IntersectionObserver), is capped at a device pixel ratio of 1.5, paints 30 times a second unless it follows a real voice (smooth scrolling on a phone), and with "reduce motion" (or `still`) is one frame and never moves. It fills its parent (`size` puts a width and height of its own on a wrapper), so nothing jumps
  * when it arrives. Decorative: the name beside it says what it is.
  */
 /** The words the screens use for the circle (components/v2/Orb.tsx) and the motion each one means; mapped HERE, in the lazy chunk, so the screens carry no table of it. */
@@ -145,7 +145,6 @@ export function AssistantOrb({ state: given = "idle", size, still = false, analy
     const calm = still || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const buf = new Uint8Array(new ArrayBuffer(256));
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let visible = true;
     let frame = 0;
     let last = 0;
     const start = performance.now();
@@ -157,15 +156,19 @@ export function AssistantOrb({ state: given = "idle", size, still = false, analy
       draw(ctx, w, calm ? 1.3 : (now - start) / 1000, s, level(a, buf));
     };
     const loop = (now: number) => {
-      // idle ribbons move slowly: 30 frames a second is enough; listening and speaking follow the voice at the screen's own rate
-      if (visible && (live.current.state !== "idle" || now - last >= 1000 / 30 - 2)) {
+      // 30 frames a second is enough for ribbons that move by themselves; only a real voice (an analyser) is followed at the screen's own rate (30 Dec 2026: the website's first screen drew its orb 60 to 120 times a second)
+      if ((live.current.analyser && live.current.state !== "idle") || now - last >= 1000 / 30 - 2) {
         last = now;
         paint(now);
       }
       frame = requestAnimationFrame(loop);
     };
     paint(start);
-    const io = typeof IntersectionObserver === "undefined" || calm ? null : new IntersectionObserver((es) => void (visible = es[0].isIntersecting));
+    const io = typeof IntersectionObserver === "undefined" || calm ? null : new IntersectionObserver((es) => {
+      // off screen there is no loop at all: a waiting loop still wakes the page for every frame, also while it scrolls
+      cancelAnimationFrame(frame);
+      if (es[es.length - 1].isIntersecting) frame = requestAnimationFrame(loop);
+    });
     io?.observe(el);
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => paint(performance.now()));
     ro?.observe(el);

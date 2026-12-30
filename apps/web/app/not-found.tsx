@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 
 import { ProblemView } from "@/components/v2/app/robust/ProblemView";
 import { notFoundMain, notFoundRoot } from "@/components/v2/app/ui";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import { getLang } from "@/i18n/get-lang";
 import { THEME_COOKIE, readTheme } from "@/i18n/preferences";
 import { htmlLangFor } from "@/lib/site/html-lang";
@@ -38,8 +38,8 @@ export default async function NotFound() {
   const email = await emailIfSignedIn();
   const note = email ? (dict["nfp.signed_in"] ?? "Signed in as {email}.").replace("{email}", email) : null;
   return (
-    <V2Root lang={lang} className={notFoundRoot}>
+    <SiteRoot lang={lang} className={notFoundRoot}>
       <ProblemView kind={404} labels={labels} className={notFoundMain} note={note} />
-    </V2Root>
+    </SiteRoot>
   );
 }

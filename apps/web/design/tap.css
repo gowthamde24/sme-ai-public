@@ -1,0 +1,22 @@
+/* ==========================================================================
+   A tapped menu row is current at once (30 Dec 2026, job fast-taps; components/v2/app/tap-mark.ts): while a tap is on its way (<html data-tapping>) the row that was current looks idle and the row tapped (data-tapped) looks current; the phone's
+   More tab is lit when the tapped row is one of its sheet's (data-tap-more). The attributes go when the page has changed. Plain CSS on purpose: no script of the page is needed for it.
+   Tailwind's utilities are `important` AND in a layer (design/v2.css), and for !important the cascade is reversed: a layered important rule beats an unlayered one whatever its specificity (the same trap as design/ds.css, "PHONE PASS SLICE"). Only an earlier layer beats
+   `utilities`, so every rule here sits in `@layer theme` (declared before it) with !important. e2e/visual/tap-style.mjs proves it with the computed styles. The tint is the same 10% of the brand colour the current row of the design menu has (`bg-brand/10`; the
+   design system v6 makes --v2-brand-bg transparent, so that token cannot be it); the tint sits in its own @supports block (the build adds a solid fallback after a color-mix line): a browser without color-mix has no tint, never a solid brand background behind brand text.
+   ========================================================================== */
+@layer theme {
+  html[data-tapping] a[data-nav-row][aria-current="page"]:not([data-tapped]) { background: transparent !important; color: var(--v2-ink) !important; font-weight: 500 !important; }
+  html[data-tapping] a[data-nav-row][aria-current="page"]:not([data-tapped]) > span[aria-hidden="true"].absolute { display: none !important; }
+  html[data-tapping] a[data-nav-row][data-tapped] { background: transparent !important; color: var(--v2-brand-text) !important; font-weight: 600 !important; }
+  @supports (color: color-mix(in oklab, red, blue)) {
+    html[data-tapping] a[data-nav-row][data-tapped] { background: color-mix(in oklab, var(--v2-brand) 10%, transparent) !important; }
+  }
+  html[data-tapping] a[data-bar-tab][aria-current="page"]:not([data-tapped]) { color: var(--v2-muted) !important; box-shadow: none !important; }
+  html[data-tapping] a[data-bar-tab][aria-current="page"]:not([data-tapped]) > span[aria-hidden="true"].absolute { display: none !important; }
+  html[data-tapping] a[data-bar-tab][data-tapped] { color: var(--v2-brand-text) !important; box-shadow: inset 0 2px 0 var(--v2-brand-text) !important; }
+  html[data-tapping]:not([data-tap-more]) [data-bar-tab="more"] { color: var(--v2-muted) !important; }
+  html[data-tapping]:not([data-tap-more]) [data-bar-tab="more"] > span[aria-hidden="true"].absolute { display: none !important; }
+  html[data-tap-more] [data-bar-tab="more"] { color: var(--v2-brand-text) !important; box-shadow: inset 0 2px 0 var(--v2-brand-text) !important; }
+  html[data-tap-more] a[data-bar-tab][aria-current="page"]:not([data-tapped]) { color: var(--v2-muted) !important; box-shadow: none !important; }
+}

@@ -36,6 +36,20 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("summarySkip", () => {
+  const base = { role: "owner" as const, finderOn: true, outreachOn: true, tasksOn: true, leadsOn: true };
+  it("design v6 also skips the first free time and the weekly usage (it draws neither), once each, for every role", async () => {
+    const { sum } = await load();
+    for (const role of ["owner", "admin", "sales"] as const) {
+      const skip = sum.summarySkip({ ...base, role, v6: true });
+      expect(skip).toEqual(expect.arrayContaining(["visit_slots", "ai_usage_week"]));
+      expect(new Set(skip).size).toBe(skip.length);
+    }
+    expect(sum.summarySkip({ ...base, v6: false })).not.toContain("visit_slots");
+    expect(sum.summarySkip(base)).not.toContain("visit_slots");
+  });
+});
+
 describe("the Today summary reader (TODAY_SUMMARY_SCREENS=1)", () => {
   it("after the page primed it, the routes the summary ran are answered from the ONE request, with the same path and query", async () => {
     f.mockImplementation(async () => json({ as_of: AS_OF, sections: { today: ok({ t: 1 }), visits_today: ok({ v: 1 }), visit_slots: ok({ s: 1 }), visits_proposed: ok({ p: 1 }), quotes: ok([{ id: Q1 }]), lead_desk_tasks: ok([]), lead_finder_prospects: ok({ items: [] }) } }));
@@ -52,6 +66,26 @@ describe("the Today summary reader (TODAY_SUMMARY_SCREENS=1)", () => {
     expect(calls(f)).toEqual([SUMMARY]);
   });
 
+  it("a route the summary cannot hold is asked AT ONCE, without waiting for the summary (job fast-taps: every other read of Today waited for it)", async () => {
+    let finishSummary: (r: Response) => void = () => undefined;
+    f.mockImplementation((url: string) => (String(url).includes("/today/summary") ? new Promise<Response>((resolve) => (finishSummary = resolve)) : Promise.resolve(json({ n: 1 }))));
+    const { client, sum } = await load();
+    sum.primeTodaySummary("tok", T, []);
+    const get = (p: string) => client.apiRequest(`/v1/tenants/${T}${p}`, "tok");
+    // the summary is still on its way: these three are not sections of it and must not wait for it
+    expect(await get("/nav-counts")).toEqual({ n: 1 });
+    expect(await get("/today/morning")).toEqual({ n: 1 });
+    expect(await get("/jobs/today")).toEqual({ n: 1 });
+    expect(await get("/visits?from=2026-11-12&to=2026-11-18")).toEqual({ n: 1 }); // (the next seven days: another query than the proposals')
+    // one that IS a section still waits for the answer
+    let got: unknown = "pending";
+    const quotes = get("/quotes?limit=50").then((b) => (got = b));
+    await Promise.resolve();
+    expect(got).toBe("pending");
+    finishSummary(json({ as_of: AS_OF, sections: { quotes: ok([{ id: Q1 }]) } }));
+    await quotes;
+    expect(got).toEqual([{ id: Q1 }]);
+  });
   it("sends `skip` for the parts the page will not draw, and never asks for them (the route is asked on its own)", async () => {
     f.mockImplementation(async (url: string) => (String(url).includes("/today/summary") ? json({ as_of: AS_OF, sections: { today: ok({}) } }) : json({ own: true })));
     const { client, sum } = await load();

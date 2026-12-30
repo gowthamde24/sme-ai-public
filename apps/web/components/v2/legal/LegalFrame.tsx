@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { SiteLangSelect } from "@/components/v2/controls/SiteLangSelect";
 import { container } from "@/components/v2/landing/ui";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import { Wordmark } from "@/components/v2/Wordmark";
 import { BRAND_NAME } from "@/design/brand";
 import { requestHost } from "@/lib/seo/index-rule";
@@ -27,7 +27,7 @@ export async function LegalFrame({ children }: { children: ReactNode }) {
   const back = homeHref(requestHost(await headers()));
   const text = lang === "ta" ? "en" : lang; // the words of the frame are English for a Tamil visitor (no Tamil legal words)
   return (
-    <V2Root theme="light" lang={lang} className="min-h-dvh">
+    <SiteRoot theme="light" lang={lang} className="min-h-dvh">
       <div data-screen="legal" className="flex min-h-dvh flex-col">
         <a href="#main" lang={text} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("legal.skip")}
@@ -55,6 +55,6 @@ export async function LegalFrame({ children }: { children: ReactNode }) {
           <LegalLinks lang={lang} className={`${container} py-4`} />
         </footer>
       </div>
-    </V2Root>
+    </SiteRoot>
   );
 }

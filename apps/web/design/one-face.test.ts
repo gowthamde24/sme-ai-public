@@ -31,7 +31,7 @@ describe("the product draws in one face", () => {
   it("the display stack IS the sans stack, and the font loader loads Plus Jakarta Sans as its only Latin face", () => {
     const tokens = read(path.join(ROOT, "design/tokens.css"));
     expect(tokens).toMatch(/--v2-font-display-stack:\s*var\(--v2-font-sans-stack\);/);
-    expect(read(path.join(ROOT, "design/v2.css"))).toMatch(/--font-display:\s*var\(--v2-font-display-stack\);/);
+    expect(read(path.join(ROOT, "design/v2-theme.css"))).toMatch(/--font-display:\s*var\(--v2-font-display-stack\);/);
     const loader = read(path.join(ROOT, "design/fonts.ts"));
     expect(loader).toMatch(/import \{ Plus_Jakarta_Sans \} from "next\/font\/google";/);
     expect(loader).not.toMatch(/Grotesque|Bricolage/);

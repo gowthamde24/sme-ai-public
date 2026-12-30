@@ -38,16 +38,17 @@ const TONE: Record<Badge["tone"], string> = {
  * Staging, 12 Nov 2026: one Today load made the browser prefetch about 40 routes (every menu link, twice), each a full server render of that route's layout with its reads of the API; they ran in front of the person's next click and used the
  * API's capacity during calls. `prefetch={false}` never prefetches (not on hover either, Next 16), so this turns it on for the ONE link the person is about to use. It owns `onPointerEnter` and `onFocus` (its callers pass neither).
  */
-export function IntentLink(props: ComponentProps<typeof Link>) {
-  const [warm, setWarm] = useState(false);
+export function IntentLink({ hot, ...props }: ComponentProps<typeof Link> & { /** The phone's bottom bar and the More sheet: their rows ask for the page's frame as soon as they are drawn (only the frame, about 2 KB: nothing of the page's data). */ hot?: boolean }) {
+  const [warm, setWarm] = useState(hot);
   const on = () => setWarm(true);
   return <Link {...props} prefetch={warm ? null : false} onPointerEnter={on} onFocus={on} />;
 }
 
-export function NavLink({ item, tenantId, on, labels, badge = null, collapsed = false, onNavigate, own = {}, design = false }: { item: MenuRow | NavItem; tenantId: string; on: boolean; labels?: Labels; badge?: Badge | null; collapsed?: boolean; onNavigate?: () => void; own?: Readonly<Record<string, string>>; /** The design menu (v4 desktop, v6): the tinted current row, no bar at its edge. */ design?: boolean }) {
+export function NavLink({ hot, item, tenantId, on, labels, badge = null, collapsed = false, onNavigate, own = {}, design = false }: { item: MenuRow | NavItem; tenantId: string; on: boolean; labels?: Labels; badge?: Badge | null; collapsed?: boolean; onNavigate?: () => void; own?: Readonly<Record<string, string>>; /** The design menu (v4 desktop, v6): the tinted current row, no bar at its edge. */ design?: boolean  ; /** Ask for the page's frame as soon as the row is drawn (the More sheet). */ hot?: boolean }) {
   const text = rowWord(item, labels, own);
+  const href = hrefOf(item, tenantId);
   return (
-    <IntentLink href={hrefOf(item, tenantId)} aria-current={on ? "page" : undefined} title={collapsed ? text : undefined} data-tip={collapsed ? text : undefined} onClick={onNavigate} data-nav-row={item.id} className={`${itemBase} ${collapsed ? "justify-center px-0" : ""} ${on ? (design ? itemCurrentTint : itemCurrent) : itemIdle}`}>
+    <IntentLink hot={hot} href={href} aria-current={on ? "page" : undefined} title={collapsed ? text : undefined} data-tip={collapsed ? text : undefined} onClick={onNavigate} data-nav-row={item.id} className={`${itemBase} ${collapsed ? "justify-center px-0" : ""} ${on ? (design ? itemCurrentTint : itemCurrent) : itemIdle}`}>
       {on && !design ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-edge" /> : null}
       <NavIcon name={item.icon} />
       <span data-nav-label="" className={collapsed ? "sr-only" : "min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]"}>{text}</span>
@@ -119,7 +120,7 @@ const readFoldedHere = () => foldedHere;
  * The menu (sidebar v2): the groups OVERVIEW, SELL, BUSINESS, AI TEAM and SETUP, each with its heading; a heading folds its group (remembered in this browser; the group of the current page never folds away). One drawing for the
  * side menu and the phone's More sheet. `counts` = C1's nav-counts (every number null until they arrive: no badges); `waiting` = the frame's own Today count, used until they do.
  */
-export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = null, counts = NO_COUNTS, collapsed = false, onNavigate, own = {}, foldable = true, design = false, assistant = null }: { /** Design system v6: the state shown as a chip on the row that has `status: "assistant"`. */ assistant?: AssistantBadgeState | null; /** app v4's desktop menu (owner, 7 Nov 2026): small plain headings that never fold, and the design's chips (a number, a dot for a live call, "N new"). */ design?: boolean; groups: readonly MenuGroup[]; tenantId: string; activeItemId: string | null; labels?: Labels; waiting?: number | null; counts?: NavCounts; collapsed?: boolean; onNavigate?: () => void; /** The business type's own words (`ownWords`). */ own?: Readonly<Record<string, string>>; foldable?: boolean }) {
+export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = null, counts = NO_COUNTS, collapsed = false, onNavigate, own = {}, foldable = true, design = false, assistant = null, hot }: { /** Design system v6: the state shown as a chip on the row that has `status: "assistant"`. */ assistant?: AssistantBadgeState | null; /** app v4's desktop menu (owner, 7 Nov 2026): small plain headings that never fold, and the design's chips (a number, a dot for a live call, "N new"). */ design?: boolean; groups: readonly MenuGroup[]; tenantId: string; activeItemId: string | null; labels?: Labels; waiting?: number | null; counts?: NavCounts; collapsed?: boolean; onNavigate?: () => void; /** The business type's own words (`ownWords`). */ own?: Readonly<Record<string, string>>; foldable?: boolean  ; /** The More sheet: every row asks for its page's frame as soon as the sheet is open (only the frame, about 2 KB each, no API read), so a tap on one has its frame at once. */ hot?: boolean }) {
   // the folded groups of this browser (the first, server render: none)
   const text = useSyncExternalStore(subscribeFold, foldSnapshot, () => "[]");
   const folded = foldable ? (readFoldedHere() ?? parseFolded(text)) : [];
@@ -150,7 +151,7 @@ export function NavGroups({ groups, tenantId, activeItemId, labels, waiting = nu
             {isFolded ? null : (
               <div className="space-y-0.5">
                 {g.items.map((i) => (
-                  <NavLink key={i.id} item={i} tenantId={tenantId} on={activeItemId === i.id} labels={labels} badge={"status" in i && i.status === "assistant" ? (assistant ? { text: say(`nav.assistant.${assistant}`, assistant === "live" ? "Live" : assistant === "in_training" ? "In training" : assistant === "paused" ? "Paused" : "Not live", {}), tone: assistant === "live" ? "green" : assistant === "in_training" ? "soft" : "quiet" } : null) : (design ? badgeOfDesign : badgeOf)(i.count, counts, waiting, say)} collapsed={collapsed} onNavigate={onNavigate} own={own} design={design} />
+                  <NavLink key={i.id} hot={hot} item={i} tenantId={tenantId} on={activeItemId === i.id} labels={labels} badge={"status" in i && i.status === "assistant" ? (assistant ? { text: say(`nav.assistant.${assistant}`, assistant === "live" ? "Live" : assistant === "in_training" ? "In training" : assistant === "paused" ? "Paused" : "Not live", {}), tone: assistant === "live" ? "green" : assistant === "in_training" ? "soft" : "quiet" } : null) : (design ? badgeOfDesign : badgeOf)(i.count, counts, waiting, say)} collapsed={collapsed} onNavigate={onNavigate} own={own} design={design} />
                 ))}
               </div>
             )}

@@ -39,7 +39,30 @@ const BEFORE = /^\d{4}-\d{2}-\d{2}T[0-9:.+Z-]{4,40}$/;
  * The Chats page of design system v6 (DESIGN_V6), for /chats and /chats/[leadId] alike: the chats the API sent, the replies waiting for the owner's OK (the outbox's approvals, Owner and Admin), and for the open chat its thread, its customer and the customer's timeline. The role is the one the
  * page already read (Owner, Admin, Sales). Owner and Admin send, edit and decline the waiting reply and may flip the assistant; Sales reads and writes their own replies. A part that cannot be read says so in its place and the rest still draws. Nothing is sent from here by itself.
  */
-export async function ChatsV6Page(o: { token: string; tenantId: string; role: string; userId: string; leadId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
+const beforeOf = (sp: Record<string, string | string[] | undefined>): string | null => {
+  const raw = first(sp.before);
+  return raw && BEFORE.test(raw) ? raw : null;
+};
+
+/**
+ * The reads of the list that need nothing of the person's role: started by the page AT ONCE, in the same breath as its read of the workspace (job fast-taps, 30 Dec 2026: the page used to read the workspace first and only then the chats,
+ * two round trips one after the other on every tap). `approvals` is asked for everyone who is not a viewer; the page draws it only for those who may see it, and a viewer never reaches the page's drawing (they get the notice).
+ */
+export function startChatsV6Reads(o: { token: string; tenantId: string; searchParams: Record<string, string | string[] | undefined> }) {
+  const { token, tenantId } = o;
+  const reads = {
+    list: settle(() => listConversations(token, tenantId, { limit: 50, before: beforeOf(o.searchParams) })),
+    approvals: settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })),
+    off: readOffList(),
+    sending: settle(() => getOutboxSettings(token, tenantId)),
+  };
+  // `settle` lets a refused session through (it goes to sign-in where the page awaits it): a read that is never awaited (the viewer's, the approvals of a role that does not decide) or that rejects before the page gets to it must not be an unhandled rejection
+  for (const p of Object.values(reads)) p.catch(() => undefined);
+  return reads;
+}
+export type ChatsEarly = ReturnType<typeof startChatsV6Reads>;
+
+export async function ChatsV6Page(o: { token: string; tenantId: string; role: string; userId: string; leadId: string | null; searchParams: Record<string, string | string[] | undefined>; /** The reads the page already started (startChatsV6Reads), so they run beside its read of the workspace. */ early?: ChatsEarly }) {
   const { token, tenantId, role } = o;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
@@ -50,7 +73,8 @@ export async function ChatsV6Page(o: { token: string; tenantId: string; role: st
   const asked = o.leadId && isCanonicalUuid(o.leadId) ? o.leadId : null;
   const decider = role === "owner" || role === "admin";
 
-  const [list, approvals, off, sending] = await Promise.all([settle(() => listConversations(token, tenantId, { limit: 50, before })), decider || role === "sales" ? settle(() => listOutboxApprovals(token, tenantId, { limit: 50 })) : Promise.resolve(null), readOffList(), settle(() => getOutboxSettings(token, tenantId))]);
+  const started = o.early ?? startChatsV6Reads({ token, tenantId, searchParams: o.searchParams });
+  const [list, approvals, off, sending] = await Promise.all([started.list, decider || role === "sales" ? started.approvals : Promise.resolve(null), started.off, started.sending]);
   // C1 #1849 (28 Dec 2026): Sales may also read, send, edit and decline the waiting messages of a chat. The right is taken from the API's answer, not from the role's name: where the API still refuses Sales the list, they decide nothing (as before)
   const mayDecide = decider || (role === "sales" && approvals?.ok === true);
   const waitingBy = new Map<string, OutboxMessage>();

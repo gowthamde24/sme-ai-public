@@ -1,5 +1,5 @@
 import { container, lead } from "@/components/v2/site/ui";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import type { SiteLang } from "@/i18n/lang";
 import type { Theme } from "@/i18n/preferences";
 import { siteT } from "@/i18n/site";
@@ -15,7 +15,7 @@ export function SiteNotFound({ lang, theme }: { lang: SiteLang; theme?: Theme })
   const t = siteT(lang);
   return (
     // the same wrapper as SiteShell's home variant (which draws no header or footer). NOT SiteShell itself: not-found is part of EVERY route, and importing the shell put the header's and footer's client parts into every app page's first load.
-    <V2Root theme={theme} lang={lang} site className="min-h-screen">
+    <SiteRoot theme={theme} lang={lang} site className="min-h-screen">
       <div id="top" data-screen="landing" data-dots="" data-page="home">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("skip")}
@@ -40,6 +40,6 @@ export function SiteNotFound({ lang, theme }: { lang: SiteLang; theme?: Theme })
       </section>
         </main>
       </div>
-    </V2Root>
+    </SiteRoot>
   );
 }

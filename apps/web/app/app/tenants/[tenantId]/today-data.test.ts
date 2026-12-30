@@ -67,6 +67,25 @@ beforeEach(() => {
   getAiUsageWeek.mockResolvedValue({ week_percent: 12, resets_at_week: "2026-10-18T18:30:00Z" });
 });
 
+describe("readToday with `lean` (design system v6): what the page never draws is not asked for", () => {
+  it("makes no read for the overnight digest, the first free time or the weekly usage, and still asks for what is drawn", async () => {
+    const data = await readToday("tok", T, "owner", Date.now, { lean: true });
+    expect(listOutboxMessages).not.toHaveBeenCalled();
+    expect(getSlots).not.toHaveBeenCalled();
+    expect(getAiUsageWeek).not.toHaveBeenCalled();
+    expect(getTodayVisits).toHaveBeenCalledTimes(1); // "Your day"
+    expect(getOutboxSettings).toHaveBeenCalledTimes(1); // the stopped-sending banner
+    expect(data.digest).toBeNull();
+    expect(data.needs?.length).toBeGreaterThan(0);
+  });
+  it("the older look (not lean) keeps all three", async () => {
+    await readToday("tok", T, "owner");
+    expect(listOutboxMessages).toHaveBeenCalled();
+    expect(getSlots).toHaveBeenCalled();
+    expect(getAiUsageWeek).toHaveBeenCalled();
+  });
+});
+
 describe("readToday: the cards", () => {
   it("makes one card per item in the API's order, with the words of a message and the reason of a call joined by id", async () => {
     const data = await readToday("tok", T, "owner");

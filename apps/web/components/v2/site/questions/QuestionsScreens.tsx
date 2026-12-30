@@ -7,7 +7,7 @@ import "@/design/v9.css";
 
 import { JsonLd, faqLd } from "@/components/v2/site/JsonLd";
 import { V9Ftr, V9Hdr } from "@/components/v2/site/v9/generated";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import { BRAND_NAME } from "@/design/brand";
 import { THEME_COOKIE, readTheme } from "@/i18n/preferences";
 import { siteT } from "@/i18n/site";
@@ -46,7 +46,7 @@ const themeNow = async () => readTheme((await cookies()).get(THEME_COOKIE)?.valu
 function Frame({ children, page, theme }: { children: React.ReactNode; page: string; theme: Awaited<ReturnType<typeof themeNow>> }) {
   const t = siteT("en");
   return (
-    <V2Root theme={theme} lang="en" site className="min-h-screen">
+    <SiteRoot theme={theme} lang="en" site className="min-h-screen">
       <div id="top" data-screen="landing" data-page={page}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("skip")}
@@ -59,7 +59,7 @@ function Frame({ children, page, theme }: { children: React.ReactNode; page: str
           <V9Ftr t={t} lang="en" home="/" />
         </div>
       </div>
-    </V2Root>
+    </SiteRoot>
   );
 }
 

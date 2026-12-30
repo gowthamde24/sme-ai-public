@@ -43,7 +43,22 @@ const cursorOf = (raw: string | string[] | undefined): string | null => {
  * The Calls page of design system v6 (DESIGN_V6), for /calls and /calls/[callId] alike: the list the API sent, the filters from the address, and the open call (its detail, and its customer's timeline for the outcome card). The role is the one the page already read. Owner and Admin
  * get Teach this (when TEACH_SCREENS is on), Approve, Whisper, Take over and End; Sales reads the list and the summary (the API gives Sales no transcript); a Viewer never gets here. A part that cannot be read says so in its place and the rest still draws.
  */
-export async function CallsV6Page(o: { token: string; tenantId: string; role: string; callId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
+/**
+ * The reads of the Calls page that need nothing of the person's role: started by the page AT ONCE, beside its read of the workspace (job fast-taps, 30 Dec 2026: the list, the counts and the rules' hours were asked only after the workspace had answered, and the opened
+ * call after those). The opened call is asked beside the list, not after it; its customer's timeline needs the call's own answer and stays after it.
+ */
+export function startCallsV6Reads(o: { token: string; tenantId: string; callId: string | null; searchParams: Record<string, string | string[] | undefined> }) {
+  const { token, tenantId } = o;
+  const query = parseCallsQuery(o.searchParams);
+  const cursor = cursorOf(o.searchParams.cursor);
+  const callId = o.callId && isCanonicalUuid(o.callId) ? o.callId : null;
+  const settled = Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId), callsPanel() ? readLimitsRaw({ token, tenantId }) : Promise.resolve(null)]);
+  const call = callId ? getCall(token, tenantId, callId).then((c) => ({ ok: true as const, c }), (error: unknown) => ({ ok: false as const, error })) : null;
+  return { settled, call };
+}
+export type CallsEarly = ReturnType<typeof startCallsV6Reads>;
+
+export async function CallsV6Page(o: { token: string; tenantId: string; role: string; callId: string | null; searchParams: Record<string, string | string[] | undefined>; /** The reads the page already started (startCallsV6Reads), so they run beside its read of the workspace. */ early?: CallsEarly }) {
   const { token, tenantId, role } = o;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
@@ -60,11 +75,15 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   // CALLS_PANEL: the rules, and (for the Owner and Admin, where BROWSER_VOICE is on) the browser test call with the words of the talk body it draws
   const panel = callsPanel();
   const hear = panel && writer && browserVoice();
-  const practising = hear ? await practiceEmployees(token, tenantId) : [];
+  // the lines of the browser test call are asked beside the list, not before it
+  const practisingAsked = hear ? practiceEmployees(token, tenantId) : Promise.resolve([] as Awaited<ReturnType<typeof practiceEmployees>>);
+  practisingAsked.catch(() => undefined); // (a rejection that lands while the page waits is not lost: it raises where the page awaits it)
+  const started = o.early ?? startCallsV6Reads({ token, tenantId, callId: o.callId, searchParams: o.searchParams });
   const words = wordsFor(lang, ["calls6.", "cpl.", "cb.", "calling.rules.", "ph.", "oc.", "outcome.cat.", "outcome.result.", "dst.teach", "today.err.", ...(mayBookFromCall(role) ? ["visits.slot.", "visits.closed.", "visits.wa."] : []), ...(simple ? ["jobs.pg.calls."] : []), ...(panel ? ["cpn.hear."] : []), ...(hear ? ["pr.", ...TALK_WORDS, "tt.practice."] : [])], ["cs.open", "li.reload", "dta.btn.working", "lsrc.copy", "lsrc.copied", ...(simple ? ["jobs.pg.more"] : [])]);
   const now = clock();
   // the tabs' counts come with the list; an API without the counts route (404) or one that cannot be read leaves the tabs out and the plain list stays
-  const [listed, counted, limitsRead] = await Promise.allSettled([listCalls(token, tenantId, cursor, query.bucket), getCallCounts(token, tenantId), panel ? readLimitsRaw({ token, tenantId }) : Promise.resolve(null)]);
+  const [listed, counted, limitsRead] = await started.settled;
+  const practising = await practisingAsked;
   // the business's own calling hours under the rules' "10:00 to 21:00" (app audit 22 Dec, item 22)
   const ownHours = ownCallHours(limitsRead.status === "fulfilled" ? limitsRead.value : null, (k, v) => (words[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => v?.[n] ?? ""));
   let counts: CallCounts | null = null;
@@ -73,13 +92,10 @@ export async function CallsV6Page(o: { token: string; tenantId: string; role: st
   if (counted.status === "fulfilled") counts = counted.value;
   else if (counted.reason instanceof ApiAuthError) redirect("/login");
   // the opened call is the one in the address and no other: the plain page opens nothing (owner, 27 Dec 2026)
-  if (callId) {
-    try {
-      call = await getCall(token, tenantId, callId);
-    } catch (error) {
-      if (error instanceof ApiAuthError) redirect("/login");
-      call = null;
-    }
+  if (callId && started.call) {
+    const got = await started.call;
+    if (got.ok) call = got.c;
+    else if (got.error instanceof ApiAuthError) redirect("/login");
   }
   if (call?.leadId && !call.live) {
     timeline = await fetchTimeline(token, tenantId, call.leadId, null, 30).then((p) => p.items).catch((e) => (e instanceof ApiAuthError ? redirect("/login") : null));
