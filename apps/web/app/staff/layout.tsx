@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { v2FontClassName } from "@/design/fonts";
 import { staffConsole } from "@/lib/screens/flag";
 
+import "@/design/v2.css"; // the root layout carries only the website's part of it (design/v2-site.css)
 import "./staff.css";
 import "./staff-360.css";
 

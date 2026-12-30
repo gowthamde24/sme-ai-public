@@ -33,7 +33,7 @@ describe("the app dictionary stays out of the shared server graph", () => {
     ...sources(path.join(WEB, "app", "(legal)")),
     ...sources(path.join(WEB, "app", "[first]")),
     ...["auth", "legal", "site", "landing", "controls", "pwa", "robust"].flatMap((d) => (d === "robust" ? sources(path.join(WEB, "components", "v2", "app", "robust")) : sources(path.join(WEB, "components", "v2", d)))),
-    path.join(WEB, "components", "v2", "V2Root.tsx"),
+    ...["V2Root.tsx", "V2Frame.tsx", "SiteRoot.tsx"].map((f) => path.join(WEB, "components", "v2", f)),
   ];
   it("no shared file imports the app dictionary statically", () => {
     expect(shared.length).toBeGreaterThan(40);

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "@/design/v9.css";
 
 import { V9Ftr, V9Hdr } from "@/components/v2/site/v9/generated";
-import { V2Root } from "@/components/v2/V2Root";
+import { SiteRoot } from "@/components/v2/SiteRoot";
 import type { SiteT } from "@/i18n/site";
 import type { SiteLang } from "@/i18n/lang";
 import { shownLangs } from "@/i18n/site-lang";
@@ -29,7 +29,7 @@ export function SiteShell({ lang, t, target, children, start: signup }: { lang: 
     cta: { href: start.href, label: start.label, short: web || signup ? t("v9.hdr.9.short") : start.label },
   };
   return (
-    <V2Root theme="light" lang={lang} site className="min-h-screen">
+    <SiteRoot theme="light" lang={lang} site className="min-h-screen">
       <div id="top" data-screen="landing" {...(target.kind === "home" ? { "data-dots": "" } : {})} data-page={target.kind === "home" ? "home" : target.kind === "page" ? target.page : target.kind === "article" ? "help-article" : "business"}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-charcoal focus:px-4 focus:py-3 focus:text-on-charcoal">
           {t("skip")}
@@ -48,6 +48,6 @@ export function SiteShell({ lang, t, target, children, start: signup }: { lang: 
           </>
         )}
       </div>
-    </V2Root>
+    </SiteRoot>
   );
 }

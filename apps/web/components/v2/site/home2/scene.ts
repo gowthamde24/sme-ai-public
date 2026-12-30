@@ -61,7 +61,18 @@ function loop(now: number): void {
     lastPaint = now;
     for (const s of scenes) if (s.visible) paint(s, now);
   }
-  frame = scenes.size ? requestAnimationFrame(loop) : 0;
+  frame = 0;
+  wake();
+}
+
+/** The loop runs only while a scene is on screen: a waiting loop still wakes the page for every frame, also while it scrolls. The observer wakes it again. */
+function wake(): void {
+  if (frame) return;
+  for (const s of scenes)
+    if (s.visible) {
+      frame = requestAnimationFrame(loop);
+      return;
+    }
 }
 
 /** Registers a canvas: it is painted while on screen. Returns the function that removes it. */
@@ -83,6 +94,7 @@ export function addScene(el: HTMLCanvasElement, draw: SceneDraw): () => void {
               sc.visible = e.isIntersecting;
               if (sc.visible) paint(sc, performance.now()); // the first frame when it comes near (and the only one with "reduce motion")
             }
+        if (!calmKept()) wake();
       },
       { rootMargin: "200px 0px" },
     );
@@ -101,7 +113,7 @@ export function addScene(el: HTMLCanvasElement, draw: SceneDraw): () => void {
       if (scenes.has(s) && !s.visible && !s.drawn) paint(s, performance.now(), true);
     });
   }
-  if (!calm && !frame) frame = requestAnimationFrame(loop);
+  if (!calm) wake();
   return () => {
     scenes.delete(s);
     io?.unobserve(el);
