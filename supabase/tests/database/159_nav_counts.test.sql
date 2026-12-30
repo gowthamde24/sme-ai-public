@@ -12,7 +12,7 @@ exception when others then return 'ERR:' || sqlstate;
 end $$;
 
 select ok(pg_temp.q('a_owner', $q$select public.nav_counts(%L)::text$q$) like '{%', 'A1 the Owner reads the counts');
-select is(pg_temp.q('a_owner', $q$select (select count(*) from jsonb_object_keys(public.nav_counts(%L)))::text$q$), '14', 'A2 the fourteen fields of the contract');
+select is(pg_temp.q('a_owner', $q$select (select count(*) from jsonb_object_keys(public.nav_counts(%L)))::text$q$), '15', 'A2 the fifteen fields of the contract (visit_repeats: migration 20261231998891)');
 select is(pg_temp.q('b_owner', format($q$select public.nav_counts(%L)::text$q$, tests.tid('a'))), 'ERR:42501', 'A3 another workspace''s Owner: refused');
 select is(pg_temp.q('outsider', $q$select public.nav_counts(%L)::text$q$), 'ERR:42501', 'A4 a non-member: refused');
 
