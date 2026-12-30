@@ -125,6 +125,7 @@ def opt_in(today: dt.date) -> list[Wave1]:
         Wave1("example_data", ALL, "/example-data", ttl=30.0),
         Wave1("outcomes_totals", ALL, "/outcomes/totals"),
         Wave1("morning", ALL, "/today/morning"),   # 9 Dec 2026: the owner's morning page in one section (docs/contracts/today-morning.md)
+        Wave1("visit_changes", STAFF, "/visit-changes"),   # fast-reads (30 Dec 2026): exactly the read apps/web/lib/api/visit-changes.ts makes (Owner, Admin, Sales; a Viewer: not_for_you, as the route refuses)
     ]
 
 
