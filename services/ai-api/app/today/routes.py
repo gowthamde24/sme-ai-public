@@ -251,6 +251,9 @@ def _followups_on(runtime: Runtime, ctx: TenantContext) -> bool | None:
 
 def _rows_not_calls(runtime: Runtime, ctx: TenantContext, raw: dict[str, Any]) -> dict[str, Any]:
     """`needs_you` as the rows a person has to handle: the same customer asking again for the same visit is one. Two more reads, and only when two things or more wait; when they fail the number stays the database's and `visit_repeats` is null."""
+    if "visit_repeats" in raw:
+        # fast-reads (30 Dec 2026, migration 20261231998891): the database already took the repeats off by the same rule; an older database leaves the key out and this falls back to the two reads
+        return raw
     waiting = raw.get("needs_you")
     if not isinstance(waiting, int) or waiting < 2:
         return raw
@@ -273,10 +276,12 @@ def get_nav_counts(ctx: AnyMember, runtime: RuntimeDep) -> dict[str, Any]:
         hit = _nav_cache.get(key)
         if hit is not None and now - hit[0] < NAV_TTL_S:
             return hit[1]
-    raw = _repo(runtime).nav_counts(ctx.principal.token, ctx.tenant.id)
+    # fast-reads (30 Dec 2026): whether follow-ups are on does not depend on the counts: read beside them (it swallows its own failure, as before)
+    counts, followups = side_reads.together(lambda: _repo(runtime).nav_counts(ctx.principal.token, ctx.tenant.id), lambda: _followups_on(runtime, ctx))
+    raw = counts.value()
     if not isinstance(raw, dict):
         raise ApiError(502, "upstream_error", "The counts could not be read.")
-    out = NavCountsOut.model_validate({**_rows_not_calls(runtime, ctx, raw), "followups_on": _followups_on(runtime, ctx)}).model_dump(mode="json")
+    out = NavCountsOut.model_validate({**_rows_not_calls(runtime, ctx, raw), "followups_on": followups.value()}).model_dump(mode="json")
     with _nav_lock:
         if len(_nav_cache) >= _NAV_MAX:
             _nav_cache.clear()
