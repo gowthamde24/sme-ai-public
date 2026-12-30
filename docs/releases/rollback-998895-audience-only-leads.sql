@@ -1,7 +1,8 @@
--- ROLLBACK of migration 20261231998895_audience_only_leads.sql (30 Dec 2026). NOT a migration: run by hand on the planner's word. One transaction; it stops, and changes nothing, unless
--- every function 998895 patched is exactly the body it made. Then: the twelve functions as they were on production before 998895 (their live bodies, read 30 Dec 2026), the new triggers and
--- functions dropped, and the two columns dropped (every audience_only lead becomes a plain lead again, as before 998895; no webhook or alert is sent for that).
+-- ROLLBACK of migration 20261231998895_audience_only_leads.sql (30 Dec 2026, review round 2). NOT a migration: run by hand on the planner's word. One transaction; it stops, and changes
+-- nothing, unless every function 998895 patched is exactly the body it made. Then: the 15 functions as they were on production before 998895 (their live bodies, read 30 Dec 2026),
+-- the new triggers and functions dropped, and the three columns dropped (every audience_only lead becomes a plain lead again, as before 998895; no webhook or alert is sent for that).
 begin;
+set local lock_timeout = '5s';
 do $$
 begin
   if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'contact_lead') is distinct from 'ed7e6438dd400b228469f62e1a387c3a' then
@@ -13,22 +14,22 @@ begin
   if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'notify_trg_lead') is distinct from '935277a634c10bbdc39ae34c2d48421b' then
     raise exception 'app.notify_trg_lead is not the body 20261231998895 made: nothing rolled back';
   end if;
-  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'lead_desk_page2') is distinct from '371706a98a7e1e9af27187f0b3317759' then
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'lead_desk_page2') is distinct from '520c38e0139d0cba9400d4e1ee12e28d' then
     raise exception 'public.lead_desk_page2 is not the body 20261231998895 made: nothing rolled back';
   end if;
-  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'nav_counts') is distinct from '7870e06c72c26d4ab19edf197b0f01b8' then
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'nav_counts') is distinct from 'dc0b45315ea43291c564fdebe8daa55e' then
     raise exception 'public.nav_counts is not the body 20261231998895 made: nothing rolled back';
   end if;
-  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'performance_summary') is distinct from 'd9d79583714089dc987f72bab18f1283' then
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'performance_summary') is distinct from 'a5755d6da5f2f2c0210fc11c7188dc5f' then
     raise exception 'public.performance_summary is not the body 20261231998895 made: nothing rolled back';
   end if;
-  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'outreach_report') is distinct from '51f30d48f829c763b42e26d13d2a6c7a' then
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'outreach_report') is distinct from '7de41376576dc0c8bd719be0b9e0ab74' then
     raise exception 'public.outreach_report is not the body 20261231998895 made: nothing rolled back';
   end if;
   if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'lead_search') is distinct from 'd9001231914c19ead6764b528e4ffec3' then
     raise exception 'public.lead_search is not the body 20261231998895 made: nothing rolled back';
   end if;
-  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'job_plan_audience') is distinct from 'aa7ece7ac1caf7e4cf8ee2d90e805677' then
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'job_plan_audience') is distinct from '72c6420c17eb91584426938c43ab5e7e' then
     raise exception 'public.job_plan_audience is not the body 20261231998895 made: nothing rolled back';
   end if;
   if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'outreach_batch_plan') is distinct from '1b6d0438f215868e63bd8315fa124cbf' then
@@ -40,6 +41,15 @@ begin
   if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'lead_profile_unseeded') is distinct from '10b8c7588b328af44bfabe99ba9d2186' then
     raise exception 'public.lead_profile_unseeded is not the body 20261231998895 made: nothing rolled back';
   end if;
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'import_lead_rows') is distinct from 'f4008c332de3620610e3ba0b2e18dcac' then
+    raise exception 'public.import_lead_rows is not the body 20261231998895 made: nothing rolled back';
+  end if;
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'workspace_search') is distinct from '99e64ca895a469f860155f35bfee69fe' then
+    raise exception 'public.workspace_search is not the body 20261231998895 made: nothing rolled back';
+  end if;
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'admin_business_get') is distinct from '44c8646caa4af19661d81dd7fa027b1b' then
+    raise exception 'public.admin_business_get is not the body 20261231998895 made: nothing rolled back';
+  end if;
 end $$;
 
 drop trigger if exists webhook_lead_became on public.leads;
@@ -50,6 +60,12 @@ drop trigger if exists lead_arrivals_lead_asked on public.lead_arrivals;
 drop trigger if exists phone_calls_lead_asked on public.phone_calls;
 drop trigger if exists store_visits_lead_asked on public.store_visits;
 drop trigger if exists outcomes_lead_asked on public.outcomes;
+drop trigger if exists quotes_lead_asked on public.quotes;
+drop trigger if exists orders_lead_asked on public.orders;
+drop trigger if exists material_quotes_lead_asked on public.material_quotes;
+drop trigger if exists price_asks_lead_asked on public.price_asks;
+drop trigger if exists call_requests_lead_asked on public.call_requests;
+drop trigger if exists followup_drafts_lead_asked on public.followup_drafts;
 
 CREATE OR REPLACE FUNCTION app.contact_lead(p_tenant uuid, p_contact uuid, p_source text DEFAULT NULL::text)
  RETURNS uuid
@@ -789,10 +805,647 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.import_lead_rows(p_tenant_id uuid, p_batch_id uuid, p_rows jsonb, p_label text DEFAULT NULL::text, p_dry_run boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '60s'
+AS $function$
+declare
+  c_max_rows  constant int  := 500;
+  c_max_bytes constant int  := 1048576;
+  c_keys      constant text[] := array[
+    'company_name', 'website', 'country', 'city', 'industry', 'categories', 'contact_name', 'contact_email',
+    'contact_phone', 'contact_job_title', 'source', 'buyer_type', 'size_band', 'operating_status', 'order_scale', 'contact_keys', 'contact_also'];
+  c_attrs     constant text[] := array['buyer_type', 'size_band', 'operating_status', 'order_scale'];
+  -- THE REAL-DATA GATE: reserved e-mail domains (RFC 2606 / 6761) and the reserved phone prefix.
+  c_reserved  constant text[] := array['example.com', 'example.org', 'example.net', 'test', 'invalid', 'example'];
+  c_phone_prefix constant text := '+00';
+  -- T006b M2: the gate is per workspace. Closed (the default) = the reserved-address rule below; open = real contact data is accepted.
+  v_gate_open  boolean := app.real_data_gate_open(p_tenant_id);
+
+  v_uid        uuid := auth.uid();
+  v_hash       text;
+  v_batch      uuid;
+  v_existing   public.import_batches;
+  v_n          int;
+  v_i          int;
+  v_row        jsonb;
+  v_key        text;
+  v_type       text;
+  v_report     jsonb;
+
+  -- one row's working state
+  v_outcome    public.import_outcome;
+  v_reason     public.import_reason;
+  v_constraint text;
+  v_sqlstate   text;
+  v_company_id uuid;
+  v_contact_id uuid;
+  v_lead_id    uuid;
+  v_co_created boolean;
+  v_ct_created boolean;
+  v_written    int;
+  v_kept       int;
+  v_evidence_id uuid;
+  v_claim_id    uuid;
+
+  -- the row's values
+  v_name text; v_website text; v_country text; v_city text; v_industry text; v_source text;
+  v_cname text; v_cemail text; v_cphone text; v_ctitle text;
+  v_tags text[];
+  v_has_contact boolean;
+  v_domain text;
+  v_parts text[];
+  v_host text;
+  v_host_id text;
+  v_city_key text;
+  v_matches uuid[];
+  v_value text;
+  v_archived boolean;
+  v_contact public.contacts;
+  v_found_contact boolean;
+  v_pnorm text;
+
+  -- batch counters
+  n_created int := 0; n_dup int := 0; n_amb int := 0; n_rej int := 0;
+  n_companies int := 0; n_contacts int := 0; n_claims int := 0;
+begin
+  -- Never trust a value that was there before: clear, then set our own right before the writes.
+  perform set_config('app.created_via', '', true);
+
+  if v_uid is null then
+    raise exception 'authentication required' using errcode = '42501';
+  end if;
+  if p_tenant_id is null or p_batch_id is null or p_rows is null then
+    raise exception 'tenant, batch id and rows are required' using errcode = '22023';
+  end if;
+  if not app.has_tenant_role(p_tenant_id, array['owner', 'admin', 'sales']::public.app_role[]) then
+    raise exception 'your role cannot import leads' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) not between 1 and c_max_rows then
+    raise exception 'rows must be an array of 1 to 500 rows' using errcode = '22023';
+  end if;
+  if octet_length(p_rows::text) > c_max_bytes then
+    raise exception 'rows are larger than 1 MiB' using errcode = '22023';
+  end if;
+  if p_label is not null and p_label !~ '^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}$' then
+    raise exception 'the label must be a plain label of at most 60 characters' using errcode = '22023';
+  end if;
+
+  v_n := jsonb_array_length(p_rows);
+  -- computed here, from the rows themselves: a caller cannot supply (or lie about) it
+  v_hash := encode(sha256(convert_to(p_rows::text, 'UTF8')), 'hex');
+
+  perform pg_advisory_xact_lock(hashtextextended('import:' || p_tenant_id::text, 0));
+
+  -- Idempotency: the same batch id with the same rows is a replay; with other rows it is a conflict, shaped exactly
+  -- like a batch id that belongs to another tenant (a primary-key violation).
+  if not p_dry_run then
+    select * into v_existing from public.import_batches b where b.tenant_id = p_tenant_id and b.id = p_batch_id;
+    if found then
+      if v_existing.content_sha256 <> v_hash then
+        raise exception 'batch id already used' using errcode = '23505', constraint = 'import_batches_pkey', table = 'import_batches', schema = 'public';
+      end if;
+      return (
+        select jsonb_build_object(
+          'batch_id', b.id, 'replayed', true, 'dry_run', false,
+          'counts', jsonb_build_object('rows', b.row_count, 'created', b.created_count, 'skipped_duplicate', b.duplicate_count,
+                                       'ambiguous', b.ambiguous_count, 'rejected', b.rejected_count,
+                                       'companies_created', b.companies_created, 'contacts_created', b.contacts_created,
+                                       'claims_created', b.claims_created),
+          'rows', coalesce((
+            select jsonb_agg(jsonb_build_object(
+                     'row', r.row_no, 'outcome', r.outcome, 'reason', r.reason, 'constraint', r.constraint_name,
+                     'sqlstate', r.sqlstate, 'company_created', r.company_created, 'contact_created', r.contact_created,
+                     'attributes_written', r.attributes_written, 'attributes_kept', r.attributes_kept,
+                     'company_id', r.company_id, 'contact_id', r.contact_id, 'lead_id', r.lead_id) order by r.row_no)
+              from public.import_rows r where r.tenant_id = p_tenant_id and r.batch_id = b.id), '[]'::jsonb))
+          from public.import_batches b where b.tenant_id = p_tenant_id and b.id = p_batch_id);
+    end if;
+  end if;
+  v_batch := case when p_dry_run then gen_random_uuid() else p_batch_id end;
+
+  perform set_config('app.created_via', 'import', true);
+
+  begin  -- the work; a dry run raises SM100 at its end so that every write is rolled back
+    -- Provenance: ONE evidence row per batch (written before any row, so a batch that fails fails whole). It names the
+    -- batch (reference import:<batch id>) and states COUNTS only: no cell value, no label, nothing a person typed.
+    -- Every claim this batch writes is linked to it below. A dry run rolls it back with everything else.
+    v_evidence_id := gen_random_uuid();
+    insert into public.evidence (id, tenant_id, kind, provider, reference, snippet)
+    values (v_evidence_id, p_tenant_id, 'import_batch', 'import.csv', 'import:' || v_batch::text,
+            format('Lead import batch: %s submitted rows', v_n));
+
+    for v_i in 1..v_n loop
+      v_row := p_rows -> (v_i - 1);
+      v_outcome := null; v_reason := null; v_constraint := null; v_sqlstate := null;
+      v_company_id := null; v_contact_id := null; v_lead_id := null;
+      v_co_created := false; v_ct_created := false; v_written := 0; v_kept := 0;
+
+      begin  -- one row = one savepoint: all of it, or none of it
+        -- ---- 4 allowlist and types
+        if jsonb_typeof(v_row) is distinct from 'object' then
+          v_outcome := 'rejected'; v_reason := 'invalid_row';
+          raise exception 'row refused' using errcode = 'SM101';
+        end if;
+        select k into v_key from jsonb_object_keys(v_row) k where k <> all (c_keys) limit 1;
+        if found then
+          v_outcome := 'rejected'; v_reason := 'unknown_field';
+          raise exception 'row refused' using errcode = 'SM101';
+        end if;
+        foreach v_key in array c_keys loop
+          if v_row ? v_key then
+            v_type := jsonb_typeof(v_row -> v_key);
+            if (v_key = 'categories' and v_type not in ('array', 'null')) or (v_key in ('contact_keys', 'contact_also') and v_type not in ('object', 'null'))
+               or (v_key not in ('categories', 'contact_keys', 'contact_also') and v_type not in ('string', 'null')) then
+              v_outcome := 'rejected'; v_reason := 'invalid_row';
+              raise exception 'row refused' using errcode = 'SM101';
+            end if;
+          end if;
+        end loop;
+        v_tags := null;
+        if jsonb_typeof(v_row -> 'categories') = 'array' then
+          if exists (select 1 from jsonb_array_elements(v_row -> 'categories') e
+                      where jsonb_typeof(e) <> 'string' or btrim(e #>> '{}') = '') then
+            v_outcome := 'rejected'; v_reason := 'invalid_row';
+            raise exception 'row refused' using errcode = 'SM101';
+          end if;
+          select coalesce(array_agg(btrim(e #>> '{}') order by o), '{}') into v_tags
+            from jsonb_array_elements(v_row -> 'categories') with ordinality as t(e, o);
+        end if;
+
+        v_name    := nullif(btrim(v_row ->> 'company_name'), '');
+        v_website := nullif(btrim(v_row ->> 'website'), '');
+        v_country := nullif(btrim(v_row ->> 'country'), '');
+        v_city    := nullif(btrim(v_row ->> 'city'), '');
+        v_industry := nullif(btrim(v_row ->> 'industry'), '');
+        v_source  := nullif(btrim(v_row ->> 'source'), '');
+        v_cname   := nullif(btrim(v_row ->> 'contact_name'), '');
+        v_cemail  := nullif(btrim(v_row ->> 'contact_email'), '');
+        v_cphone  := nullif(btrim(v_row ->> 'contact_phone'), '');
+        v_ctitle  := nullif(btrim(v_row ->> 'contact_job_title'), '');
+
+        if v_name is null then
+          v_outcome := 'rejected'; v_reason := 'company_name_missing';
+          raise exception 'row refused' using errcode = 'SM101';
+        end if;
+
+        -- ---- 5 the real-data gate
+        v_has_contact := v_cname is not null or v_cemail is not null or v_cphone is not null or v_ctitle is not null;
+        v_pnorm := null;
+        if v_has_contact then
+          -- job BO: a contact needs a way to reach them: an e-mail address OR a phone number (a shop in India is often reached by WhatsApp on a phone and has no e-mail)
+          if v_cemail is null and v_cphone is null then
+            v_outcome := 'rejected'; v_reason := 'contact_requires_email';
+            raise exception 'row refused' using errcode = 'SM101';
+          end if;
+          if v_cemail is not null then
+            v_parts := string_to_array(v_cemail, '@');
+            v_domain := lower(coalesce(v_parts[2], ''));
+            if array_length(v_parts, 1) is distinct from 2
+               or v_parts[1] = ''
+               or v_domain !~ '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$'
+               or v_domain ~ '\.\.'
+               or (not v_gate_open and not exists (select 1 from unnest(c_reserved) r where v_domain = r or right(v_domain, length(r) + 1) = '.' || r)) then
+              v_outcome := 'rejected'; v_reason := 'contact_domain_not_reserved';
+              raise exception 'row refused' using errcode = 'SM101';
+            end if;
+          end if;
+          if v_cphone is not null then
+            v_pnorm := app.phone_norm(v_cphone);
+            -- a number too short or too long to compare is kept as typed (it cannot be matched); but with no e-mail it leaves nobody to reach
+            if v_pnorm is null and v_cemail is null then
+              v_outcome := 'rejected'; v_reason := 'invalid_row';
+              raise exception 'row refused' using errcode = 'SM101';
+            end if;
+            if not v_gate_open and left(v_cphone, length(c_phone_prefix)) <> c_phone_prefix then
+              v_outcome := 'rejected'; v_reason := 'contact_phone_not_reserved';
+              raise exception 'row refused' using errcode = 'SM101';
+            end if;
+          end if;
+          if v_cname is null then
+            v_outcome := 'rejected'; v_reason := 'contact_name_missing';
+            raise exception 'row refused' using errcode = 'SM101';
+          end if;
+        end if;
+
+        -- ---- attribute values: slugs only (the tenant's ICP config decides which are meaningful)
+        foreach v_key in array c_attrs loop
+          v_value := nullif(btrim(v_row ->> v_key), '');
+          if v_value is not null and v_value !~ '^[a-z][a-z0-9_]{0,39}$' then
+            v_outcome := 'rejected'; v_reason := 'invalid_attribute';
+            raise exception 'row refused' using errcode = 'SM101';
+          end if;
+        end loop;
+
+        -- ---- the company: website host first (never a shared host), then the normalised name
+        v_host := app.website_host(v_website);
+        v_host_id := case when v_host is not null and not app.is_shared_host(v_host) then v_host end;
+        v_city_key := app.match_key(v_city);
+        v_matches := '{}'::uuid[];
+        if v_host_id is not null then
+          select coalesce(array_agg(c.id), '{}'::uuid[]) into v_matches
+            from public.companies c
+           where c.tenant_id = p_tenant_id and app.website_host(c.website) = v_host_id;
+        end if;
+        if cardinality(v_matches) = 0 then
+          select coalesce(array_agg(c.id), '{}'::uuid[]) into v_matches
+            from public.companies c
+           where c.tenant_id = p_tenant_id
+             and app.match_key(c.name) = app.match_key(v_name)
+             -- two different websites, or two different cities, mean two different businesses
+             and not (v_host_id is not null
+                      and app.website_host(c.website) is not null
+                      and not app.is_shared_host(app.website_host(c.website))
+                      and app.website_host(c.website) <> v_host_id)
+             and not (v_city_key is not null
+                      and app.match_key(c.city) is not null
+                      and app.match_key(c.city) <> v_city_key);
+        end if;
+
+        if cardinality(v_matches) > 1 then
+          v_outcome := 'ambiguous'; v_reason := 'ambiguous_company';
+          raise exception 'row refused' using errcode = 'SM101';
+        elsif cardinality(v_matches) = 1 then
+          v_company_id := v_matches[1];
+          select c.archived_at is not null into v_archived
+            from public.companies c where c.tenant_id = p_tenant_id and c.id = v_company_id;
+          if v_archived then
+            v_outcome := 'rejected'; v_reason := 'archived_company';
+            raise exception 'row refused' using errcode = 'SM101';
+          end if;
+        else
+          insert into public.companies (tenant_id, name, website, country, city, industry, tags)
+          values (p_tenant_id, v_name, v_website, v_country, v_city, v_industry, coalesce(v_tags, '{}'::text[]))
+          returning id into v_company_id;
+          v_co_created := true;
+        end if;
+
+        -- ---- the contact: by e-mail (case-insensitive); a row WITHOUT an e-mail by the NORMALISED phone (+91, 0 and spaces ignored: job BO); never updated
+        if v_has_contact then
+          v_found_contact := false;
+          if v_cemail is not null then
+            select * into v_contact from public.contacts k
+             where k.tenant_id = p_tenant_id and k.erased_at is null and k.archived_at is null and lower(k.email) = lower(v_cemail);
+            v_found_contact := found;
+          end if;
+          -- (an e-mail is the identity when the row has one: a different e-mail with a number that is already held is a NEW contact that SHARES the number, as before; the number identifies
+          -- the contact only for a phone-only row)
+          if not v_found_contact and v_pnorm is not null then
+            -- a number may be shared by two people of one family: the holder in THIS company first, then the oldest. A row WITH an e-mail finds the holder only inside this company (import audit 5 Dec 2026: it used to make a second person sharing the number); archived people are left alone
+            select * into v_contact from public.contacts k
+             where k.tenant_id = p_tenant_id and k.erased_at is null and k.archived_at is null and k.phone is not null and app.phone_norm(k.phone) = v_pnorm
+               and (v_cemail is null or k.company_id is not distinct from v_company_id)
+             order by (k.company_id is not distinct from v_company_id) desc, k.created_at, k.id
+             limit 1;
+            v_found_contact := found;
+          end if;
+          if v_found_contact then
+            if v_contact.company_id is distinct from v_company_id then
+              v_outcome := 'rejected'; v_reason := 'contact_belongs_to_other_company';
+              raise exception 'row refused' using errcode = 'SM101';
+            end if;
+            v_contact_id := v_contact.id;
+          else
+            insert into public.contacts (tenant_id, company_id, full_name, email, phone, job_title)
+            values (p_tenant_id, v_company_id, v_cname, v_cemail, v_cphone, v_ctitle)
+            returning id into v_contact_id;
+            v_ct_created := true;
+            -- import audit 5 Dec 2026: the keys of the person are recorded in the same step
+            if jsonb_typeof(v_row -> 'contact_keys') = 'object' and app.suppression_keys_ok(v_row -> 'contact_keys', case when jsonb_typeof(v_row -> 'contact_also') = 'object' then v_row -> 'contact_also' else '{}'::jsonb end) then
+              perform app.contact_keys_record(v_contact_id, v_row -> 'contact_keys', case when jsonb_typeof(v_row -> 'contact_also') = 'object' then v_row -> 'contact_also' else '{}'::jsonb end, v_uid, false);
+            end if;
+          end if;
+        end if;
+
+        -- ---- the lead: an open lead for the same company (and the same contact, if the row names one) is a duplicate
+        if exists (select 1 from public.leads l
+                    where l.tenant_id = p_tenant_id and l.company_id = v_company_id and l.archived_at is null
+                      and l.status in ('new', 'in_review', 'qualified')
+                      and (v_contact_id is null or l.contact_id = v_contact_id)) then
+          v_outcome := 'skipped_duplicate'; v_reason := 'existing_open_lead';
+          raise exception 'row refused' using errcode = 'SM101';
+        end if;
+        insert into public.leads (tenant_id, company_id, contact_id, source)
+        values (p_tenant_id, v_company_id, v_contact_id, v_source)
+        returning id into v_lead_id;
+        -- import audit 5 Dec 2026: a person this batch CREATED is recorded, so the batch can be undone
+        if v_ct_created then
+          insert into public.lead_intake_created (tenant_id, import_id, contact_id, lead_id) values (p_tenant_id, p_batch_id, v_contact_id, v_lead_id) on conflict do nothing;
+        end if;
+
+        -- ---- attributes become claims about the company, unless a (non-archived) claim already exists
+        foreach v_key in array c_attrs loop
+          v_value := nullif(btrim(v_row ->> v_key), '');
+          if v_value is not null then
+            if exists (select 1 from public.claims cl
+                        where cl.tenant_id = p_tenant_id and cl.company_id = v_company_id
+                          and cl.predicate = v_key and cl.archived_at is null) then
+              v_kept := v_kept + 1;
+            else
+              insert into public.claims (tenant_id, company_id, predicate, value, confidence)
+              values (p_tenant_id, v_company_id, v_key, v_value, 'unverified')
+              returning id into v_claim_id;
+              -- the source of the fact: this batch (a claim link needs a stance; the batch states it)
+              insert into public.evidence_links (tenant_id, evidence_id, claim_id, stance)
+              values (p_tenant_id, v_evidence_id, v_claim_id, 'supports');
+              v_written := v_written + 1;
+            end if;
+          end if;
+        end loop;
+
+        v_outcome := 'created';
+      exception
+        when sqlstate 'SM101' then
+          -- a business-rule refusal: everything this row wrote is rolled back; the matched ids stay for a duplicate
+          v_co_created := false; v_ct_created := false; v_written := 0; v_kept := 0; v_lead_id := null;
+          if v_outcome is distinct from 'skipped_duplicate' then
+            v_company_id := null; v_contact_id := null;
+          end if;
+        when sqlstate 'SM701' then
+          v_outcome := 'rejected'; v_reason := 'module_off';
+          v_co_created := false; v_ct_created := false; v_written := 0; v_kept := 0;
+          v_company_id := null; v_contact_id := null; v_lead_id := null;
+        when sqlstate 'SM401' then
+          v_outcome := 'rejected'; v_reason := 'real_data_gate';
+          v_co_created := false; v_ct_created := false; v_written := 0; v_kept := 0;
+          v_company_id := null; v_contact_id := null; v_lead_id := null;
+        when others then
+          v_outcome := 'rejected'; v_reason := 'data_rejected';
+          v_sqlstate := sqlstate;
+          get stacked diagnostics v_constraint = constraint_name;
+          v_co_created := false; v_ct_created := false; v_written := 0; v_kept := 0;
+          v_company_id := null; v_contact_id := null; v_lead_id := null;
+      end;
+
+      insert into public.import_rows
+        (tenant_id, batch_id, row_no, outcome, reason, constraint_name, sqlstate, company_id, contact_id, lead_id,
+         company_created, contact_created, attributes_written, attributes_kept)
+      values
+        (p_tenant_id, v_batch, v_i, v_outcome, v_reason,
+         case when v_constraint ~ '^[a-z][a-z0-9_]{0,62}$' then v_constraint end,
+         case when v_constraint ~ '^[a-z][a-z0-9_]{0,62}$' then v_sqlstate end,
+         v_company_id, v_contact_id, v_lead_id, v_co_created, v_ct_created, v_written, v_kept);
+
+      case v_outcome
+        when 'created' then n_created := n_created + 1;
+        when 'skipped_duplicate' then n_dup := n_dup + 1;
+        when 'ambiguous' then n_amb := n_amb + 1;
+        else n_rej := n_rej + 1;
+      end case;
+      n_companies := n_companies + case when v_co_created then 1 else 0 end;
+      n_contacts  := n_contacts  + case when v_ct_created then 1 else 0 end;
+      n_claims    := n_claims + v_written;
+    end loop;
+
+    insert into public.import_batches
+      (id, tenant_id, label, content_sha256, row_count, created_count, duplicate_count, ambiguous_count, rejected_count,
+       companies_created, contacts_created, claims_created)
+    values
+      (v_batch, p_tenant_id, p_label, v_hash, v_n, n_created, n_dup, n_amb, n_rej, n_companies, n_contacts, n_claims);
+
+    select jsonb_build_object(
+        'batch_id', case when p_dry_run then null else b.id end, 'replayed', false, 'dry_run', p_dry_run,
+        'counts', jsonb_build_object('rows', b.row_count, 'created', b.created_count, 'skipped_duplicate', b.duplicate_count,
+                                     'ambiguous', b.ambiguous_count, 'rejected', b.rejected_count,
+                                     'companies_created', b.companies_created, 'contacts_created', b.contacts_created,
+                                     'claims_created', b.claims_created),
+        'rows', coalesce((
+          select jsonb_agg(jsonb_build_object(
+                   'row', r.row_no, 'outcome', r.outcome, 'reason', r.reason, 'constraint', r.constraint_name,
+                   'sqlstate', r.sqlstate, 'company_created', r.company_created, 'contact_created', r.contact_created,
+                   'attributes_written', r.attributes_written, 'attributes_kept', r.attributes_kept,
+                   'company_id', r.company_id, 'contact_id', r.contact_id, 'lead_id', r.lead_id) order by r.row_no)
+            from public.import_rows r where r.tenant_id = p_tenant_id and r.batch_id = v_batch), '[]'::jsonb))
+      into v_report
+      from public.import_batches b where b.tenant_id = p_tenant_id and b.id = v_batch;
+
+    if p_dry_run then
+      raise exception 'dry run' using errcode = 'SM100';
+    end if;
+  exception
+    when sqlstate 'SM100' then
+      null;  -- the report is already built; the writes of the dry run are gone
+  end;
+
+  perform set_config('app.created_via', '', true);
+  return v_report;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.workspace_search(p_tenant_id uuid, p_q text, p_limit integer DEFAULT 5)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_q      text := btrim(coalesce(p_q, ''));
+  v_key    text;
+  v_like   text;
+  v_digits text := regexp_replace(coalesce(p_q, ''), '[^0-9]', '', 'g');
+  v_phone  boolean;
+  v_number integer;
+  v_groups jsonb := '[]'::jsonb;
+  v_items  jsonb;
+  v_lim    integer := coalesce(p_limit, 5);
+begin
+  if auth.uid() is null or p_tenant_id is null or not app.is_tenant_member(p_tenant_id) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if v_lim not between 1 and 10 then
+    raise exception 'invalid input' using errcode = '22023';
+  end if;
+  if char_length(v_q) < 2 or char_length(v_q) > 80 or not app.text_is_clean(v_q) then
+    raise exception 'invalid input' using errcode = '22023';
+  end if;
+  v_key := app.search_key(v_q);
+  v_like := '%' || replace(replace(replace(v_key, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+  v_phone := v_q ~ '^[0-9 +().-]+$' and char_length(v_digits) >= 4;
+  v_number := case when v_q ~* '^\s*(q|o|#|no\.?|quote|order)?\s*#?\s*[0-9]{1,9}\s*$' then nullif(regexp_replace(v_q, '[^0-9]', '', 'g'), '')::integer end;
+
+  -- leads
+  begin
+    select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.title, 'sub', z.sub, 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+      from (select l.id, l.created_at, coalesce(k.full_name, c.name, 'Lead') as title,
+                   concat_ws(' · ', case when k.full_name is not null then c.name end, c.city,
+                             case when k.phone is not null then '…' || right(regexp_replace(k.phone, '[^0-9]', '', 'g'), 4) end) as sub
+              from public.leads l
+              left join public.companies c on c.tenant_id = l.tenant_id and c.id = l.company_id
+              left join public.contacts k on k.tenant_id = l.tenant_id and k.id = l.contact_id
+             where l.tenant_id = p_tenant_id and l.archived_at is null
+               and case when v_phone then k.phone is not null and right(regexp_replace(k.phone, '[^0-9]', '', 'g'), char_length(v_digits)) = v_digits
+                        else app.search_key(k.full_name) like v_like escape '\' or app.search_key(c.name) like v_like escape '\' end
+             order by l.created_at desc, l.id desc limit v_lim) z;
+    if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'lead', 'items', v_items); end if;
+  exception when insufficient_privilege then null;
+  end;
+
+  -- customers (companies)
+  if not v_phone then
+    begin
+      select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.name, 'sub', z.city) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+        from (select c.id, c.name, c.city, c.created_at from public.companies c
+               where c.tenant_id = p_tenant_id and app.search_key(c.name) like v_like escape '\'
+               order by c.created_at desc, c.id desc limit v_lim) z;
+      if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'customer', 'items', v_items); end if;
+    exception when insufficient_privilege then null;
+    end;
+  end if;
+
+  -- quotes (by number or by the customer's name)
+  begin
+    select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', 'Quote ' || z.quote_no, 'sub', concat_ws(' · ', z.name, z.status), 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb)
+      into v_items
+      from (select q.id, q.quote_no, q.status::text as status, q.created_at, c.name from public.quotes q
+              left join public.leads l on l.tenant_id = q.tenant_id and l.id = q.lead_id
+              left join public.companies c on c.tenant_id = l.tenant_id and c.id = l.company_id
+             where q.tenant_id = p_tenant_id and ((v_number is not null and q.quote_no = v_number) or (not v_phone and app.search_key(c.name) like v_like escape '\'))
+             order by q.created_at desc, q.id desc limit v_lim) z;
+    if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'quote', 'items', v_items); end if;
+  exception when insufficient_privilege then null;
+  end;
+
+  -- orders (by number or by the customer's name)
+  begin
+    select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', 'Order ' || z.order_no, 'sub', concat_ws(' · ', z.name, z.state), 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb)
+      into v_items
+      from (select o.id, o.order_no, o.state::text as state, o.created_at, c.name from public.orders o
+              left join public.leads l on l.tenant_id = o.tenant_id and l.id = o.lead_id
+              left join public.companies c on c.tenant_id = l.tenant_id and c.id = l.company_id
+             where o.tenant_id = p_tenant_id and ((v_number is not null and o.order_no = v_number) or (not v_phone and app.search_key(c.name) like v_like escape '\'))
+             order by o.created_at desc, o.id desc limit v_lim) z;
+    if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'order', 'items', v_items); end if;
+  exception when insufficient_privilege then null;
+  end;
+
+
+  -- calls (by the person's or the company's name, or the end of the number)
+  begin
+    select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.title, 'sub', z.sub, 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+      from (select p.id, p.created_at, coalesce(k.full_name, c.name, 'Call') as title,
+                   concat_ws(' · ', case p.direction when 'inbound' then 'Incoming' else 'Outgoing' end, case when p.state in ('no_answer', 'busy', 'voicemail', 'failed') then 'Not answered' end,
+                             to_char(p.created_at at time zone 'Asia/Kolkata', 'DD Mon'), case when k.phone is not null then '…' || right(regexp_replace(k.phone, '[^0-9]', '', 'g'), 4) end) as sub
+              from public.phone_calls p
+              left join public.contacts k on k.tenant_id = p.tenant_id and k.id = p.contact_id
+              left join public.leads l on l.tenant_id = p.tenant_id and l.id = p.lead_id
+              left join public.companies c on c.tenant_id = l.tenant_id and c.id = l.company_id
+             where p.tenant_id = p_tenant_id and p.state <> 'refused'
+               and case when v_phone then k.phone is not null and right(regexp_replace(k.phone, '[^0-9]', '', 'g'), char_length(v_digits)) = v_digits
+                        else app.search_key(k.full_name) like v_like escape '\' or app.search_key(c.name) like v_like escape '\' end
+             order by p.created_at desc, p.id desc limit v_lim) z;
+    if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'call', 'items', v_items); end if;
+  exception when insufficient_privilege then null;
+  end;
+
+  -- chats (a customer with a WhatsApp conversation: the lead's id opens it)
+  begin
+    select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.title, 'sub', z.sub, 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+      from (select l.id, l.created_at, coalesce(k.full_name, c.name, 'Chat') as title,
+                   concat_ws(' · ', case when k.full_name is not null then c.name end, case when k.phone is not null then '…' || right(regexp_replace(k.phone, '[^0-9]', '', 'g'), 4) end) as sub
+              from public.leads l
+              join public.contacts k on k.tenant_id = l.tenant_id and k.id = l.contact_id
+              left join public.companies c on c.tenant_id = l.tenant_id and c.id = l.company_id
+             where l.tenant_id = p_tenant_id and l.archived_at is null and k.erased_at is null
+               and (exists (select 1 from public.enquiries e where e.tenant_id = l.tenant_id and e.lead_id = l.id and e.channel = 'whatsapp')
+                    or exists (select 1 from public.outbox_messages m where m.tenant_id = l.tenant_id and m.lead_id = l.id and m.status in ('sent', 'queued', 'needs_approval')))
+               and case when v_phone then k.phone is not null and right(regexp_replace(k.phone, '[^0-9]', '', 'g'), char_length(v_digits)) = v_digits
+                        else app.search_key(k.full_name) like v_like escape '\' or app.search_key(c.name) like v_like escape '\' end
+             order by l.created_at desc, l.id desc limit v_lim) z;
+    if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'chat', 'items', v_items); end if;
+  exception when insufficient_privilege then null;
+  end;
+
+  -- what you sell (catalogue items by name)
+  if not v_phone then
+    begin
+      select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.name, 'sub', z.sub, 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+        from (select i.id, i.name, i.created_at, replace(i.fabric, '_', ' ') as sub from public.catalogue_items i
+               where i.tenant_id = p_tenant_id and app.search_key(i.name) like v_like escape '\'
+               order by i.created_at desc, i.id desc limit v_lim) z;
+      if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'item', 'items', v_items); end if;
+    exception when insufficient_privilege then null;
+    end;
+
+    -- campaigns (by name)
+    begin
+      select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.name, 'sub', z.status, 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+        from (select g.id, g.name, g.status::text as status, g.created_at from public.campaigns g
+               where g.tenant_id = p_tenant_id and app.search_key(g.name) like v_like escape '\'
+               order by g.created_at desc, g.id desc limit v_lim) z;
+      if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'campaign', 'items', v_items); end if;
+    exception when insufficient_privilege then null;
+    end;
+  end if;
+
+  -- students (school pack only)
+  if app.search_is_school(p_tenant_id) then
+    begin
+      select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.title, 'sub', z.sub, 'at', z.created_at) order by z.created_at desc, z.id desc), '[]'::jsonb) into v_items
+        from (select s.id, s.created_at, coalesce(s.child_label, k.full_name, 'Student') as title, case when s.admission_no is not null then 'Adm. ' || s.admission_no end as sub
+                from public.students s
+                left join public.contacts k on k.tenant_id = s.tenant_id and k.id = s.contact_id
+               where s.tenant_id = p_tenant_id and s.erased_at is null
+                 and (app.search_key(coalesce(s.child_label, k.full_name)) like v_like escape '\' or lower(s.admission_no) = lower(v_q))
+               order by s.created_at desc, s.id desc limit v_lim) z;
+      if jsonb_array_length(v_items) > 0 then v_groups := v_groups || jsonb_build_object('kind', 'student', 'items', v_items); end if;
+    exception when insufficient_privilege then null;
+    end;
+  end if;
+
+  return jsonb_build_object('q', v_q, 'groups', v_groups);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.admin_business_get(p_tenant_id uuid, p_access_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_staff admin.staff;
+  v_facts jsonb;
+begin
+  v_staff := admin.staff_check(array['owner', 'support']);
+  if p_tenant_id is null or p_access_id is null
+     or not exists (select 1 from admin.access_grants g where g.id = p_access_id and g.staff_id = v_staff.user_id and g.tenant_id = p_tenant_id and g.scope = 'profile' and g.expires_at > now()) then
+    raise exception 'an access with a reason is required' using errcode = 'SM944';
+  end if;
+  v_facts := app.assistant_facts(p_tenant_id);
+  perform admin.log(v_staff.user_id, 'read', p_tenant_id, 'profile', null, null, 'business', p_tenant_id::text, false);
+  return jsonb_build_object(
+    'business', admin.business_row(p_tenant_id),
+    'setup', jsonb_build_object('business_name', v_facts -> 'business_name_ok', 'phone_number', v_facts -> 'phone_number_ok', 'voice_saved', v_facts -> 'voice_saved', 'rules_saved', v_facts -> 'rules_saved'),
+    'phone_numbers', coalesce((select jsonb_agg(jsonb_build_object('number', n.number, 'label', n.label, 'inbound_on', n.inbound_on) order by n.created_at) from public.phone_numbers n where n.tenant_id = p_tenant_id), '[]'::jsonb),
+    'whatsapp', coalesce((select jsonb_build_object('connected', a.status = 'active', 'status', a.status, 'display_phone', a.display_phone, 'connected_at', a.connected_at)
+                            from integrations.whatsapp_accounts a where a.tenant_id = p_tenant_id), jsonb_build_object('connected', false, 'status', null, 'display_phone', null, 'connected_at', null)),
+    'numbers_30d', jsonb_build_object(
+      'calls', (select count(*) from public.phone_calls c where c.tenant_id = p_tenant_id and c.created_at > now() - interval '30 days'),
+      'call_minutes', coalesce((select round(sum(c.duration_s) / 60.0, 1) from public.phone_calls c where c.tenant_id = p_tenant_id and c.created_at > now() - interval '30 days' and c.answered_at is not null), 0),
+      'messages_sent', (select count(*) from public.outbox_messages m where m.tenant_id = p_tenant_id and m.status = 'sent' and m.created_at > now() - interval '30 days'),
+      'leads', (select count(*) from public.leads l where l.tenant_id = p_tenant_id and l.archived_at is null),
+      'quotes', (select count(*) from public.quotes q where q.tenant_id = p_tenant_id and q.created_at > now() - interval '30 days'),
+      'visits', (select count(*) from public.store_visits v where v.tenant_id = p_tenant_id and v.created_at > now() - interval '30 days')),
+    'recent_calls', coalesce((select jsonb_agg(x.j order by x.at desc) from (
+        select c.created_at as at, jsonb_build_object('id', c.id, 'at', c.created_at, 'direction', c.direction, 'state', c.state, 'duration_s', c.duration_s, 'outcome', c.outcome,
+                                                      'customer', admin.mask_name(k.full_name), 'customer_phone', admin.mask_phone(k.phone)) as j
+          from public.phone_calls c left join public.contacts k on k.tenant_id = c.tenant_id and k.id = c.contact_id
+         where c.tenant_id = p_tenant_id order by c.created_at desc limit 10) x), '[]'::jsonb),
+    'recent_chats', coalesce((select jsonb_agg(y.j order by y.at desc) from (
+        select z.last_at as at, jsonb_build_object('lead_id', z.lead_id, 'last_at', z.last_at, 'customer', admin.mask_name(k.full_name), 'customer_phone', admin.mask_phone(k.phone)) as j
+          from (select e.lead_id, max(e.received_at) as last_at from public.enquiries e where e.tenant_id = p_tenant_id and e.channel = 'whatsapp' and e.lead_id is not null group by e.lead_id order by 2 desc limit 10) z
+          join public.leads l on l.tenant_id = p_tenant_id and l.id = z.lead_id
+          left join public.contacts k on k.tenant_id = p_tenant_id and k.id = l.contact_id) y), '[]'::jsonb));
+end $function$;
+
 drop function if exists app.webhook_trg_lead_became();
 drop function if exists app.lead_asked_trg();
 drop function if exists app.leads_audience_only_guard();
 drop function if exists app.lead_became_real(uuid, uuid);
+alter table public.leads drop column if exists lead_at;
 alter table public.leads drop column if exists became_lead_at;
 alter table public.leads drop column if exists audience_only;
 commit;

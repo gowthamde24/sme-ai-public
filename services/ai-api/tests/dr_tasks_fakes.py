@@ -55,8 +55,9 @@ class FakeDb:
                 rows = [p for p in rows if p["status"] == params["status"][3:]]
             elif params.get("status") == "neq.disqualified":
                 rows = [p for p in rows if p["status"] != "disqualified"]
-            if "created_at" in params:
-                op, _, stamp = params["created_at"].partition(".")
+            date_key = "lead_at" if "lead_at" in params else "created_at"   # 998895: recent / old by lead_at (= created_at for these rows)
+            if date_key in params:
+                op, _, stamp = params[date_key].partition(".")
                 cutoff = datetime.fromisoformat(stamp)
                 rows = [p for p in rows if (datetime.now(UTC) - timedelta(days=p["age"]) >= cutoff) == (op == "gte")]   # the resolver cuts from the real clock: a fixed date here made this fail once the date passed it (7 Nov 2026)
             if params.get("contact_id", "").startswith("in."):

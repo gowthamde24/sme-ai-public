@@ -13,6 +13,7 @@ alter table public.orders disable trigger user;
 update public.orders set state = 'advance_paid', updated_at = now() - interval '3 days' where id = tests.rid('a_order');
 alter table public.orders enable trigger user;
 -- (whatever else the fixture holds is made old, so that the order is all there is)
+set constraints all immediate;   -- 998895: enquiries carry a deferred trigger; an ALTER TABLE cannot run with its events pending
 alter table public.lead_arrivals disable trigger user;
 alter table public.enquiries disable trigger user;
 update public.lead_arrivals set received_at = now() - interval '40 days' where tenant_id = tests.tid('a') and contact_id = tests.rid('a_contact');
