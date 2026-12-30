@@ -10,8 +10,8 @@ afterEach(() => {
 
 const list = () => (
   <KeepListPlace className="x">
-    <li><a href="/c/1">One</a></li>
-    <li><a href="/c/2">Two</a></li>
+    <li><a href="#c1">One</a></li>
+    <li><a href="#c2">Two</a></li>
   </KeepListPlace>
 );
 
@@ -25,6 +25,19 @@ describe("KeepListPlace: a list drawn again after a press on a row takes its pla
     const b = render(list());
     expect(b.container.querySelector("ul")!.scrollTop).toBe(321);
     expect(document.activeElement).toBe(b.getByText("Two"));
+  });
+  it("the focus is not taken from a field the person is in", () => {
+    const a = render(list());
+    a.container.querySelector("ul")!.scrollTop = 77;
+    fireEvent.click(a.getByText("Two"));
+    a.unmount();
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    const b = render(list());
+    expect(b.container.querySelector("ul")!.scrollTop).toBe(77); // (the place is kept ...)
+    expect(document.activeElement).toBe(field); // (... the focus is not moved)
+    field.remove();
   });
   it("a list drawn without a press, or long after one, starts at the top without taking the focus", () => {
     vi.useFakeTimers();

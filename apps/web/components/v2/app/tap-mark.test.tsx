@@ -69,6 +69,17 @@ describe("a tapped row is marked at once and the mark goes when the page has cha
     vi.advanceTimersByTime(300);
     expect(flags().tapping).toBe(false);
   });
+  it("a plain click on the page's own row ends a mark that is still running (Calls, then back to the same page)", () => {
+    render(<NavGroups groups={menuGroups("owner", PACK)} tenantId={T} activeItemId="m-quotes" counts={NO_COUNTS} />);
+    const own = screen.getByRole("link", { name: "Quotes" }) as HTMLAnchorElement;
+    const other = screen.getByRole("link", { name: "Catalogue" }) as HTMLAnchorElement;
+    window.history.replaceState({}, "", new URL(own.href).pathname);
+    fireEvent.click(other);
+    expect(other).toHaveAttribute("data-tapped");
+    fireEvent.click(own);
+    expect(other).not.toHaveAttribute("data-tapped");
+    expect(flags().tapping).toBe(false);
+  });
   it("a click on a menu row marks it (the module listens for it itself), a click with a modifier key, or on the page already shown, does not", async () => {
     render(<NavGroups groups={menuGroups("owner", PACK)} tenantId={T} activeItemId="m-quotes" counts={NO_COUNTS} />);
     const link = screen.getByRole("link", { name: "Catalogue" }) as HTMLAnchorElement;

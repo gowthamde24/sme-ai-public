@@ -31,6 +31,8 @@ export function tapMark(row: HTMLElement): void {
 /** A plain click (no modifier key, the main button) on a link of the menu or of the phone's bottom bar to another page of this site. */
 export function onMenuClick(e: MouseEvent): void {
   const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[data-nav-row],a[data-bar-tab]") : null;
-  if (a && !e.button && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && a.origin === location.origin && a.pathname !== location.pathname) tapMark(a);
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.origin !== location.origin) return;
+  if (a.pathname !== location.pathname) tapMark(a);
+  else off?.(); // the page's own row: nothing moves, so a mark still running (a tap on another row, then back to this one) goes
 }
 if (typeof document !== "undefined") document.addEventListener("click", onMenuClick, true);
