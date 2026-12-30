@@ -4,7 +4,8 @@ A page read that needs four answers which do not depend on each other used to as
 in the order the reads were given, so the code that uses them stays exactly as it was. Rules:
 
 * Its OWN small pool of threads (SIDE_READ_THREADS), never the shared pool that FastAPI runs every sync route and the live calls' database work on: a page that loads can never take a thread a call needs.
-  At most SIDE_READ_THREADS such reads run at once in the whole process; more wait their turn (they still belong to a page request that holds a PAGE_MAX_INFLIGHT slot, so pages stay bounded too).
+  At most SIDE_READ_THREADS such reads run at once in the whole process. A read the pool has not started when the caller gets to it is taken back and run by the caller itself, so a busy pool never makes
+  a page slower than reading one after another (the page still holds its PAGE_MAX_INFLIGHT slot, so pages stay bounded too).
 * A read started from inside a side read runs inline (one after another): the pool never waits for itself.
 * Each read runs in a copy of the caller's context (the request's timing and its bootstrap memo go with it). Nothing is shared between two page requests.
 * A read that raises gives its exception back in its place; the caller decides, exactly as before, whether that fails the page (`value()` raises it again) or is skipped.
@@ -67,4 +68,7 @@ def together(*reads: Callable[[], Any]) -> list[Outcome[Any]]:
         return [_run(fn) for fn in reads]
     futures: list[Future[Outcome[Any]]] = [_POOL.submit(_in_pool, contextvars.copy_context(), fn) for fn in reads[1:]]
     first = _run(reads[0])   # the calling thread does one of them itself: one thread fewer from the pool
-    return [first, *(f.result() for f in futures)]
+    # every read the pool has not started yet (it is busy with other pages) is taken back and run here, BEFORE waiting for the ones that run: a busy pool can make a page no slower than reading one
+    # after another (review of #1867)
+    done: dict[int, Outcome[Any]] = {i: _run(fn) for i, (fn, future) in enumerate(zip(reads[1:], futures, strict=True)) if future.cancel()}
+    return [first, *(done[i] if i in done else future.result() for i, future in enumerate(futures))]

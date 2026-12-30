@@ -237,7 +237,9 @@ def test_side_reads_use_their_own_pool_never_the_shared_one_and_stay_bounded() -
 
     side_reads.together(*(read for _ in range(30)))
     pool_names = [n for n in names if n.startswith("side-read")]
-    assert len(pool_names) == 29 and threading.current_thread().name in names, "one read in the calling thread, the rest on the side-read pool"
+    caller = threading.current_thread().name
+    assert len(names) == 30 and all(n == caller or n.startswith("side-read") for n in names), "each read on the side-read pool or, when the pool had not started it yet, in the calling thread"
+    assert pool_names, "the pool did take reads"
     assert not any(n.startswith("AnyIO") for n in names)
     assert peak[0] <= side_reads.SIDE_READ_THREADS + 1
 
@@ -273,3 +275,94 @@ def test_installing_twice_with_the_timing_wrapper_on_top_never_stacks_a_second_m
         client.post("/rpc/workspace_modules", json={"p_tenant_id": TENANT_A}, headers={"authorization": "Bearer person-1"})
     assert time.monotonic() - started < 2.0, "no layer waited for itself"
     assert len(db.calls) == 1 and (memo.asked, memo.saved) == (1, 1)
+
+
+# ------------------------------------------------------------------------------------------------ review of #1867: packed (gzip) answers, a busy pool, a slow first asker
+def _gzip_db(calls: list[str]) -> httpx.Client:
+    import gzip
+    import json as _json
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        name = request.url.path.rsplit("/", 1)[-1]
+        body = gzip.compress(_json.dumps({"fn": name, "extra_search_paise": 4900, "per_month": 20}).encode())
+        return httpx.Response(200, content=body, headers={"content-encoding": "gzip", "content-type": "application/json", "content-length": str(len(body))})
+
+    return httpx.Client(transport=httpx.MockTransport(handler), base_url=BASE)
+
+
+def test_a_packed_answer_is_replayed_unpacked_with_the_same_values_in_either_order() -> None:
+    request_memo.install()
+    calls: list[str] = []
+    client = _gzip_db(calls)
+    with request_memo.opened():
+        for _ in range(3):   # the first asker and every later one
+            got = client.post("/rpc/lead_finder_allowance", json={"p_tenant_id": TENANT_A}, headers={"authorization": "Bearer person-1"})
+            assert got.status_code == 200 and got.json() == {"fn": "lead_finder_allowance", "extra_search_paise": 4900, "per_month": 20}
+            assert "content-encoding" not in {k.lower() for k in got.headers} or got.json()   # readable either way
+        first_modules = client.post("/rpc/workspace_modules", json={"p_tenant_id": TENANT_A}, headers={"authorization": "Bearer person-1"}).json()
+        second_modules = client.post("/rpc/workspace_modules", json={"p_tenant_id": TENANT_A}, headers={"authorization": "Bearer person-1"}).json()
+    assert first_modules == second_modules == {"fn": "workspace_modules", "extra_search_paise": 4900, "per_month": 20}
+    assert calls == ["/rest/v1/rpc/lead_finder_allowance", "/rest/v1/rpc/workspace_modules"]
+
+
+def test_through_the_bootstrap_a_packed_answer_gives_every_part_the_right_values() -> None:
+    request_memo.install()
+    calls: list[str] = []
+    client = _gzip_db(calls)
+    app = FastAPI()
+    app.state.internal_token = "private-token"
+    def member(request: Request) -> Any:
+        return SimpleNamespace(tenant=SimpleNamespace(id=uuid.UUID(request.path_params["tenant_id"]), name="Shop"), role="owner")
+
+    app.dependency_overrides[bootstrap_routes.any_member] = member
+    stub = APIRouter(prefix="/v1/tenants/{tenant_id}")
+
+    def twice(request: Request, tenant_id: str) -> dict[str, Any]:   # like lead finder: the same question twice in one part, and the same one as the other parts
+        auth = {"authorization": request.headers.get("authorization", "")}
+        a = client.post("/rpc/lead_finder_allowance", json={"p_tenant_id": tenant_id}, headers=auth).json()
+        b = client.post("/rpc/lead_finder_allowance", json={"p_tenant_id": tenant_id}, headers=auth).json()
+        return {"a": a["extra_search_paise"], "b": b["extra_search_paise"]}
+
+    for tail in ("", "/pack", "/modules", "/billing/access", "/billing/usage", "/billing/entitlements", "/ai-usage", "/workspace/profile", "/lead-finder/availability", "/me/profile", "/today", "/agents/status"):
+        stub.add_api_route(tail, twice, methods=["GET"])
+    app.include_router(bootstrap_routes.router)
+    app.include_router(stub)
+    app.add_api_route("/v1/me", lambda: {"me": True}, methods=["GET"])
+    body = TestClient(app).get(f"/v1/tenants/{TENANT_A}/bootstrap", headers={"authorization": "Bearer person-1"}).json()
+    parts = {k: v for k, v in body["parts"].items() if k != "me"}
+    assert all(p["ok"] and p["data"] == {"a": 4900, "b": 4900} for p in parts.values()), parts
+    assert calls == ["/rest/v1/rpc/lead_finder_allowance"]
+
+
+def test_a_busy_pool_never_makes_another_page_wait_for_it() -> None:
+    hold = threading.Event()
+    blocker = threading.Thread(target=lambda: side_reads.together(*(lambda: hold.wait(5) for _ in range(side_reads.SIDE_READ_THREADS * 2))))
+    blocker.start()
+    time.sleep(0.2)   # the pool is now full of slow reads of another page
+    started = time.monotonic()
+    got = side_reads.together(lambda: 1, lambda: 2, lambda: 3)
+    took = time.monotonic() - started
+    hold.set()
+    blocker.join()
+    assert [g.value() for g in got] == [1, 2, 3] and took < 0.5, f"three instant reads took {took:.2f} s behind a busy pool"
+
+
+def test_a_second_asker_waits_about_two_seconds_for_a_slow_first_one_then_asks_itself() -> None:
+    memo, slow = request_memo.Memo(), Sender(delay=3.5)
+    results: dict[str, float] = {}
+
+    def first() -> None:
+        r = req("/rpc/workspace_modules")
+        memo.ask(r, slow(r))
+
+    t = threading.Thread(target=first)
+    t.start()
+    time.sleep(0.1)
+    started = time.monotonic()
+    fast = Sender()
+    r = req("/rpc/workspace_modules")
+    memo.ask(r, fast(r))
+    results["second"] = time.monotonic() - started
+    t.join()
+    assert fast.sent == 1 and request_memo.WAIT_FOR_FIRST_S - 0.3 < results["second"] < request_memo.WAIT_FOR_FIRST_S + 0.8

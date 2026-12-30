@@ -18,7 +18,7 @@ Written 30 Dec 2026 (fast-reads job). Facts for later growth; nothing here is a 
   - The key is the caller's own Authorization header, the method, the full address and the body.
   - Only the questions listed in `MEMO_PATHS` (STABLE functions) are remembered.
   - It is never logged and is gone when the request ends.
-- Measured on fakes with a 25 ms database (`turnbench`, 30 Dec 2026):
+- Measured on FAKES with a simulated 25 ms database (`turnbench`, 30 Dec 2026). It shows the shape (whether page loads take threads or time from a call turn) but is no proof of real call times: the real check is a call's turn times in the logs after a release.
   - A live call's turn takes the same time with and without 12 pages loading. p50 is about 30 ms in both cases. The worst turn was 35.5 ms with the new side reads, against 45.7 ms with the old one-after-another reads.
   - One Today page: 352 ms one after another, 145 ms side by side.
 

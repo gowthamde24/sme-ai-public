@@ -30,6 +30,10 @@ MEMO_PATHS: dict[str, frozenset[str]] = {
 }
 
 
+_PACKING_HEADERS = {b"content-encoding", b"content-length", b"transfer-encoding"}
+WAIT_FOR_FIRST_S = 2.0   # a second asker waits this long for the first one's answer, then asks itself (well under the bootstrap's 6 s part limit)
+
+
 class Memo:
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -72,7 +76,7 @@ class Memo:
                 else:
                     mine = False
             if not mine:
-                event.wait(timeout=10.0)   # the first asker is on its way; then read its answer (or ask ourselves if it failed)
+                event.wait(timeout=WAIT_FOR_FIRST_S)   # the first asker is on its way; then read its answer (or ask ourselves if it failed)
                 with self._lock:
                     if key in self._answers or key not in self._waiting:
                         continue
@@ -83,7 +87,9 @@ class Memo:
                 with self._lock:
                     self.asked += 1
                     if response.status_code == 200:
-                        self._answers[key] = (response.status_code, list(response.headers.raw), response.content)
+                        # the body is kept UNPACKED (response.content): the headers that describe the packing must not travel with it, or the replay unpacks it a second time (review of #1867)
+                        headers = [(k, v) for k, v in response.headers.raw if k.lower() not in _PACKING_HEADERS]
+                        self._answers[key] = (response.status_code, headers, response.content)
                 return response
             finally:
                 with self._lock:
