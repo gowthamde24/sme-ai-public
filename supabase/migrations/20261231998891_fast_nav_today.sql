@@ -17,6 +17,9 @@
 -- Way back: re-create both functions as they were before this file; their bodies are copied verbatim in supabase/tests/database/525_fast_nav_today.test.sql (fastcmp.*_old).
 -- The API (NavCountsOut.visit_repeats) takes the key when present and subtracts it from needs_you; without the key it counts as before.
 
+-- patched-in-place-ok: public.today_summary (started from its LIVE definition read on 30 Dec 2026, md5(prosrc) 246a05ab725857b63ed8880eef197ce2, which already carries the in-place patch of 20261231180000_vb_visit_from_call.sql; the visit_requested rows from calls are kept unchanged below)
+-- patched-in-place-ok: public.nav_counts (started from its LIVE definition read on 30 Dec 2026, md5(prosrc) fb46dd7b5eb16e39914808c6edbd4b85, which already carries the in-place patch of 20261231200000_nc_lead_desk_waiting.sql; the lead_desk_waiting count is kept unchanged below)
+
 CREATE OR REPLACE FUNCTION public.today_summary(p_tenant_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
