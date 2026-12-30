@@ -8,7 +8,6 @@ vi.mock("./queue/LazyQueueComposer", async () => ({ QueueComposer: (await import
 
 import { wordsFor } from "@/i18n/app-words";
 import { parseThread } from "@/lib/api/whatsapp";
-import { forgetPicked } from "@/lib/chats/picked-store";
 import { forgetTyped } from "@/lib/chats/typed-store";
 
 import { Conversation, type ConversationProps } from "./Conversation";
@@ -41,7 +40,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   forgetTyped();
-  forgetPicked();
 });
 
 describe("the open chat reads itself every 20 s while the person is there, every 40 s after ten minutes of nothing (job fast-taps, 1 Jan 2027: a customer's message must not wait)", () => {

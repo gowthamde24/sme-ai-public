@@ -8,7 +8,6 @@ import type { CustomerFail } from "@/app/app/tenants/[tenantId]/chats/customer-a
 import type { NotCustomerCheck, NotCustomerDone } from "@/lib/api/whatsapp";
 
 import { dayTime } from "@/lib/chats/display";
-import { forgetPickedChat } from "@/lib/chats/picked-store";
 import { forgetTypedChat } from "@/lib/chats/typed-store";
 import { showNotCustomerResult } from "./NotCustomerResult";
 import { makeT, type Words } from "../../words";
@@ -106,7 +105,6 @@ export function CustomerCheck({ words, ask, actions, listHref, leadId, userId, n
     const parts = [t(r.data.removed ? "nc.done.removed" : "nc.done.ignored"), r.data.visitsCancelled.length ? t("nc.done.visits", { n: r.data.visitsCancelled.length }) : null].filter(Boolean);
     setConfirm(null);
     forgetTypedChat(leadId); // what was typed for this person goes with the chat
-    forgetPickedChat(leadId); // and the photos chosen for the next reply
     // the result lives OUTSIDE the chat (the erase can remove the chat and change its key), for THIS shop, naming the person: the page shows it until OK; the list opens only while the person is still on this chat
     showNotCustomerResult({ userId, tenantId: listHref.split("/")[3] ?? "", text: t("nc.done.named", { name, what: parts.join(" ") }) });
     if (typeof window === "undefined" || window.location.pathname.includes(leadId)) router.push(listHref);

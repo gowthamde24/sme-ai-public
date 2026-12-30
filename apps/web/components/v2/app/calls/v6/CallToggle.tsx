@@ -1,6 +1,6 @@
 "use client";
 
-import { IntentLink as Link } from "../../NavGroups"; // (no automatic prefetch: this screen refreshes itself while a call is live, and every refresh would ask for every Link in sight again)
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 

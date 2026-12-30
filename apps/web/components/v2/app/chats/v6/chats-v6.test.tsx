@@ -16,7 +16,6 @@ import { ChatsV6 } from "./ChatsV6";
 import { Conversation, type ConversationProps } from "./Conversation";
 import { CustomerCard } from "./CustomerCard";
 import { LoginForm } from "@/app/login/login-form";
-import { forgetPicked } from "@/lib/chats/picked-store";
 import { forgetTyped, readTyped, typedKey } from "@/lib/chats/typed-store";
 
 /** Design system v6: the Chats page (the list with who handled each chat, the conversation with its glowing reply, the customer card). */
@@ -41,7 +40,6 @@ const CHATS = parseConversationPage({
 afterEach(() => {
   cleanup();
   forgetTyped();
-  forgetPicked();
   vi.useRealTimers();
   nav.refresh.mockReset();
 });
