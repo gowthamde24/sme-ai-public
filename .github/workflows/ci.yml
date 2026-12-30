@@ -6,9 +6,8 @@ on:
   # 22 Dec 2026 (CI minutes, before the repository goes private): a draft runs only the light checks; marking it ready runs everything
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # the full run on main every night: a push to main now runs only the lanes its own change can affect, so this catches what two pull requests do together
-  schedule:
-    - cron: "41 21 * * *"   # 03:11 IST
+  # 31 Dec 2026 (the repository is private: 2,000 minutes a month): no nightly full run any more (about 139 minutes a night). A full run by hand (workflow_dispatch) when two pull requests
+  # may act together; a push to main runs only the lanes its own change can affect
   workflow_dispatch:
   # the merge queue (owner, 5 Nov 2026: instead of "require branches to be up to date"): every required check also runs on the queue's merge commit, so main only ever gets a commit that passed them
   merge_group:
