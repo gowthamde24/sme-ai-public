@@ -179,11 +179,6 @@ def _credits(runtime: Runtime, ctx: TenantContext) -> int | None:
         return None
 
 
-def _setup_extras(runtime: Runtime, ctx: TenantContext) -> dict[str, bool | None]:
-    """Two set-up steps read from the settings that own them: the shop's opening hours were saved (not the defaults) and at least one hand-over person is set. A read that fails is None: the step is left out of the list, never guessed."""
-    return {"opening_hours": _hours_step(runtime, ctx), "handover_rules": _handover_step(runtime, ctx)}
-
-
 def _hours_step(runtime: Runtime, ctx: TenantContext) -> bool | None:
     visits = getattr(runtime, "visits", None)
     if visits is None:
