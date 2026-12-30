@@ -67,6 +67,8 @@ class WhatsAppRepository(Protocol):
     def conversation_list(self, token: str, tenant_id: uuid.UUID, limit: int, before: datetime | None) -> list[dict[str, Any]]: ...
     def conversation_thread(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, limit: int, before: datetime | None) -> dict[str, Any]: ...
     def conversation_mark_read(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> None: ...
+    def conversation_mark(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> str: ...
+    def conversation_list_mark(self, token: str, tenant_id: uuid.UUID) -> str: ...
     def conversation_set_assistant(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, enabled: bool) -> dict[str, Any]: ...
     def conversation_set_done(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, done: bool) -> dict[str, Any]: ...
     def customer_settings_get(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> dict[str, Any]: ...
@@ -225,6 +227,19 @@ class PostgrestWhatsAppRepository:
 
     def conversation_thread(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, limit: int, before: datetime | None) -> dict[str, Any]:
         return self._object(token, "conversation_thread", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_limit": limit, "p_before": before.isoformat() if before else None})
+
+    # chat marks (migration 20261231998892): one short opaque string that changes when the chat / the chat list would answer differently
+    def conversation_mark(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> str:
+        return self._mark(self._rpc(token, "conversation_mark", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id)}))
+
+    def conversation_list_mark(self, token: str, tenant_id: uuid.UUID) -> str:
+        return self._mark(self._rpc(token, "conversation_list_mark", {"p_tenant_id": str(tenant_id)}))
+
+    @staticmethod
+    def _mark(result: Any) -> str:
+        if not isinstance(result, str) or not result:
+            raise UpstreamError("unexpected function result")
+        return result
 
     def conversation_set_assistant(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID, enabled: bool) -> dict[str, Any]:
         return self._object(token, "conversation_set_assistant", {"p_tenant_id": str(tenant_id), "p_lead_id": str(lead_id), "p_enabled": enabled})

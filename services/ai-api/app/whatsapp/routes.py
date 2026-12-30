@@ -667,6 +667,22 @@ def _customer_photos(runtime: Runtime, ctx: TenantContext, items: list[dict[str,
     return found
 
 
+@router.get("/conversations/mark")
+def conversations_mark(ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, str]:
+    """The chat list's mark (30 Dec 2026): one short opaque string that changes whenever GET /conversations could answer differently (a message in or out, a status, a
+    waiting reply, a switch, a chat read, a window that closes). The web asks this instead of the whole list and reads the list only when it changed. The same rights as
+    the list; no text, name or number in it. Declared before /conversations/{lead_id} so "mark" is never taken for a chat."""
+    return {"mark": _wa(runtime).repository.conversation_list_mark(ctx.principal.token, ctx.tenant.id)}
+
+
+@router.get("/conversations/{lead_id}/mark")
+def conversation_mark(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, str]:
+    """One chat's mark (30 Dec 2026): changes whenever GET /conversations/{lead_id} would show something new: a message in or out (also from the phone or Instagram), a
+    delivery status, the waiting reply (made, edited, approved, declined, sent), a customer's photo, the assistant switch, done, "Is this a customer?", the customer's
+    settings and name, and the 24 hour window. Reading the chat does not move it. The same rights and refusals as the chat; no text, name or number in it."""
+    return {"mark": _wa(runtime).repository.conversation_mark(ctx.principal.token, ctx.tenant.id, _id(lead_id))}
+
+
 @router.get("/conversations")
 def list_conversations(ctx: SalesPlus, runtime: RuntimeDep, limit: Annotated[int, Query(ge=1, le=100)] = 50, before: datetime | None = None) -> dict[str, Any]:
     found, more = paging.cut(_wa(runtime).repository.conversation_list(ctx.principal.token, ctx.tenant.id, paging.ask(limit, 100), before), limit, 100)
