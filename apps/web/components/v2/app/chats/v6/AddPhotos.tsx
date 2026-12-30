@@ -1,6 +1,7 @@
 "use client";
 
 import { ImagePlus, X } from "lucide-react";
+import Link from "next/link";
 import * as React from "react";
 
 import { MAX_CHAT_ITEMS, type PhotoItem } from "@/lib/chats/photos";
@@ -14,7 +15,7 @@ type Load = () => Promise<{ ok: true; data: PhotoItem[] } | { ok: false; error?:
  * and the price only when the person ticks it. "From this device" is drawn only when the API can take such a photo (`device`, C1 has not built it yet). Only offered inside WhatsApp's 24 hours (the composer is not drawn outside them).
  * The chosen items stay above the box until the message goes.
  */
-export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice, disabled = false, device = null }: { words: Words; load: Load; picked: readonly PhotoItem[]; onPick: (items: PhotoItem[]) => void; withPrice: boolean; onWithPrice: (on: boolean) => void; disabled?: boolean; device?: (() => void) | null }) {
+export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice, disabled = false, device = null, sellHref = null }: { words: Words; load: Load; picked: readonly PhotoItem[]; onPick: (items: PhotoItem[]) => void; withPrice: boolean; onWithPrice: (on: boolean) => void; disabled?: boolean; device?: (() => void) | null; /** The address of What you sell, for a business with no item that has a photo (null for a person who may not open it). */ sellHref?: string | null }) {
   const t = makeT(words);
   const [open, setOpen] = React.useState(false);
   const [choice, setChoice] = React.useState<"items" | null>(null);
@@ -27,6 +28,12 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
     void load()
       .then((r) => (r.ok ? setItems(r.data) : setFailed(r.error ?? t("today.err.generic"))))
       .catch(() => setFailed(t("today.err.generic")));
+  };
+  // ONE source (no device): opening the panel shows the items at once, no second click (owner, 31 Dec 2026: "I clicked Add photos, what is done here"); with a device later the two choices come back
+  const openPanel = () => {
+    const next = !open;
+    setOpen(next);
+    if (next && !device) showItems();
   };
   const toggle = (it: PhotoItem) => {
     const has = picked.some((p) => p.id === it.id);
@@ -54,13 +61,14 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
         </ul>
       ) : null}
       <div>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} disabled={disabled} data-part="add-photos-open" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60">
+        <button type="button" onClick={openPanel} aria-expanded={open} disabled={disabled} data-part="add-photos-open" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-edge bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60">
           <ImagePlus aria-hidden="true" className="size-4 shrink-0" />
           {t("chats6.photos.add")}
         </button>
       </div>
       {open ? (
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3" data-part="add-photos-panel">
+          {device ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={showItems} aria-pressed={choice === "items"} data-part="photos-from-items" className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-[13px] font-semibold ${choice === "items" ? "border-ink bg-surface text-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
               {t("chats6.photos.items")}
@@ -71,6 +79,7 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
               </button>
             ) : null}
           </div>
+          ) : null}
           {choice === "items" ? (
             <>
               <p className="m-0 text-sm text-muted">{t("chats6.photos.pick", { n: MAX_CHAT_ITEMS })}</p>
@@ -79,7 +88,14 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
               ) : items === null ? (
                 <p role="status" className="m-0 text-sm text-muted">{t("chats6.photos.loading")}</p>
               ) : items.length === 0 ? (
-                <p className="m-0 text-sm text-muted" data-part="photos-none">{t("chats6.photos.none")}</p>
+                <div className="flex flex-col items-start gap-2" data-part="photos-none">
+                  <p className="m-0 text-sm text-muted">{t("chats6.photos.none")}</p>
+                  {sellHref ? (
+                    <Link href={sellHref} data-part="photos-to-sell" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-2">
+                      {t("chats6.photos.sell")}
+                    </Link>
+                  ) : null}
+                </div>
               ) : (
                 <ul className="m-0 grid max-h-64 list-none grid-cols-1 gap-1.5 overflow-y-auto p-0 sm:grid-cols-2" data-part="photos-items">
                   {items.map((it) => {
@@ -111,7 +127,7 @@ export function AddPhotos({ words, load, picked, onPick, withPrice, onWithPrice,
           ) : null}
           <div>
             <button type="button" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-2">
-              {t("chats6.photos.done")}
+              {picked.length > 0 ? t(picked.length === 1 ? "chats6.photos.addn.one" : "chats6.photos.addn.other", { n: picked.length }) : t("chats6.photos.close")}
             </button>
           </div>
         </div>

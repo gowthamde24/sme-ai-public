@@ -262,6 +262,24 @@ export function Conversation(p: ConversationProps) {
     setSaid({ ok: true, text: r.message });
     router.refresh();
   }
+  // "Don't send" (owner, 31 Dec 2026: "I need to cancel this dialog box, but no option"): the waiting reply is declined, nothing is sent, the box goes at once (and comes back with its words if the decline fails). The same decline "Write my own" already does.
+  const [dismissed, setDismissed] = React.useState<string | null>(null);
+  async function dismiss() {
+    if (!p.waiting) return;
+    const id = p.waiting.id;
+    setDismissed(id);
+    setBusy("reject");
+    setFailure(null);
+    setSaid(null);
+    const r = await p.actions.reject(id).catch(() => ({ ok: false as const, error: t("today.err.generic") }));
+    setBusy(null);
+    if (!r.ok) {
+      setDismissed(null);
+      return setSaid({ ok: false, text: r.error });
+    }
+    setSaid({ ok: true, text: t("chats6.ready.dismissed") });
+    router.refresh();
+  }
   async function saveEdit() {
     if (!p.waiting) return;
     setBusy("edit");
@@ -521,7 +539,7 @@ export function Conversation(p: ConversationProps) {
             ) : null}
           </div>
         ) : null}
-        {p.waiting ? (
+        {p.waiting && dismissed !== p.waiting.id ? (
           <article className="ds-glow mx-[18px] mb-3 flex flex-col gap-2.5 rounded-xl p-3.5" data-part="reply-ready" aria-labelledby={`${id}-ready`}>
             <h3 id={`${id}-ready`} className="m-0 flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-brand-text">
               {p.waiting.source === "owner" ? null : <Orb px={22} state="ambient" />}
@@ -567,6 +585,9 @@ export function Conversation(p: ConversationProps) {
                     {t("chats6.ready.own")}
                   </button>
                 )}
+                <button type="button" disabled={busy !== null} onClick={() => void dismiss()} data-part="reply-dismiss" className={b2}>
+                  {busy === "reject" ? t("dta.btn.working") : t("chats6.ready.dismiss")}
+                </button>
                 {p.waiting.media.length ? <span className="ml-auto text-xs text-muted">{t("chats6.ready.photos")}</span> : null}
               </div>
             ) : !(p.canJudge ?? p.canDecide) ? (
@@ -684,7 +705,7 @@ export function Conversation(p: ConversationProps) {
               <label htmlFor={`${id}-text`} className="sr-only">
                 {t("chats6.composer.to", { name: first })}
               </label>
-              {p.actions.photoItems && p.actions.replyPhotos && !off ? <AddPhotos words={p.words} load={p.actions.photoItems} picked={picked} onPick={setPicked} withPrice={withPrice} onWithPrice={setWithPrice} disabled={busy !== null} /> : null}
+              {p.actions.photoItems && p.actions.replyPhotos && !off ? <AddPhotos words={p.words} load={p.actions.photoItems} picked={picked} onPick={setPicked} withPrice={withPrice} onWithPrice={setWithPrice} disabled={busy !== null} sellHref={p.canDecide ? `${appBase}/what-you-sell` : null} /> : null}
               {/* one slim row (owner, 27 Dec 2026): the field that grows to about five lines, the microphone, the language, Send as an arrow, and a small "i" for the long explanation */}
               <div className="flex items-end gap-1.5" data-part="composer-row">
                 <div className="min-w-[8rem] flex-1" data-part="composer-body">
