@@ -232,3 +232,14 @@ def test_the_new_api_on_the_new_database_gives_the_same_badge_as_the_old_api_on_
     today_routes._nav_cache.clear()
     new_db = today_routes.get_nav_counts(ctx(Role.OWNER), SimpleNamespace(today=NavToday({**nav_raw(5), "visit_repeats": 2}), followups=None, calls=None))  # type: ignore[arg-type]
     assert old_db["needs_you"] == new_db["needs_you"] == 3 and old_db["visit_repeats"] == new_db["visit_repeats"] == 2
+
+
+def test_with_the_databases_repeats_the_badge_is_net_even_when_todays_read_would_fail() -> None:
+    """Review of #1868: with a gross needs_you and visit_repeats from the database, this API subtracts without the second read, so a failing Today read can never leave the badge one too high."""
+    class Failing(NavToday):
+        def today_summary(self, token: str, tenant_id: uuid.UUID) -> Any:
+            raise RuntimeError("today down")
+
+    today_routes._nav_cache.clear()
+    body = today_routes.get_nav_counts(ctx(Role.OWNER), SimpleNamespace(today=Failing({**nav_raw(5), "visit_repeats": 1}), followups=None, calls=None))  # type: ignore[arg-type]
+    assert body["needs_you"] == 4 and body["visit_repeats"] == 1
