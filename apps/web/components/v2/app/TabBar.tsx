@@ -1,6 +1,7 @@
 "use client";
 
 import { IntentLink as Link } from "./NavGroups";
+import { useTappedNav } from "./tapped-nav";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import type { FrameData } from "./contract";
@@ -52,6 +53,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
     moreRef.current?.focus();
   }, []);
   const counts = useNavCounts(current?.id ?? null);
+  const tappedHref = useTappedNav(pathname); // (a hook: before the return below)
   if (!current) return null;
   // design system v6 (owner, 13 Nov 2026): the bar is Today, Calls, Chats, Leads and More (My assistant, Campaigns, Reports, Catalogue, Phone numbers, Billing); never AI team, Sales or Customers
   const v6 = frame.ds === true ? menuGroupsV6(current.role, frame.pack, !!frame.connect) : null;
@@ -69,7 +71,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
     <>
       <nav aria-label={word(labels, "frame.menu.quick", "Quick menu")} className={`v2-glass grid border-t border-line pb-[env(safe-area-inset-bottom)] ${COLS[tabs.length + 1] ?? "grid-cols-6"}`}>
         {tabs.map((i) => {
-          const on = activeId === i.id;
+          const on = tappedHref !== null ? tappedHref === hrefOf(i, current.id) : activeId === i.id; // the tab just tapped is current at once
           const n = barNumber(i.count, counts, frame.waiting);
           const text = word(labels, `nav.tab.${i.id}`, rowWord(i, labels, own));
           return (

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ComponentProps } from "react";
 
 import { NO_COUNTS, type NavCounts } from "@/lib/nav-counts";
 
 import { NavIcon, SpriteIcon } from "./icons";
 import { word, type Labels } from "./labels";
+import { tapNav, useTappedNav } from "./tapped-nav";
 import { badgeOf, badgeOfDesign, type Badge } from "./nav-badges";
 import { hrefOf, type MenuGroup, type MenuRow, type NavItem, type PackFrame } from "./nav";
 
@@ -41,14 +43,31 @@ const TONE: Record<Badge["tone"], string> = {
 export function IntentLink(props: ComponentProps<typeof Link>) {
   const [warm, setWarm] = useState(false);
   const on = () => setWarm(true);
-  return <Link {...props} prefetch={warm ? null : false} onPointerEnter={on} onFocus={on} />;
+  // the finger is down: the page is asked for now (before the lift), and the tap turns the row current when it lands (a click; a scroll that began on a row never does)
+  const { onClick } = props;
+  return (
+    <Link
+      {...props}
+      prefetch={warm ? null : false}
+      onPointerEnter={on}
+      onPointerDown={on}
+      onFocus={on}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) tapNav(props.href);
+      }}
+    />
+  );
 }
 
 export function NavLink({ item, tenantId, on, labels, badge = null, collapsed = false, onNavigate, own = {}, design = false }: { item: MenuRow | NavItem; tenantId: string; on: boolean; labels?: Labels; badge?: Badge | null; collapsed?: boolean; onNavigate?: () => void; own?: Readonly<Record<string, string>>; /** The design menu (v4 desktop, v6): the tinted current row, no bar at its edge. */ design?: boolean }) {
   const text = rowWord(item, labels, own);
+  const href = hrefOf(item, tenantId);
+  const tappedHref = useTappedNav(usePathname() ?? "");
+  const isOn = tappedHref !== null ? tappedHref === href : on; // a row was just tapped: that one is current now, the others are not
   return (
-    <IntentLink href={hrefOf(item, tenantId)} aria-current={on ? "page" : undefined} title={collapsed ? text : undefined} data-tip={collapsed ? text : undefined} onClick={onNavigate} data-nav-row={item.id} className={`${itemBase} ${collapsed ? "justify-center px-0" : ""} ${on ? (design ? itemCurrentTint : itemCurrent) : itemIdle}`}>
-      {on && !design ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-edge" /> : null}
+    <IntentLink href={href} aria-current={isOn ? "page" : undefined} title={collapsed ? text : undefined} data-tip={collapsed ? text : undefined} onClick={onNavigate} data-nav-row={item.id} className={`${itemBase} ${collapsed ? "justify-center px-0" : ""} ${isOn ? (design ? itemCurrentTint : itemCurrent) : itemIdle}`}>
+      {isOn && !design ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-edge" /> : null}
       <NavIcon name={item.icon} />
       <span data-nav-label="" className={collapsed ? "sr-only" : "min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]"}>{text}</span>
       {badge ? (

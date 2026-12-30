@@ -152,7 +152,7 @@ export async function startApp({ build = true, log = "app", env = {}, routes = [
     console.log(`${log}: building the web app against the stand-in`);
     execFileSync("npm", ["run", "build"], { cwd: WEB_DIR, env: { ...process.env, ...webEnv }, stdio: ["ignore", "ignore", "inherit"] });
   } else if (!existsSync(path.join(WEB_DIR, ".next", "BUILD_ID"))) throw new Error("--no-build, but there is no build");
-  const standIn = await startStandIn({ port: STAND_IN_PORT, certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [...routes, ...extraRoutes] });
+  const standIn = await startStandIn({ port: STAND_IN_PORT, delayMs: Number(process.env.STAND_IN_DELAY_MS || 0), certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [...routes, ...extraRoutes] });
   const nextBin = path.join(WEB_DIR, "node_modules", "next", "dist", "bin", "next");
   const web = spawn(process.execPath, [nextBin, "start", "-p", String(WEB_PORT), "-H", "127.0.0.1"], {
     cwd: WEB_DIR,
