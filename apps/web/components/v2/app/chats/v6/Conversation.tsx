@@ -2,7 +2,7 @@
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Clock, Info, Maximize2, Minimize2, Phone, Search, UserRound, X } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (prefetched when a pointer or a finger comes near, never all at once: a refresh of this screen empties the router cache and every Link in sight would be asked for again)
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -107,6 +107,7 @@ export type ConversationProps = {
 };
 
 const REFRESH_MS = 20_000;
+const REFRESH_MAX_MS = 120_000;
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[13px] font-bold text-on-brand disabled:opacity-60";
 const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 
@@ -225,6 +226,12 @@ export function Conversation(p: ConversationProps) {
   const queueMode = !p.thread.window_open && p.queued !== undefined && p.queue !== undefined;
   const templateMode = !queueMode && !p.thread.window_open && p.templates !== undefined;
   const { leadId } = p;
+  // what the chat shows, as one short text: a message arriving, or the tick of one changing (sent, delivered, read), or a reply waiting or going, changes it
+  const mark = `${p.waiting?.id ?? ""}|${p.thread.items.map((m) => `${m.id}${(m as { status?: string }).status ?? ""}${(m as { delivery?: string }).delivery ?? ""}`).join(",")}`;
+  const markRef = React.useRef(mark);
+  React.useEffect(() => {
+    markRef.current = mark;
+  }, [mark]);
   const went = React.useCallback(() => {
     setSaidState(null); // the queue's box says what happened: an older line ("we could not confirm it") no longer stands
     keepSaid(leadId, null);
@@ -233,10 +240,20 @@ export function Conversation(p: ConversationProps) {
   const tpl = p.templates?.find((x) => x.id === tplId) ?? p.templates?.[0] ?? null;
   React.useEffect(() => {
     if (p.autoRead !== false && p.thread.items.some((i) => i.direction === "in")) void p.actions.markRead();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
+    // The page reads itself again every 20 s while it is in front. Every read costs the server a whole render of this screen (and empties the router's prefetch cache), so a chat in which nothing changes is asked for less and less often (20, 40, 80, up to 120 s) and at the old pace again as soon as something changes (job fast-taps, 31 Dec 2026).
+    let delay = REFRESH_MS;
+    let seen = markRef.current;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (document.visibilityState === "visible") {
+        delay = markRef.current === seen ? Math.min(delay * 2, REFRESH_MAX_MS) : REFRESH_MS;
+        seen = markRef.current;
+        router.refresh();
+      }
+      timer = setTimeout(tick, delay);
+    };
+    timer = setTimeout(tick, delay);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.leadId]);
 

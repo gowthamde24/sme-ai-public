@@ -1,5 +1,5 @@
 import { ChevronLeft, ExternalLink, Phone } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (prefetched when a pointer or a finger comes near, never all at once: a refresh of this screen empties the router cache and every Link in sight would be asked for again)
 
 import type { DecisionResult } from "@/components/v2/app/today/actions-types";
 import type { CustomerHead, TimelineItem } from "@/lib/api/customer-timeline";
