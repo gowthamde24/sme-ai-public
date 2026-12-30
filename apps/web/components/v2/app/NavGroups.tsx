@@ -40,8 +40,8 @@ const TONE: Record<Badge["tone"], string> = {
  * Staging, 12 Nov 2026: one Today load made the browser prefetch about 40 routes (every menu link, twice), each a full server render of that route's layout with its reads of the API; they ran in front of the person's next click and used the
  * API's capacity during calls. `prefetch={false}` never prefetches (not on hover either, Next 16), so this turns it on for the ONE link the person is about to use. It owns `onPointerEnter` and `onFocus` (its callers pass neither).
  */
-export function IntentLink(props: ComponentProps<typeof Link>) {
-  const [warm, setWarm] = useState(false);
+export function IntentLink({ always = false, ...props }: ComponentProps<typeof Link> & { /** The phone's bottom bar: its few rows are asked for as soon as they are drawn (only the page's frame, about 2 KB, comes: the one link the person is most likely to use). */ always?: boolean }) {
+  const [warm, setWarm] = useState(always);
   const on = () => setWarm(true);
   // the finger is down: the page is asked for now (before the lift), and the tap turns the row current when it lands (a click; a scroll that began on a row never does)
   const { onClick } = props;

@@ -34,10 +34,16 @@ try {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, ignoreHTTPSErrors: true, colorScheme: "light", timezoneId: "Asia/Kolkata" });
       await ctx.addCookies([{ name: "sme_consent", value: "1.a0", url: WEB_URL }, { name: "sme_lang", value: "en", url: WEB_URL }, { name: "sme_theme", value: "light", url: WEB_URL }, { name: "sb-127-auth-token", value: cookie, url: WEB_URL }]);
       const page = await ctx.newPage();
+      const prefetches = [];
+      page.on("response", async (r) => {
+        if (r.request().headers()["next-router-prefetch"]) prefetches.push({ url: new URL(r.url()).pathname.split("/").pop(), bytes: (await r.body().catch(() => Buffer.alloc(0))).length });
+      });
+      const traced = app.trace.length;
       await page.goto(`${WEB_URL}${BASE}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
       await page.waitForSelector('[data-bar-tab="more"]', { timeout: 60_000 });
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => null);
       // a row of the phone's bottom bar is tapped where it is; any other opens through More
+      if (run === 0 && !got.pf) got.pf = `${prefetches.length} prefetch request(s) on the load of Today, ${prefetches.reduce((a, p) => a + p.bytes, 0)} B; stand-in reads in that load: ${app.trace.length - traced}`;
       let link = page.locator(`a[data-bar-tab][href$="/${name}"]`).first();
       if (!(await link.count())) {
         await page.locator('[data-bar-tab="more"]').tap({ timeout: 15_000 });
@@ -76,7 +82,7 @@ try {
       for (const k of ["current", "frame", "done"]) if (t[k] !== null) got[k].push(t[k]);
       await ctx.close();
     }
-    rows.push({ page: name, current: median(got.current), frame: median(got.frame), done: median(got.done) });
+    rows.push({ page: name, current: median(got.current), frame: median(got.frame), done: median(got.done), pf: got.pf });
   }
 } finally {
   await browser.close();
@@ -86,3 +92,4 @@ const f = (n) => (n === null ? "  -  " : String(Math.round(n)).padStart(5));
 console.log(`delay per API read: ${process.env.STAND_IN_DELAY_MS || 0} ms; phone 390 px, CPU x4, 4G 1.6 Mbit/150 ms; median of ${RUNS}`);
 console.log("page            row current  frame shown  content shown   (ms after the tap)");
 for (const r of rows) console.log(`${r.page.padEnd(15)} ${f(r.current)}        ${f(r.frame)}        ${f(r.done)}`);
+console.log(rows[0]?.pf ?? "");
