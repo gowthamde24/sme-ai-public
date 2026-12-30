@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
+from app.hardening import side_reads
 from app.logging_safety import one_line
 from app.opening import honesty
 from app.opening.resolve import say_ai_setting
@@ -354,8 +355,13 @@ def get_call(call_id: str, ctx: Reader, runtime: RuntimeDep, response: Response)
     out = _service(runtime).get(ctx.principal.token, ctx.tenant.id, cid)
     out.can_take_over = _can_take_over(runtime, ctx, out, _takeover_gate(runtime, ctx))
     if ctx.role in (Role.OWNER, Role.ADMIN, Role.SALES):   # (the database refuses anybody else)
-        out.call_back = _service(runtime).call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid)
-        out.refusal_check = _service(runtime).refusal_check(ctx.principal.token, ctx.tenant.id, cid, can_answer=ctx.role in (Role.OWNER, Role.ADMIN), keys_of=_scrambles(runtime))
+        # fast-reads (30 Dec 2026): the kept number and the refusal check do not depend on each other: side by side, applied in the old order (a failure fails the answer exactly as before)
+        back_o, refusal_o = side_reads.together(
+            lambda: _service(runtime).call_back_numbers(ctx.principal.token, ctx.tenant.id, [cid]).get(cid),
+            lambda: _service(runtime).refusal_check(ctx.principal.token, ctx.tenant.id, cid, can_answer=ctx.role in (Role.OWNER, Role.ADMIN), keys_of=_scrambles(runtime)),
+        )
+        out.call_back = back_o.value()
+        out.refusal_check = refusal_o.value()
     if ctx.role not in (Role.OWNER, Role.ADMIN):
         out.transcript = None   # the database already withholds it from Sales; this is the second lock
     else:

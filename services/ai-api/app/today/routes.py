@@ -139,12 +139,23 @@ def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut
     """The owner's morning page in one read (docs/contracts/today-morning.md): the day's numbers with yesterday's, what waits, what is coming up, each helper's line, the heads-up strip, the set-up steps.
     Any member; the timeline and the team lines are for Owner, Admin and Sales (empty for a Viewer). Reads only."""
     repo = _repo(runtime)
-    raw = repo.morning(ctx.principal.token, ctx.tenant.id)
-    today = service.shape_today(repo.today_summary(ctx.principal.token, ctx.tenant.id))
+    # fast-reads (30 Dec 2026): the six reads do not depend on each other: side by side. The two that fail the page (the morning numbers, then Today) are looked at first and in the old order;
+    # the others turn their own failure into None, as before. The test-call marks need Today's items, so they come after.
+    raw_o, today_o, lanes_o, credits_o, hours_o, handover_o = side_reads.together(
+        lambda: repo.morning(ctx.principal.token, ctx.tenant.id),
+        lambda: repo.today_summary(ctx.principal.token, ctx.tenant.id),
+        lambda: _team_lanes(runtime, ctx),
+        lambda: _credits(runtime, ctx),
+        lambda: _hours_step(runtime, ctx),
+        lambda: _handover_step(runtime, ctx),
+    )
+    raw = raw_o.value()
+    today = service.shape_today(today_o.value())
     _attach_test_calls(runtime, ctx, today.needs_you)
-    lanes = _team_lanes(runtime, ctx)
+    lanes = lanes_o.value()
+    extras: dict[str, bool | None] = {"opening_hours": hours_o.value(), "handover_rules": handover_o.value()}
     try:
-        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, _credits(runtime, ctx), _setup_extras(runtime, ctx))
+        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, credits_o.value(), extras)
     except (KeyError, TypeError, ValueError, AttributeError):
         raise ApiError(502, "bad_gateway", "Today answer could not be read.") from None
 
@@ -163,20 +174,29 @@ def _credits(runtime: Runtime, ctx: TenantContext) -> int | None:
 
 def _setup_extras(runtime: Runtime, ctx: TenantContext) -> dict[str, bool | None]:
     """Two set-up steps read from the settings that own them: the shop's opening hours were saved (not the defaults) and at least one hand-over person is set. A read that fails is None: the step is left out of the list, never guessed."""
-    out: dict[str, bool | None] = {"opening_hours": None, "handover_rules": None}
+    return {"opening_hours": _hours_step(runtime, ctx), "handover_rules": _handover_step(runtime, ctx)}
+
+
+def _hours_step(runtime: Runtime, ctx: TenantContext) -> bool | None:
     visits = getattr(runtime, "visits", None)
-    if visits is not None:
-        try:
-            out["opening_hours"] = not bool(visits.settings_get(ctx.principal.token, ctx.tenant.id).get("is_default"))
-        except Exception as exc:  # noqa: BLE001 - a set-up step never fails the morning page
-            logger.info("today morning: the hours step could not be read (%s)", exc.__class__.__name__)
+    if visits is None:
+        return None
+    try:
+        return not bool(visits.settings_get(ctx.principal.token, ctx.tenant.id).get("is_default"))
+    except Exception as exc:  # noqa: BLE001 - a set-up step never fails the morning page
+        logger.info("today morning: the hours step could not be read (%s)", exc.__class__.__name__)
+        return None
+
+
+def _handover_step(runtime: Runtime, ctx: TenantContext) -> bool | None:
     call_settings = getattr(runtime, "call_settings", None)
-    if call_settings is not None and ctx.role in (Role.OWNER, Role.ADMIN):
-        try:
-            out["handover_rules"] = bool(call_settings.get(ctx.principal.token, ctx.tenant.id).settings.handover)
-        except Exception as exc:  # noqa: BLE001
-            logger.info("today morning: the hand-over step could not be read (%s)", exc.__class__.__name__)
-    return out
+    if call_settings is None or ctx.role not in (Role.OWNER, Role.ADMIN):
+        return None
+    try:
+        return bool(call_settings.get(ctx.principal.token, ctx.tenant.id).settings.handover)
+    except Exception as exc:  # noqa: BLE001
+        logger.info("today morning: the hand-over step could not be read (%s)", exc.__class__.__name__)
+        return None
 
 
 def _team_lanes(runtime: Runtime, ctx: TenantContext) -> list[dict[str, Any]] | None:

@@ -25,7 +25,6 @@ from app import gstin as gstin_module
 from app.auth.deps import AnyMember, OwnerOrAdmin, PrincipalDep, Runtime, get_runtime
 from app.errors import ApiError, not_found
 from app.jobs import festivals, listing, samples, templates, week
-from app.jobs import needs as needs_mod
 from app.jobs.models import FestivalOut, FestivalsOut
 from app.jobs.wiring import JobsRuntime
 from app.tenancy.repository import RepositoryError
@@ -80,9 +79,10 @@ def jobs_week(request: Request, ctx: AnyMember, runtime: RuntimeDep) -> Response
 def jobs_today(request: Request, ctx: AnyMember, runtime: RuntimeDep) -> Response:
     """GET /jobs/today: the Today first paint in one call: the jobs, what waits for the owner (the items Today shows, read once: `{id, code, kind, at, target {type, id}}`) and the assistant's name."""
     token, tenant_id = ctx.principal.token, ctx.tenant.id
-    items = needs_mod.items_of(runtime, token, tenant_id)
-    assistant = runtime.repository.get_assistant_name(token, tenant_id)
-    return _answer(request, {"jobs": listing.jobs_of(runtime, token, tenant_id, items), "needs_you": items, "assistant": {"name": assistant}})
+    # fast-reads (30 Dec 2026): the waiting items, the assistant's name and every job's reader side by side (app/jobs/listing.jobs_and); a failing name read fails the answer, as before
+    jobs, items, (assistant_o,) = listing.jobs_and(runtime, token, tenant_id, extra=(lambda: runtime.repository.get_assistant_name(token, tenant_id),))
+    assistant = assistant_o.value()
+    return _answer(request, {"jobs": jobs, "needs_you": items, "assistant": {"name": assistant}})
 
 
 @router.get("/templates")

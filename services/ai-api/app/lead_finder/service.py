@@ -243,22 +243,18 @@ class LeadFinderService:
 
     def extra_price(self, token: str, tenant_id: uuid.UUID) -> int | None:
         """The plan's price for a search after the free ones; None when it cannot be told."""
-        try:
-            got = self.repo.allowance(token, tenant_id).get("extra_search_paise")
-        except Exception as exc:  # noqa: BLE001 - the screen still shows the feature
-            logger.warning("lead finder price unknown: %s", exc.__class__.__name__)
-            return None
-        return got if isinstance(got, int) and got >= 0 else None
+        return _price_of(self._allowance_outcome(token, tenant_id))
 
     def free_left(self, token: str, tenant_id: uuid.UUID) -> tuple[int | None, int | None]:
         """(searches per month, searches left this month) of this business; (None, None) = no monthly limit. A failure to tell is NO limit here (the database refuses the approval itself)."""
+        return _left_of(self._allowance_outcome(token, tenant_id))
+
+    def _allowance_outcome(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any] | BaseException:
+        """The allowance row, or the exception that reading it raised (each user decides what a failure means, as before)."""
         try:
-            got = self.repo.allowance(token, tenant_id)
-        except Exception as exc:  # noqa: BLE001 - the screen still shows the feature
-            logger.warning("lead finder allowance unknown: %s", exc.__class__.__name__)
-            return None, None
-        per, left = got.get("per_month"), got.get("left")
-        return (int(per) if isinstance(per, int) else None, int(left) if isinstance(left, int) else None)
+            return self.repo.allowance(token, tenant_id)
+        except Exception as exc:  # noqa: BLE001 - handed to the user of the answer
+            return exc
 
     def availability(self, token: str, tenant_id: uuid.UUID) -> AvailabilityOut:
         try:
@@ -269,10 +265,12 @@ class LeadFinderService:
         except NotForThisBusinessError:
             return AvailabilityOut(available=False, source=None, reason="not_for_this_business", access="hidden")
         # fast-reads (30 Dec 2026): the three reads do not depend on each other; side by side, used in the same order as before (a failure fails the answer exactly as it did)
-        got = side_reads.together(lambda: self.repo.context(token, tenant_id), lambda: self.free_left(token, tenant_id), lambda: self.extra_price(token, tenant_id))
+        # fast-reads (30 Dec 2026): the allowance is read ONCE for both the free searches and the extra price (it was read twice with the same inputs); a failure gives both their old fallbacks
+        got = side_reads.together(lambda: self.repo.context(token, tenant_id), lambda: self._allowance_outcome(token, tenant_id))
         ctx = got[0].value()
-        per, left = got[1].value()
-        extra = got[2].value()
+        allowance = got[1].value()
+        per, left = _left_of(allowance)
+        extra = _price_of(allowance)
         limited = left == 0
         return AvailabilityOut(
             available=True, source=self.source_for(data, bool(ctx.get("real_data_open"))).provider, reason="ok", audience=data.audience,  # type: ignore[arg-type]
@@ -519,3 +517,19 @@ class LeadFinderService:
         return SimulatedCallOut(call_id=call_id, prospect=self._prospect_out(final, self._bar(token, tenant_id), uses_stock=data.uses_stock), persona=body.persona, language=body.language, outcome=result.outcome, end_reason=result.end_reason,
                                 summary=result.summary, whatsapp_ok=result.whatsapp_ok, pitched=result.pitched, quote_suggestion=result.quote_suggestion,
                                 transcript=[TurnOut(who=t.who, text=t.text, t=t.t) for t in result.turns], evals={c.name: c.passed for c in checks})
+
+
+def _price_of(allowance: dict[str, Any] | BaseException) -> int | None:
+    if isinstance(allowance, BaseException) or not isinstance(allowance, dict):   # (the old read also caught an answer without .get here)
+        logger.warning("lead finder price unknown: %s", allowance.__class__.__name__)
+        return None
+    got = allowance.get("extra_search_paise")
+    return got if isinstance(got, int) and got >= 0 else None
+
+
+def _left_of(allowance: dict[str, Any] | BaseException) -> tuple[int | None, int | None]:
+    if isinstance(allowance, BaseException):
+        logger.warning("lead finder allowance unknown: %s", allowance.__class__.__name__)
+        return None, None
+    per, left = allowance.get("per_month"), allowance.get("left")
+    return (int(per) if isinstance(per, int) else None, int(left) if isinstance(left, int) else None)

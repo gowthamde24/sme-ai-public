@@ -28,6 +28,7 @@ from app.employees.routes import (
     _run,
 )
 from app.errors import ApiError, not_found
+from app.hardening import side_reads
 from app.plain_label import plain
 from app.workspace.other_type import GENERIC_PACK
 
@@ -101,11 +102,17 @@ def copy_form(ctx: OwnerAdmin, runtime: RuntimeDep) -> JSONResponse:
     from app.conversation.voices import default_config
 
     repo = _on(runtime)
-    listed = _run(repo.employees, ctx.principal.token, ctx.tenant.id).get("employees") or []
+    # fast-reads (30 Dec 2026): the employees, the shop's settings and the voice choice do not depend on each other: side by side, looked at in the old order
+    listed_o, shop_o, voice_o = side_reads.together(
+        lambda: _run(repo.employees, ctx.principal.token, ctx.tenant.id),
+        lambda: _shop(runtime, ctx),
+        lambda: voice_state(runtime, ctx) if runtime.workspace is not None else ({}, "female"),
+    )
+    listed = listed_o.value().get("employees") or []
     main: dict[str, Any] = next((e for e in listed if e.get("is_default")), {})
     taken = {str(e.get("name") or "").casefold() for e in listed}
-    business, language, held = _shop(runtime, ctx)
-    _, gender = voice_state(runtime, ctx) if runtime.workspace is not None else ({}, "female")
+    business, language, held = shop_o.value()
+    _, gender = voice_o.value()
     config = default_config()
     if not config.has_voices(language):
         language = "en"
