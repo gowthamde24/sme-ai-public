@@ -513,6 +513,7 @@ GET /v1/tenants/{tenant_id}/conversations/{lead_id}
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/assistant
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/customer
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/done
+GET /v1/tenants/{tenant_id}/conversations/{lead_id}/mark
 GET /v1/tenants/{tenant_id}/conversations/{lead_id}/media
 GET /v1/tenants/{tenant_id}/conversations/{lead_id}/not-a-customer
 POST /v1/tenants/{tenant_id}/conversations/{lead_id}/not-a-customer
