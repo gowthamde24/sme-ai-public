@@ -35,7 +35,7 @@ class FakeWhatsAppRepo:
         self.nac_answer: dict[str, Any] = {"ignored": True, "removed": True, "contacts_removed": 1, "visits_cancelled": [], "can_send_after_undo": True}
         self.ignored: list[dict[str, Any]] = []
         self.nac_people: list[dict[str, Any]] = []
-        self.marks: dict[str, str] = {}   # lead id (or "list") -> its mark
+        self.marks: dict[str, str] = {}   # lead id -> its mark
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
         self.calls.append((name, args))
@@ -203,10 +203,6 @@ class FakeWhatsAppRepo:
     def conversation_mark(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> str:
         self._note("conversation_mark", token, (str(tenant_id), str(lead_id)))
         return self.marks.get(str(lead_id), "0123456789abcdef0123")
-
-    def conversation_list_mark(self, token: str, tenant_id: uuid.UUID) -> str:
-        self._note("conversation_list_mark", token, str(tenant_id))
-        return self.marks.get("list", "fedcba9876543210fedc")
 
     def conversation_mark_read(self, token: str, tenant_id: uuid.UUID, lead_id: uuid.UUID) -> None:
         self._note("conversation_mark_read", token)

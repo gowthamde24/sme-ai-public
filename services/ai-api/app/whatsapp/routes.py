@@ -667,14 +667,6 @@ def _customer_photos(runtime: Runtime, ctx: TenantContext, items: list[dict[str,
     return found
 
 
-@router.get("/conversations/mark")
-def conversations_mark(ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, str]:
-    """The chat list's mark (30 Dec 2026): one short opaque string that changes whenever GET /conversations could answer differently (a message in or out, a status, a
-    waiting reply, a switch, a chat read, a window that closes). The web asks this instead of the whole list and reads the list only when it changed. The same rights as
-    the list; no text, name or number in it. Declared before /conversations/{lead_id} so "mark" is never taken for a chat."""
-    return {"mark": _wa(runtime).repository.conversation_list_mark(ctx.principal.token, ctx.tenant.id)}
-
-
 @router.get("/conversations/{lead_id}/mark")
 def conversation_mark(lead_id: str, ctx: SalesPlus, runtime: RuntimeDep) -> dict[str, str]:
     """One chat's mark (30 Dec 2026): changes whenever GET /conversations/{lead_id} would show something new: a message in or out (also from the phone or Instagram), a
