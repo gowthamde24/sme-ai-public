@@ -14,7 +14,7 @@ const rel = (f: string) => path.relative(WEB, f);
 const read = (f: string) => fs.readFileSync(f, "utf8");
 const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 
-const ROUTES = [...["(legal)", "[first]", "acceptable-use", "developers", "docs", "for", "landing", "opening-soon", "questions"].flatMap((d) => walk(path.join(WEB, "app", d))), ...["page.tsx", "layout.tsx", "site-route.tsx", "not-found.tsx"].map((f) => path.join(WEB, "app", f))].filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
+const ROUTES = [...["(legal)", "[first]", "acceptable-use", "developers", "docs", "for", "landing", "opening-soon", "questions"].flatMap((d) => walk(path.join(WEB, "app", d))), ...["page.tsx", "layout.tsx", "site-route.tsx", "not-found.tsx", "global-error.tsx"].map((f) => path.join(WEB, "app", f))].filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
 // the app's own constants: only the few the 404 page takes from it are the website's (named in v2-site.css with @source inline)
 const APP_UI = path.join(WEB, "components/v2/app/ui.ts");
 

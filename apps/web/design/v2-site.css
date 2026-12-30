@@ -17,6 +17,7 @@
 @source "../components/v2/app/connect/own-marks.tsx";
 @source "../components/v2/app/mark";
 @source "../components/v2/app/robust/ProblemView.tsx";
+@source "../components/v2/app/robust/GlobalErrorScreen.tsx";
 @source "../components/v2/app/today/v6/OrbRing.tsx";
 /* the classes the shared 404 page takes from components/v2/app/ui.ts (the rest of that file is the app's) */
 @source inline("mt-2 text-sm text-muted mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-6 py-10 text-center bg-bg text-ink font-display text-3xl font-semibold");
