@@ -30,4 +30,9 @@ describe("wordsFor and frameLabels are made once and handed out as copies (job f
     a.zzz = "x";
     expect(frameLabels("en").zzz).toBeUndefined();
   });
+  it("holds a bounded number of sets: a flood of different prefixes cannot grow it without end, and the answers stay right", () => {
+    forgetWordsFor();
+    for (let i = 0; i < 700; i++) wordsFor("en", [`no.such.prefix.${i}.`]);
+    expect(Object.keys(wordsFor("en", ["chats6.ready."])).length).toBeGreaterThan(3);
+  });
 });
