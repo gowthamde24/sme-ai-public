@@ -23,7 +23,7 @@ describe("a student's fee plan", () => {
     const a = show();
     fireEvent.click(screen.getByRole("button", { name: "Give this plan" }));
     expect(a.assign).not.toHaveBeenCalled();
-    expect(screen.getByText("₹62,000.00")).toBeInTheDocument();
+    expect(screen.getByText("₹62,000")).toBeInTheDocument();
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Give the plan" })));
     expect(a.assign).toHaveBeenCalledWith(ASSIGNMENT, PLAN);
     expect(refresh).toHaveBeenCalled();

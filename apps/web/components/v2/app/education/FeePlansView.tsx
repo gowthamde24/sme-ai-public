@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import type { FeePlanDetailOut, FeePlanOut, ProgrammeOut } from "@contracts/education";
 
-import { formatRupees } from "@/lib/money";
+import { formatRupeesShort } from "@/lib/money";
 
 import { OrbMark } from "../mark/OrbMark";
 import { Pill } from "../parts";
@@ -10,6 +10,7 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { backLink } from "../ui";
 import { card, help, okLine, primary, secondary } from "../visits/styles";
+import { eduDay } from "./day";
 
 /** The fee plans of the school (job CS), newest first: the name, the class (and section), the academic year, the total of the instalments and how many students hold the plan. Owner and Admin make plans; Sales read. */
 export function FeePlansView({ base, words, role, plans, programmes }: { base: string; words: TodayWords; role: Role; plans: readonly FeePlanOut[] | null; programmes: readonly ProgrammeOut[] }) {
@@ -48,7 +49,7 @@ export function FeePlansView({ base, words, role, plans, programmes }: { base: s
                 <span className="text-sm text-muted">
                   {[nameOf(p.programme_id)?.name, p.group_id ? nameOf(p.programme_id)?.groups.find((g) => g.id === p.group_id)?.label : null, say(words, "edu.plan.holders", { n: p.assigned })].filter(Boolean).join(" · ")}
                 </span>
-                <span className="font-display text-xl font-bold tabular-nums">{formatRupees(p.total_paise)}</span>
+                <span className="font-display text-xl font-bold tabular-nums">{formatRupeesShort(p.total_paise)}</span>
               </Link>
             </li>
           ))}
@@ -79,12 +80,12 @@ export function FeePlanDetail({ base, words, role, plan, programme, saved }: { b
         <ul className="flex flex-col gap-1.5">
           {byDue.map((l) => (
             <li key={`${l.head}:${l.instalment_no}`} className="flex flex-wrap items-baseline justify-between gap-2 text-base" data-line={`${l.head}:${l.instalment_no}`}>
-              <span><span className="font-semibold">{say(words, `edu.head.${l.head}`)} {l.instalment_no}</span> <span className="text-sm text-muted">{say(words, "due.due.on", { date: l.due_date })}</span></span>
-              <span className="tabular-nums">{formatRupees(l.amount_paise)}</span>
+              <span><span className="font-semibold">{say(words, `edu.head.${l.head}`)} {l.instalment_no}</span> <span className="text-sm text-muted">{say(words, "due.due.on", { date: eduDay(words, l.due_date) })}</span></span>
+              <span className="tabular-nums">{formatRupeesShort(l.amount_paise)}</span>
             </li>
           ))}
         </ul>
-        <p className="flex items-baseline justify-between gap-2 border-t border-line pt-2 text-lg font-bold"><span>{say(words, "edu.plan.total")}</span><span className="tabular-nums" data-part="total">{formatRupees(plan.total_paise)}</span></p>
+        <p className="flex items-baseline justify-between gap-2 border-t border-line pt-2 text-lg font-bold"><span>{say(words, "edu.plan.total")}</span><span className="tabular-nums" data-part="total">{formatRupeesShort(plan.total_paise)}</span></p>
       </section>
       <section className={card} aria-labelledby="fpd-late">
         <h2 id="fpd-late" className="font-display text-lg font-bold">{say(words, "edu.plan.late")}</h2>
@@ -92,8 +93,8 @@ export function FeePlanDetail({ base, words, role, plan, programme, saved }: { b
           <p className="text-base text-muted">{say(words, "edu.plan.late.none")}</p>
         ) : (
           <p className="text-base">
-            {say(words, plan.late_fee_kind === "fixed" ? "edu.plan.late.fixed.line" : "edu.plan.late.day.line", { amount: formatRupees(plan.late_fee_paise ?? 0), days: plan.late_fee_grace_days })}
-            {plan.late_fee_cap_paise !== null ? ` ${say(words, "edu.plan.late.cap.line", { amount: formatRupees(plan.late_fee_cap_paise) })}` : ""}
+            {say(words, plan.late_fee_kind === "fixed" ? "edu.plan.late.fixed.line" : "edu.plan.late.day.line", { amount: formatRupeesShort(plan.late_fee_paise ?? 0), days: plan.late_fee_grace_days })}
+            {plan.late_fee_cap_paise !== null ? ` ${say(words, "edu.plan.late.cap.line", { amount: formatRupeesShort(plan.late_fee_cap_paise) })}` : ""}
           </p>
         )}
       </section>

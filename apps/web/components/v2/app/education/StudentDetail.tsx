@@ -6,13 +6,14 @@ import * as React from "react";
 
 import type { GuardianFeesOut, StudentOut } from "@contracts/education";
 
-import { formatRupees } from "@/lib/money";
+import { formatRupeesShort } from "@/lib/money";
 
 import { Pill } from "../parts";
 import { Sheet } from "../sheet/Sheet";
 import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { card, danger, errorLine, field, help, label, okLine, primary, quiet, secondary } from "../visits/styles";
+import { eduDay } from "./day";
 
 type Refused = { ok: false; error: string; mfa?: boolean };
 export type StudentDetailActions = {
@@ -62,8 +63,8 @@ export function StudentDetail({ student, base, role, words, guardianFees, today,
           <div><dt className="text-sm text-muted">{say(words, "edu.sf.programme")}</dt><dd className="font-semibold">{student.programme_name ?? ""}</dd></div>
           {student.group_label ? <div><dt className="text-sm text-muted">{say(words, "edu.sd.group")}</dt><dd className="font-semibold">{student.group_label}</dd></div> : null}
           {student.admission_no ? <div><dt className="text-sm text-muted">{say(words, "edu.sf.admno")}</dt><dd className="font-semibold">{student.admission_no}</dd></div> : null}
-          {student.joined_on ? <div><dt className="text-sm text-muted">{say(words, "edu.sf.joined")}</dt><dd className="font-semibold">{student.joined_on}</dd></div> : null}
-          {student.left_on ? <div><dt className="text-sm text-muted">{say(words, "edu.sd.leftOn")}</dt><dd className="font-semibold">{student.left_on}</dd></div> : null}
+          {student.joined_on ? <div><dt className="text-sm text-muted">{say(words, "edu.sf.joined")}</dt><dd className="font-semibold">{eduDay(words, student.joined_on)}</dd></div> : null}
+          {student.left_on ? <div><dt className="text-sm text-muted">{say(words, "edu.sd.leftOn")}</dt><dd className="font-semibold">{eduDay(words, student.left_on)}</dd></div> : null}
           {!student.is_adult && student.contact_name ? <div><dt className="text-sm text-muted">{say(words, "edu.sf.guardian")}</dt><dd className="font-semibold [overflow-wrap:anywhere]">{student.contact_name}</dd></div> : null}
         </dl>
         <p className={help}>{say(words, "edu.sf.minimum")}</p>
@@ -81,11 +82,11 @@ export function StudentDetail({ student, base, role, words, guardianFees, today,
             {guardianFees.students.map((s) => (
               <li key={s.student_id} className="flex flex-wrap items-baseline justify-between gap-2">
                 <Link href={`${base}/fees/students/${s.student_id}`} className="font-semibold text-brand-text underline">{s.display_name ?? say(words, "edu.stu.erased")}</Link>
-                <span className="tabular-nums">{formatRupees(s.outstanding_paise)}</span>
+                <span className="tabular-nums">{formatRupeesShort(s.outstanding_paise)}</span>
               </li>
             ))}
           </ul>
-          <p className="flex items-baseline justify-between gap-2 border-t border-line pt-2 text-base font-semibold"><span>{say(words, "edu.sd.total")}</span><span className="tabular-nums">{formatRupees(guardianFees.outstanding_paise)}</span></p>
+          <p className="flex items-baseline justify-between gap-2 border-t border-line pt-2 text-base font-semibold"><span>{say(words, "edu.sd.total")}</span><span className="tabular-nums">{formatRupeesShort(guardianFees.outstanding_paise)}</span></p>
           <Link href={`${base}/fees/students/${student.id}`} className={primary}>{say(words, "edu.sd.openfees")}</Link>
         </section>
       ) : null}

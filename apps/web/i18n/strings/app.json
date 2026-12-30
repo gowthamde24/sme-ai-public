@@ -186265,5 +186265,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "nav.group.d-school": {
+  "en": "School",
+  "te": "స్కూల్",
+  "hi": "स्कूल",
+  "kn": "ಶಾಲೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

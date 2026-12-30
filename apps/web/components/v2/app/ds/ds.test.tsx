@@ -48,8 +48,10 @@ describe("an empty page shows its next step", () => {
 describe("the v6 side menu (owner, 13 Nov 2026)", () => {
   const owner = menuGroupsV6("owner");
   it("is Today, AI Team, My assistant; Results: Leads, Conversations, Performance; Calling: Calls, Campaigns, Instant leads, Find customers; Setup (Settings is pinned to the foot; Connectors is ONE row, Developers is a card on its page)", () => {
-    expect(MENU_V6.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
+    expect(MENU_V6.map((g) => [g.label, (g.rows ?? []).map((r) => r.label)])).toEqual([
       ["", ["Today", "AI Team", "My assistant"]],
+      ["School", []], // (a business type's own pages are rows of their own pages: nav-type-groups.test.ts)
+      ["Business", []],
       ["Results", ["Leads", "Conversations", "Performance"]],
       ["Calling", ["Calls", "Campaigns", "Instant leads", "Find customers"]],
       ["Setup", ["What you sell", "Catalogue", "Connectors", "Phone numbers", "Usage", "Billing", "Settings"]],

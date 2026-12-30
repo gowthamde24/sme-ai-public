@@ -30,7 +30,7 @@ describe("making a fee plan", () => {
     fillRow(0, { due: "2026-06-15", amount: "25,000" });
     fireEvent.click(screen.getByRole("button", { name: "Add a row" }));
     fillRow(1, { no: "2", due: "2026-10-15", amount: "15000" });
-    expect(screen.getByText(/Total: ₹40,000.00/)).toBeInTheDocument();
+    expect(screen.getByText(/Total: ₹40,000/)).toBeInTheDocument();
     await save();
     expect(actions.save).toHaveBeenCalledWith(PLAN, {
       name: "Class 5 fees", programmeId: PROGRAMME, groupId: "", academicYear: "2026-27", lateKind: "none", latePaise: null, lateGraceDays: 0, lateCapPaise: null, active: true,
@@ -89,7 +89,7 @@ describe("copying and changing", () => {
     show({ plan: parseFeePlan(PLAN_DETAIL_JSON), copy: true });
     expect(screen.getByText(/This is a copy of another plan/)).toBeInTheDocument();
     expect(screen.getByLabelText("Academic year")).not.toBeDisabled();
-    expect(screen.getByText(/Total: ₹62,000.00/)).toBeInTheDocument();
+    expect(screen.getByText(/Total: ₹62,000/)).toBeInTheDocument();
   });
   it("a plan nobody holds can be changed, but not its class or year", async () => {
     const { actions } = show({ plan: parseFeePlan({ ...PLAN_DETAIL_JSON, assigned: 0 }) });

@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { FeePlanDetailOut, ProgrammeOut } from "@contracts/education";
 
-import { formatRupees } from "@/lib/money";
+import { formatRupeesShort } from "@/lib/money";
 
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, field, help, label, primary, quiet, secondary } from "../visits/styles";
@@ -115,7 +115,7 @@ export function FeePlanForm({ base, planId, plan, copy, programmes, defaultYear,
         ))}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" className={secondary} onClick={() => setRows((c) => [...c, { head: c[c.length - 1]?.head ?? "tuition", no: String((Number(c[c.length - 1]?.no) || 0) + 1), due: "", amount: "" }])}>{say(words, "edu.plan.addrow")}</button>
-          <p className="font-display text-lg font-bold tabular-nums" data-part="total">{say(words, "edu.plan.total")}: {read.ok ? formatRupees(read.total) : "—"}</p>
+          <p className="font-display text-lg font-bold tabular-nums" data-part="total">{say(words, "edu.plan.total")}: {read.ok ? formatRupeesShort(read.total) : "—"}</p>
         </div>
       </fieldset>
       <fieldset className="flex min-w-0 flex-col gap-3 rounded-xl border border-line p-4" disabled={busy}>

@@ -10,6 +10,7 @@ import { KpiCards, ReportTableView, SeriesBars, formatValue } from "../reports/R
 import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { card, primary, secondary } from "../visits/styles";
+import { eduDay } from "./day";
 
 /**
  * The collection screen (job CS; module `fees`): how much of the fees that have FALLEN DUE has been collected, what is still pending (the word is "pending", never anything harsher), by class and section, what came in today and
@@ -48,22 +49,22 @@ export function FeesDashboard({ title = null, base, words, role, collection, tod
         <p role="alert" className="rounded-xl border border-line p-4 text-base">{say(words, "edu.loaderr")}</p>
       ) : (
         <>
-          <p className="text-sm text-muted" data-part="window">{say(words, "edu.fees.window", { from: collection.from, to: collection.to })}</p>
-          <KpiCards kpis={collection.kpis} words={words} only={["due_paise", "collected_paise", "pending_paise", "collection_pct", "concessions_paise", "students_pending"]} />
+          <p className="text-sm text-muted" data-part="window">{say(words, "edu.fees.window", { from: eduDay(words, collection.from), to: eduDay(words, collection.to) })}</p>
+          <KpiCards short kpis={collection.kpis} words={words} only={["due_paise", "collected_paise", "pending_paise", "collection_pct", "concessions_paise", "students_pending"]} />
           <p className="text-sm text-muted">{say(words, "edu.fees.note")}</p>
         </>
       )}
       {today ? (
         <section className={card} aria-labelledby="fd-today" data-part="today">
           <h2 id="fd-today" className="font-display text-xl font-bold">{say(words, "edu.fees.today")}</h2>
-          <p className="font-display text-3xl font-bold tabular-nums">{formatValue(todayCollected?.value ?? 0, "paise")}</p>
+          <p className="font-display text-3xl font-bold tabular-nums">{formatValue(todayCollected?.value ?? 0, "paise", true)}</p>
           <p className="text-base text-muted">{say(words, "edu.fees.receipts", { n: receipts?.value ?? 0 })}</p>
           {today.tables[0] && today.tables[0].rows.length > 0 ? <ReportTableView table={today.tables[0]} words={words} id="fd-today-t" /> : null}
         </section>
       ) : null}
       {collection ? collection.tables.map((t) => <ReportTableView key={t.key} table={t} words={words} id={`fd-t-${t.key}`} />) : null}
       {lateFees ? <LateFeesPanel preview={lateFees} canPost={writer} words={words} post={postLateFees} /> : null}
-      {collection ? collection.series.map((s) => <SeriesBars key={s.key} series={s} words={words} unit="paise" id={`fd-s-${s.key}`} />) : null}
+      {collection ? collection.series.map((s) => <SeriesBars key={s.key} short series={s} words={words} unit="paise" id={`fd-s-${s.key}`} />) : null}
     </div>
   );
 }
