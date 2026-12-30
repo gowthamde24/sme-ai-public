@@ -6,6 +6,7 @@ import { LabelsProvider } from "./labels-context";
 import { PROBLEM_KINDS, ProblemView } from "./ProblemView";
 import { RefreshRetry, RetryButton, resetAutoTries } from "./RetryButton";
 import { PageSkeleton, SLOW_AFTER_MS } from "./Skeleton";
+import { SkeletonShapes } from "./SkeletonShapes";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
@@ -128,7 +129,7 @@ describe("the loading skeleton", () => {
     expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
   it("pulses only for people who have not asked for reduced motion", () => {
-    const { container } = render(<PageSkeleton />);
+    const { container } = render(<PageSkeleton><SkeletonShapes /></PageSkeleton>);
     const shapes = [...container.querySelectorAll('[class*="bg-surface-2"]')];
     expect(shapes.length).toBeGreaterThan(5);
     for (const s of shapes) expect(s.className).toContain("motion-safe:animate-pulse");

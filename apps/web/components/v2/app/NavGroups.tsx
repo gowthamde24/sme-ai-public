@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore, type ComponentProps } from "react";
+import { useEffect, useState, useSyncExternalStore, type ComponentProps } from "react";
 
 import { NO_COUNTS, type NavCounts } from "@/lib/nav-counts";
 
 import { NavIcon, SpriteIcon } from "./icons";
 import { word, type Labels } from "./labels";
-import { tapNav, useTappedNav } from "./tapped-nav";
 import { badgeOf, badgeOfDesign, type Badge } from "./nav-badges";
 import { hrefOf, type MenuGroup, type MenuRow, type NavItem, type PackFrame } from "./nav";
 
@@ -40,34 +38,19 @@ const TONE: Record<Badge["tone"], string> = {
  * Staging, 12 Nov 2026: one Today load made the browser prefetch about 40 routes (every menu link, twice), each a full server render of that route's layout with its reads of the API; they ran in front of the person's next click and used the
  * API's capacity during calls. `prefetch={false}` never prefetches (not on hover either, Next 16), so this turns it on for the ONE link the person is about to use. It owns `onPointerEnter` and `onFocus` (its callers pass neither).
  */
-export function IntentLink({ always = false, ...props }: ComponentProps<typeof Link> & { /** The phone's bottom bar: its few rows are asked for as soon as they are drawn (only the page's frame, about 2 KB, comes: the one link the person is most likely to use). */ always?: boolean }) {
+export function IntentLink({ always = false, ...props }: ComponentProps<typeof Link> & { /** The phone's bottom bar and the More sheet: their rows ask for the page's frame as soon as they are drawn (only the frame, about 2 KB: nothing of the page's data). */ always?: boolean }) {
   const [warm, setWarm] = useState(always);
+  useEffect(() => void import("./tap-mark"), []); // (the small module that marks a tapped row at once: its own chunk, started once the page is up, nothing of it in the first load)
   const on = () => setWarm(true);
-  // the finger is down: the page is asked for now (before the lift), and the tap turns the row current when it lands (a click; a scroll that began on a row never does)
-  const { onClick } = props;
-  return (
-    <Link
-      {...props}
-      prefetch={warm ? null : false}
-      onPointerEnter={on}
-      onPointerDown={on}
-      onFocus={on}
-      onClick={(e) => {
-        onClick?.(e);
-        if (!e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) tapNav(props.href);
-      }}
-    />
-  );
+  return <Link {...props} prefetch={warm ? null : false} onPointerEnter={on} onFocus={on} />;
 }
 
 export function NavLink({ always = false, item, tenantId, on, labels, badge = null, collapsed = false, onNavigate, own = {}, design = false }: { item: MenuRow | NavItem; tenantId: string; on: boolean; labels?: Labels; badge?: Badge | null; collapsed?: boolean; onNavigate?: () => void; own?: Readonly<Record<string, string>>; /** The design menu (v4 desktop, v6): the tinted current row, no bar at its edge. */ design?: boolean ; /** Ask for the page's frame as soon as the row is drawn (the More sheet). */ always?: boolean }) {
   const text = rowWord(item, labels, own);
   const href = hrefOf(item, tenantId);
-  const tappedHref = useTappedNav(usePathname() ?? "");
-  const isOn = tappedHref !== null ? tappedHref === href : on; // a row was just tapped: that one is current now, the others are not
   return (
-    <IntentLink always={always} href={href} aria-current={isOn ? "page" : undefined} title={collapsed ? text : undefined} data-tip={collapsed ? text : undefined} onClick={onNavigate} data-nav-row={item.id} className={`${itemBase} ${collapsed ? "justify-center px-0" : ""} ${isOn ? (design ? itemCurrentTint : itemCurrent) : itemIdle}`}>
-      {isOn && !design ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-edge" /> : null}
+    <IntentLink always={always} href={href} aria-current={on ? "page" : undefined} title={collapsed ? text : undefined} data-tip={collapsed ? text : undefined} onClick={onNavigate} data-nav-row={item.id} className={`${itemBase} ${collapsed ? "justify-center px-0" : ""} ${on ? (design ? itemCurrentTint : itemCurrent) : itemIdle}`}>
+      {on && !design ? <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-edge" /> : null}
       <NavIcon name={item.icon} />
       <span data-nav-label="" className={collapsed ? "sr-only" : "min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]"}>{text}</span>
       {badge ? (

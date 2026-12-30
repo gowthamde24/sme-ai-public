@@ -68,7 +68,7 @@ try {
           if (!w.__t.t0) return;
           const now = performance.now() - w.__t.t0;
           const row = document.querySelector(sel);
-          if (w.__t.current === null && row?.getAttribute("aria-current") === "page") w.__t.current = now;
+          if (w.__t.current === null && (row?.getAttribute("aria-current") === "page" || row?.hasAttribute("data-tapped"))) w.__t.current = now;
           if (w.__t.frame === null && document.querySelector("[data-skeleton]")) w.__t.frame = now;
           if (w.__t.done === null && location.pathname.endsWith(`/${nm}`) && !document.querySelector("[data-skeleton]") && document.querySelector("main")) w.__t.done = now;
         };

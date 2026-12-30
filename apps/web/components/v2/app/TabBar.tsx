@@ -1,7 +1,6 @@
 "use client";
 
 import { IntentLink as Link } from "./NavGroups";
-import { useTappedNav } from "./tapped-nav";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import type { FrameData } from "./contract";
@@ -53,7 +52,6 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
     moreRef.current?.focus();
   }, []);
   const counts = useNavCounts(current?.id ?? null);
-  const tappedHref = useTappedNav(pathname); // (a hook: before the return below)
   if (!current) return null;
   // design system v6 (owner, 13 Nov 2026): the bar is Today, Calls, Chats, Leads and More (My assistant, Campaigns, Reports, Catalogue, Phone numbers, Billing); never AI team, Sales or Customers
   const v6 = frame.ds === true ? menuGroupsV6(current.role, frame.pack, !!frame.connect) : null;
@@ -64,15 +62,14 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
   const rest = (v6 ?? menuGroups(current.role, frame.pack))
     .map((g) => ({ ...g, items: g.items.filter((i) => !tabs.some((t) => t.id === i.id)) }))
     .filter((g) => g.items.length > 0);
-  // a tap is on its way: More is lit when the address tapped is one of its rows (the sheet's own taps answer at once), and not otherwise (a bar tab tapped is lit alone; More never stays lit from the page being left)
-  const moreOn = tappedHref !== null ? rest.some((g) => g.items.some((i) => hrefOf(i, current.id) === tappedHref)) : activeId ? rest.some((g) => g.items.some((i) => i.id === activeId)) : false;
+  const moreOn = activeId ? rest.some((g) => g.items.some((i) => i.id === activeId)) : false;
   const mark = <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand-edge" />;
   const own = ownWords(frame.pack, given_labels);
   return (
     <>
       <nav aria-label={word(labels, "frame.menu.quick", "Quick menu")} className={`v2-glass grid border-t border-line pb-[env(safe-area-inset-bottom)] ${COLS[tabs.length + 1] ?? "grid-cols-6"}`}>
         {tabs.map((i) => {
-          const on = tappedHref !== null ? tappedHref === hrefOf(i, current.id) : activeId === i.id; // the tab just tapped is current at once
+          const on = activeId === i.id;
           const n = barNumber(i.count, counts, frame.waiting);
           const text = word(labels, `nav.tab.${i.id}`, rowWord(i, labels, own));
           return (
