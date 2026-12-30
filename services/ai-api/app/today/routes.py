@@ -148,6 +148,7 @@ def get_today_morning(ctx: AnyMember, runtime: RuntimeDep) -> morning.MorningOut
         lambda: _credits(runtime, ctx),
         lambda: _hours_step(runtime, ctx),
         lambda: _handover_step(runtime, ctx),
+        stop_if_first_fails=True,   # a failing morning read fails the page at once; the others would only be thrown away
     )
     raw = raw_o.value()
     today = service.shape_today(today_o.value())
