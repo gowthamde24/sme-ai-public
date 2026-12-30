@@ -212,6 +212,7 @@ insert into exempt (tbl, why) values
   ('public.ai_employees', 'the AI employees of a business: core for every business type (no module)'), ('public.ai_employee_voices', 'the voice each AI employee speaks each language with: core, no module'),
   ('public.sell_lists', 'what you sell, the named lists a business shapes itself: core for every business type (no module)'), ('public.sell_list_columns', 'the columns of a list: core, no module'), ('public.sell_list_rows', 'the items of a list: core, no module'), ('public.sell_list_imports', 'a remembered heading-to-column mapping of an import: core, no module'),
   ('workspace.price_saves', 'the repeat memory of the one save for prices (998865): core for every business type (no module)'),
+  ('workspace.enquiry_not_asking', 'ids only: an enquiry that was a stop (998895): core for every business type, written by the intake (no module)'),
   ('public.sell_categories', 'the shop''s own categories of what it sells: core for every business type (no module)'),
   ('workspace.price_field_saves', 'the repeat memory of the save of GST and minimum quantity (998869): core for every business type (no module)'),
   ('public.price_item_links', 'which quote-store product stands for which item (998870): written only by app.quote_prices_follow, which writes nothing unless the quotes and catalogue modules are on'),
