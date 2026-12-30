@@ -77,6 +77,18 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const user = await requireUser();
   const { tenantId } = await params;
   if (!isCanonicalUuid(tenantId)) notFound();
+  // job fast-taps (30 Dec 2026): every read below that needs nothing of the workspace's answer is asked for NOW, beside it, and awaited where it is drawn (this page asked for them one after another: four to five round trips before anything could be drawn).
+  // A rejection that arrives while the page waits for something else is not lost: the same promise is awaited where it is used, and raises there.
+  const early = <T,>(p: Promise<T>): Promise<T> => (p.catch(() => undefined), p);
+  const waAsked = early(getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null)));
+  const readAsked = early(callsPanel() || extraLines() !== "off" ? readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : Promise.resolve({ mode: "off" } as const));
+  const assistantAsked = early(readAssistantStatus(user.accessToken, tenantId).catch(() => null));
+  const gone = (error: unknown): null => (error instanceof ApiAuthError ? redirect("/login") : null);
+  const copyAsked = early(employeeCopyScreens() ? Promise.all([readAnsweredLines(user.accessToken, tenantId).catch(gone), getEmployees(user.accessToken, tenantId).catch(gone), getCopyStart(user.accessToken, tenantId).catch(gone)]) : Promise.resolve<[Awaited<ReturnType<typeof readAnsweredLines>> | null, Awaited<ReturnType<typeof getEmployees>> | null, Awaited<ReturnType<typeof getCopyStart>> | null]>([null, null, null]));
+  const pickerAsked = phonePicker() !== "off" ? early(readOwnAllAndRent(user.accessToken, tenantId)) : null;
+  const planAsked = phonePicker() !== "off" ? early(readPlan(user.accessToken, tenantId)) : null;
+  const kycAsked = phonePicker() !== "off" && kycPerClient() !== "off" ? early(readStatusOrUnread(user.accessToken, tenantId)) : null;
+  const numberAsked = phonePicker() === "off" ? early(readNumber(user.accessToken, tenantId)) : null;
   let tenant;
   try {
     tenant = await fetchTenant(user.accessToken, tenantId);
@@ -90,12 +102,12 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   const t = appT(lang);
   if (!(ADMINS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("phone.title")} message={t("int.admins_only")} />;
   // the WhatsApp number too (owner, 17 Dec 2026: the page said "No phone number yet" next to a connected WhatsApp number); started now, drawn under the numbers for calls; one that cannot be read is no row
-  const waAsked = getWhatsappAccount(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : null));
-  waAsked.catch(() => undefined); // (a sign-in redirect that lands while the page is still reading the rest is not lost: the same promise is awaited below)
   // CALLS_PANEL + PHONE_LINES_SCREENS: how many calls at the same time, its own block (C1's GET /phone-lines); with the flag off the block says only how many
-  const read = callsPanel() || extraLines() !== "off" ? await readPhoneLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
+  const read = await readAsked;
+  // (the extra lines only when the Owner has them and the line count could be read: asked now, beside the rest, and used only then)
+  const linesAsked = extraLines() !== "off" && tenant.role === "owner" ? early(readExtraLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const)))) : null;
   // EXTRA_LINES (26 Nov 2026): the Owner adds a line (the price shown first, paid from the credits) and cancels it; the total is the workspace's own (from the API; the test screen counts the lines it made up)
-  const lines = extraLines() !== "off" && read.mode !== "off" && tenant.role === "owner" ? await readExtraLines(user.accessToken, tenantId).catch((error) => (error instanceof ApiAuthError ? redirect("/login") : ({ mode: "unread" } as const))) : ({ mode: "off" } as const);
+  const lines = linesAsked && read.mode !== "off" ? await linesAsked : ({ mode: "off" } as const);
   const extra =
     lines.mode === "ok"
       ? {
@@ -108,13 +120,11 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
       : null;
   const shown = read.mode === "ok" ? (read.mock && lines.mode === "ok" && lines.mock ? tiles(lines.data.total, Math.min(1, lines.data.total)) : read.lines) : null;
   // BEFORE YOU START CALLING (owner, 27 Nov 2026): our six rules, one component and one set of words for every screen that starts calling
-  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} />;
-  const assistant = await readAssistantStatus(user.accessToken, tenantId).catch(() => null);
+  const ownHoursAsked = early(readOwnCallHours({ token: user.accessToken, tenantId }, wordsFor(lang, ["calling.rules."])));
+  const rules = <CallingRules words={wordsFor(lang, ["calling.rules."])} open={false} own={await ownHoursAsked} />;
+  const assistant = await assistantAsked;
   // EMPLOYEE_COPY: who answers which number, on each number's card; a list that could not be read leaves the card with "Your assistant answers". The main assistant's voice (for the Hindi word form) comes with the form of a new employee
-  const gone = (error: unknown): null => (error instanceof ApiAuthError ? redirect("/login") : null);
-  const [answered, people, copyStart] = employeeCopyScreens()
-    ? await Promise.all([readAnsweredLines(user.accessToken, tenantId).catch(gone), getEmployees(user.accessToken, tenantId).catch(gone), getCopyStart(user.accessToken, tenantId).catch(gone)])
-    : [null, null, null];
+  const [answered, people, copyStart] = await copyAsked;
   const team = people ? teamOf(people.employees, copyStart?.main.gender ?? null) : [];
   // the line under the title: never "Your assistant answers it." while the business is paused, nor when another AI employee does
   const answers = (n: OwnNumber) => mainAnswers(n, pausedBy(assistant), people ? answered : null, team);
@@ -178,17 +188,17 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
   // PHONE_PICKER (owner, 28 Nov 2026): the owner picks their own number from a list; the registration steps below stay for workspaces that are not on the picker
   if (phonePicker() !== "off") {
     // ALL the business's numbers (C1's PR 1b: a business may hold many); the steps below follow the first, the rows list every one
-    const { numbers: all, rent, unread: numbersUnread } = await readOwnAllAndRent(user.accessToken, tenantId);
+    const { numbers: all, rent, unread: numbersUnread } = await pickerAsked!;
     const rentMin = await topupMin(rent);
     const own = all[0] ?? null;
     // NUMBER_RENEWAL (owner, 15 Dec 2026; C1's Release D): each number's renewal, "Get another number" during the overlap, the mobile stock alert; null = the page as it was
-    const plan = await readPlan(user.accessToken, tenantId);
+    const plan = await planAsked!;
     const stockAlert = plan && (tenant.role === "owner" || tenant.role === "admin") ? { on: plan.stockAlertMobile, set: stockAlertAction.bind(null, tenantId) } : null;
     // NUMBER_HISTORY (C1's #1499): each kept number's history (bought on, rent, calls); none = no History section
     const history = plan ? await readHistories(user.accessToken, tenantId, plan.numbers.filter((n) => n.lifecycle !== "released").map((n) => n.id)) : {};
     // KYC_PER_CLIENT (owner, 29 Nov 2026; C1's Model B): with the picker, the business has its OWN account. No number yet = "Get a phone number" in four steps; a number (or an account started) that is not verified yet = "Verify your business". When the API
     // does not have the part (404) or the number is verified, the picker below is drawn as it was.
-    const read = kycPerClient() !== "off" ? await readStatusOrUnread(user.accessToken, tenantId) : null;
+    const read = kycAsked ? await kycAsked : null;
     // a read that failed is not "no number" and not "nothing started" (review, 25 Dec 2026: a failed list offered buying a second number; a failed status fell to the old picker): say so, offer nothing to buy
     // the list was read and only the verification status failed: the shop's own numbers, with nothing to buy or add (review of #1781); the unread page only when the list failed or there is no number
     if (numbersUnread || read === "unread") {
@@ -350,7 +360,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     );
   }
   // VoiceLink only (owner, 29 Nov 2026): no registration, no city to pick, no number to give back. The number the workspace has, or one line that we set it up.
-  const numberRead = await readNumber(user.accessToken, tenantId);
+  const numberRead = await numberAsked!;
   const simpleRent = numberRead.mode === "ok" ? numberRead.rent : null;
   const simpleMin = await topupMin(simpleRent);
   const simple = numberRead.mode === "ok" ? numberRead.own : null;

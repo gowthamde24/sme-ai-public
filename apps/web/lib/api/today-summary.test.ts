@@ -52,6 +52,26 @@ describe("the Today summary reader (TODAY_SUMMARY_SCREENS=1)", () => {
     expect(calls(f)).toEqual([SUMMARY]);
   });
 
+  it("a route the summary cannot hold is asked AT ONCE, without waiting for the summary (job fast-taps: every other read of Today waited for it)", async () => {
+    let finishSummary: (r: Response) => void = () => undefined;
+    f.mockImplementation((url: string) => (String(url).includes("/today/summary") ? new Promise<Response>((resolve) => (finishSummary = resolve)) : Promise.resolve(json({ n: 1 }))));
+    const { client, sum } = await load();
+    sum.primeTodaySummary("tok", T, []);
+    const get = (p: string) => client.apiRequest(`/v1/tenants/${T}${p}`, "tok");
+    // the summary is still on its way: these three are not sections of it and must not wait for it
+    expect(await get("/nav-counts")).toEqual({ n: 1 });
+    expect(await get("/today/morning")).toEqual({ n: 1 });
+    expect(await get("/jobs/today")).toEqual({ n: 1 });
+    expect(await get("/visits?from=2026-11-12&to=2026-11-18")).toEqual({ n: 1 }); // (the next seven days: another query than the proposals')
+    // one that IS a section still waits for the answer
+    let got: unknown = "pending";
+    const quotes = get("/quotes?limit=50").then((b) => (got = b));
+    await Promise.resolve();
+    expect(got).toBe("pending");
+    finishSummary(json({ as_of: AS_OF, sections: { quotes: ok([{ id: Q1 }]) } }));
+    await quotes;
+    expect(got).toEqual([{ id: Q1 }]);
+  });
   it("sends `skip` for the parts the page will not draw, and never asks for them (the route is asked on its own)", async () => {
     f.mockImplementation(async (url: string) => (String(url).includes("/today/summary") ? json({ as_of: AS_OF, sections: { today: ok({}) } }) : json({ own: true })));
     const { client, sum } = await load();

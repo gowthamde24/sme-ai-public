@@ -45,6 +45,17 @@ const waitPending = async (page) => {
   if (!(await page.evaluate(() => document.documentElement.hasAttribute("data-tapping")))) throw new Error("the tap was no longer pending when the styles were read");
 };
 
+
+/** After the move has landed: the mark is gone and exactly one item looks current (the brand colour). */
+async function settled(page, c, selector, label) {
+  await page.waitForFunction(() => !document.documentElement.hasAttribute("data-tapping"), null, { timeout: 15_000 }).catch(() => fails.push(`${label}: data-tapping is still on 15 s after the tap`));
+  await page.waitForTimeout(400);
+  const left = await page.evaluate(() => document.querySelectorAll("[data-tapped]").length + (document.documentElement.hasAttribute("data-tap-more") ? 1 : 0));
+  if (left) fails.push(`${label}: a tap mark is left after arrival`);
+  const lit = await page.evaluate(({ sel, brand }) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && getComputedStyle(e).color === brand).length, { sel: selector, brand: c.brand });
+  if (lit !== 1) fails.push(`${label}: ${lit} items look current after arrival (expected exactly one)`);
+}
+
 try {
   usePack(PACKS[0]);
   for (const theme of ["light", "dark"]) {
@@ -82,6 +93,7 @@ try {
         if (t.color !== c.brand) fails.push(`${theme} phone: the tapped tab is not brand-coloured while pending (${t.color} vs ${c.brand})`);
         if (o.color === c.brand) fails.push(`${theme} phone: the old tab is still brand-coloured while pending (${o.color})`);
         await page.screenshot({ path: path.join(OUT, `tap-phone-bar-${theme}.png`) });
+        await settled(page, c, 'a[data-bar-tab], button[data-bar-tab="more"]', `${theme} phone`);
       }
       await ctx.close();
     }
@@ -102,6 +114,7 @@ try {
       if (more.color !== c.brand) fails.push(`${theme} phone More: the More tab is not brand-coloured while pending (${more.color} vs ${c.brand})`);
       if (o.color === c.brand) fails.push(`${theme} phone More: the old tab is still brand-coloured while pending (${o.color})`);
       await page.screenshot({ path: path.join(OUT, `tap-phone-more-${theme}.png`) });
+      await settled(page, c, 'a[data-bar-tab], button[data-bar-tab="more"]', `${theme} phone More`);
       await ctx.close();
     }
     // --- desktop: a row of the side menu
@@ -124,6 +137,7 @@ try {
         if (t.backgroundColor !== c.brandBg) fails.push(`${theme} desktop: the tapped row has no brand tint while pending (${t.backgroundColor} vs ${c.brandBg})`);
         if (o.color === c.brand || o.fontWeight >= 600 || o.backgroundColor === c.brandBg) fails.push(`${theme} desktop: the old row still looks current while pending (${o.color}, weight ${o.fontWeight}, ${o.backgroundColor})`);
         await page.screenshot({ path: path.join(OUT, `tap-desktop-${theme}.png`) });
+        await settled(page, c, "[data-nav-scroll] a[data-nav-row]", `${theme} desktop`);
       }
       await ctx.close();
     }

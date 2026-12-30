@@ -56,14 +56,14 @@ export function balanceLine(b: { text: string; minutesEstimate: number | null })
   return [`${b.text} left`, b.minutesEstimate !== null ? `about ${b.minutesEstimate} call minutes` : null, "Add credits"].filter((x) => x !== null).join(" · ");
 }
 
-export async function readToday(accessToken: string, tenantId: string, role: Role, now: () => number = Date.now, pre: { /** the person's language: the visit-change row's "what changes" line is worded here, on the server, so the browser carries none of it */ lang?: string; /** The agents' status, when the page has already started that read (the band needs it too: one read, not two). */ agents?: Promise<Awaited<ReturnType<typeof readAgentsCached>>> } = {}): Promise<TodayData> {
-  const digest = role === "viewer" ? null : readDigest(accessToken, tenantId, now); // a Viewer may not read the outbox: nothing to ask
+export async function readToday(accessToken: string, tenantId: string, role: Role, now: () => number = Date.now, pre: { /** the person's language: the visit-change row's "what changes" line is worded here, on the server, so the browser carries none of it */ lang?: string; /** The agents' status, when the page has already started that read (the band needs it too: one read, not two). */ agents?: Promise<Awaited<ReturnType<typeof readAgentsCached>>>; /** Design system v6 draws neither the overnight digest, the weekly usage card, the first free time nor the recent list: with `lean` they are not asked for (job fast-taps, 31 Dec 2026; the older look keeps them). */ lean?: boolean } = {}): Promise<TodayData> {
+  const digest = role === "viewer" || pre.lean ? null : readDigest(accessToken, tenantId, now); // a Viewer may not read the outbox: nothing to ask
   const [today, team, store, proposals, week, sending, asks] = await Promise.allSettled([
     readTodayCached(accessToken, tenantId),
     pre.agents ?? readAgentsCached(accessToken, tenantId),
-    readStore(accessToken, tenantId, now()),
+    readStore(accessToken, tenantId, now(), pre.lean),
     role === "viewer" ? Promise.resolve([] as NeedsCard[]) : readProposals(accessToken, tenantId, now()),
-    role === "owner" || role === "admin" ? readWeek(accessToken, tenantId) : Promise.resolve(null),
+    (role === "owner" || role === "admin") && !pre.lean ? readWeek(accessToken, tenantId) : Promise.resolve(null),
     role === "owner" || role === "admin" ? readSending(accessToken, tenantId) : Promise.resolve(null),
     role === "viewer" ? Promise.resolve([]) : listPriceAsks(accessToken, tenantId), // what the shop told customers it would come back to (Owner, Admin, Sales)
   ]);
@@ -89,7 +89,7 @@ export async function readToday(accessToken: string, tenantId: string, role: Rol
     // a caller asked to move or cancel a visit: which wish it is and whether it was clear (the route may not be there yet and the switch is off by default: then nothing, and no error)
     const visitChanges = t.needs_you.some((i) => i.kind === "visit_change_requested") ? await readVisitChanges(accessToken, tenantId) : new Map<string, VisitChange>();
     const [where, messages, calls, briefs] = await Promise.all([
-      targetPaths(accessToken, tenantId, [...t.needs_you.filter((i) => isClassic(i) && !i.noTarget).map((i) => i.target), ...t.recent.map((r) => r.target)]),
+      targetPaths(accessToken, tenantId, [...t.needs_you.filter((i) => isClassic(i) && !i.noTarget).map((i) => i.target), ...(pre.lean ? [] : t.recent.map((r) => r.target))]),
       wantsMessages ? listOutboxApprovals(accessToken, tenantId, { limit: 100 }).then((p) => new Map<string, OutboxMessage>(p.items.map((m) => [m.id, m]))).catch(rethrowAuth) : Promise.resolve(null),
       wantsCalls ? listCallRequests(accessToken, tenantId, { status: "requested", limit: 100 }).then((p) => new Map<string, CallRequest>(p.items.map((c) => [c.id, c]))).catch(rethrowAuth) : Promise.resolve(null),
       Promise.all(asked.map((i) => briefOf(accessToken, tenantId, i.target.id).then((b): [string, CallBrief] => [i.id, b]).catch(rethrowAuth))).then((all) => new Map(all.filter((x): x is [string, CallBrief] => x !== null))),

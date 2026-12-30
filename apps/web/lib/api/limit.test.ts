@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { acquireRead } from "./limit";
+import { acquireRead, lowPriority } from "./limit";
 
 describe("at most a few reads at once for one person (C1's Phase 1)", () => {
   beforeEach(() => vi.stubEnv("API_READS_PER_USER", ""));
@@ -50,5 +50,31 @@ describe("at most a few reads at once for one person (C1's Phase 1)", () => {
     expect(second).toBe(false); // one slot, held by `again`
     again();
     await p;
+  });
+  it("a low-priority read waits behind every ordinary one, whenever it was asked, and still goes out", async () => {
+    vi.stubEnv("API_READS_PER_USER", "1");
+    const first = await acquireRead("tok-f", "GET");
+    const order: string[] = [];
+    const later = lowPriority(() => acquireRead("tok-f", "GET")).then((r) => (order.push("low"), r)); // asked FIRST
+    const a = acquireRead("tok-f", "GET").then((r) => (order.push("a"), r));
+    const b = acquireRead("tok-f", "GET").then((r) => (order.push("b"), r));
+    first();
+    for (const w of [a, b, later]) (await w)();
+    expect(order).toEqual(["a", "b", "low"]);
+  });
+  it("the reads a low-priority read starts are low too, and a write is never held", async () => {
+    vi.stubEnv("API_READS_PER_USER", "1");
+    const first = await acquireRead("tok-g", "GET");
+    const order: string[] = [];
+    const chained = lowPriority(async () => {
+      await Promise.resolve();
+      return acquireRead("tok-g", "GET"); // started later, inside the low read
+    }).then((r) => (order.push("chained"), r));
+    const ordinary = acquireRead("tok-g", "GET").then((r) => (order.push("ordinary"), r));
+    const write = await lowPriority(() => acquireRead("tok-g", "POST"));
+    write();
+    first();
+    for (const w of [ordinary, chained]) (await w)();
+    expect(order).toEqual(["ordinary", "chained"]);
   });
 });

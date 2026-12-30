@@ -1,3 +1,4 @@
+import { lowPriority } from "@/lib/api/limit";
 import { type ReactNode } from "react";
 
 import { KNOWS_WORDS, KnowsCard } from "@/components/v2/app/knows/KnowsList";
@@ -110,19 +111,19 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   // the business's own language (its profile's first one) is where the command bar's language dropdown starts; a profile that cannot be read leaves it to the app's language
   const profileAsked = early(manages || role === "sales" ? getProfile(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null));
   // the approved job (the tasks API) and this week's sources (the lead report): each on its own, a part that cannot be read is simply not drawn
-  const workingAsked = early<Working | null | undefined>(manages && taskScreens() !== "off" ? readTasks({ token, tenantId }).then((r) => (r.ok ? workingFrom(r.value) : undefined)).catch(() => undefined) : Promise.resolve(null));
+  const workingAsked = early<Working | null | undefined>(manages && taskScreens() !== "off" ? lowPriority(() => readTasks({ token, tenantId }).then((r) => (r.ok ? workingFrom(r.value) : undefined)).catch(() => undefined)) : Promise.resolve(null));
   const resultsAsked = early<ResultsView>(
     manages && outreachScreens() !== "off"
-      ? (async () => {
+      ? lowPriority(async () => {
           const r = await readResultsV6({ token, tenantId, userId }, rangeOf("week", Date.now()));
           const tr = appT(lang);
           return resultsView(r.counts, r.sources, (tag) => sourceNameOf((k, v) => tr(k as "frame.notyet", v), tag));
-        })().catch((): ResultsView => ({ stages: [], costs: [], unread: true }))
+        }).catch((): ResultsView => ({ stages: [], costs: [], unread: true }))
       : Promise.resolve<ResultsView>({ stages: [], costs: [] }),
   );
   // the morning part of Today (C1's today-morning.md): read with the rest, drawn only when the API has it (an older API answers nothing: the page is as it was)
   const morningNode = early(
-    readMorning(token, tenantId)
+    lowPriority(() => readMorning(token, tenantId))
       // a billing-exempt workspace (plan early_access; Release 2) is never asked to pay: no credits note, no credits line (asked only when the morning has one)
       .then(async (m) => (m && (m.credits !== null || m.headsUp.some((h) => h.kind === "credits_low")) && (await readBalance(token, tenantId).catch(() => null))?.exempt ? { ...m, credits: null, headsUp: m.headsUp.filter((h) => h.kind !== "credits_low") } : m))
       .then((m): ReactNode => (m ? <MorningSection morning={m} words={words} base={base} lang={lang} /> : null))
@@ -192,7 +193,7 @@ export function startV6({ token, tenantId, userId = "", role, lang, shop, userNa
   );
   // JOBS: "Running now" under Needs you (null when JOBS is off or the API has no jobs yet); asked at once with the rest, and a read that fails draws nothing
   const jobs = early(
-    Promise.all([readJobsToday(token, tenantId), manages ? readFestivals(token, tenantId).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null), visitsWaiting ?? Promise.resolve(null)])
+    Promise.all([lowPriority(() => readJobsToday(token, tenantId)), manages ? lowPriority(() => readFestivals(token, tenantId)).catch((e) => (e instanceof ApiAuthError ? Promise.reject(e) : null)) : Promise.resolve(null), visitsWaiting ?? Promise.resolve(null)])
       .then(([r, festivals, waitingVisits]): ReactNode => {
         const list = withVisits(r?.jobs ?? null, waitingVisits);
         // "New job" (the sheet) and the festival suggestion are the Owner's and an Admin's; the sheet's own code is a lazy chunk, so Today ships only the button
