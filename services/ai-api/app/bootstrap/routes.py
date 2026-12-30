@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict
 
 from app.auth.deps import TenantContext, require_tenant_role
+from app.hardening import request_memo
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["bootstrap"])
 any_member = require_tenant_role()   # any member of the workspace
@@ -107,6 +108,9 @@ async def bootstrap(request: Request, ctx: AnyMember, response: Response) -> Boo
     headers[INTERNAL_HEADER] = str(getattr(state, "internal_token", ""))
     base = f"/v1/tenants/{ctx.tenant.id}"
     wanted = {"me": "/v1/me", **{name: base + tail for name, tail in PARTS.items()}}
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=request.app), base_url="http://internal", headers={"accept": "application/json"}) as client:
-        done = await asyncio.gather(*(_part(client, gate, path, headers) for path in wanted.values()))
+    request_memo.install()
+    # fast-reads (30 Dec 2026): a read-only question two parts both ask goes to the database once; the memo is this request's alone (app/hardening/request_memo.py)
+    with request_memo.opened():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=request.app), base_url="http://internal", headers={"accept": "application/json"}) as client:
+            done = await asyncio.gather(*(_part(client, gate, path, headers) for path in wanted.values()))
     return BootstrapOut(parts=dict(zip(wanted, done, strict=True)), generated_at=dt.datetime.now(dt.UTC))

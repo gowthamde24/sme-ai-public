@@ -1,0 +1,275 @@
+"""fast-reads (30 Dec 2026): the bootstrap memo (app/hardening/request_memo.py) and the side-by-side reads (app/hardening/side_reads.py).
+
+The memo must never give one person's or one workspace's answer to another, must live only inside the one bootstrap request, must remember only the listed read-only questions and only good answers.
+The side reads must keep order and failures, run on their own small pool (never the shared thread pool of the routes and the live calls), stay bounded, and carry the request's context."""
+
+# ruff: noqa: E501, S107
+
+from __future__ import annotations
+
+import contextvars
+import threading
+import time
+import uuid
+from types import SimpleNamespace
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.testclient import TestClient
+
+from app.bootstrap import routes as bootstrap_routes
+from app.hardening import request_memo, side_reads
+
+BASE = "https://example.supabase.co/rest/v1"
+TENANT_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+TENANT_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+
+
+def req(path: str, token: str = "Bearer person-1", method: str = "POST", body: bytes = b'{"p_tenant_id":"' + TENANT_A.encode() + b'"}') -> httpx.Request:
+    return httpx.Request(method, BASE + path, headers={"authorization": token, "apikey": "public"}, content=body if method == "POST" else None)
+
+
+class Sender:
+    def __init__(self, status: int = 200, delay: float = 0.0) -> None:
+        self.status, self.delay, self.sent = status, delay, 0
+        self.lock = threading.Lock()
+
+    def __call__(self, request: httpx.Request) -> Any:
+        def send() -> httpx.Response:
+            with self.lock:
+                self.sent += 1
+                n = self.sent
+            time.sleep(self.delay)
+            return httpx.Response(self.status, json={"answer": n, "for": request.headers.get("authorization"), "url": str(request.url)}, request=request)
+        return send
+
+
+# ------------------------------------------------------------------------------------------------ the memo itself
+def test_the_same_question_by_the_same_person_goes_to_the_database_once_and_each_asker_gets_its_own_copy() -> None:
+    memo, sender = request_memo.Memo(), Sender()
+    a = memo.ask(req("/rpc/workspace_modules"), sender(req("/rpc/workspace_modules")))
+    b = memo.ask(req("/rpc/workspace_modules"), sender(req("/rpc/workspace_modules")))
+    assert sender.sent == 1 and a.json() == b.json() and a is not b
+    assert (memo.asked, memo.saved) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        req("/rpc/workspace_modules", token="Bearer person-2"),   # another person
+        req("/rpc/workspace_modules", body=b'{"p_tenant_id":"' + TENANT_B.encode() + b'"}'),   # the same person, another workspace
+        req("/rpc/workspace_pack_get"),   # another question
+    ],
+    ids=["other_person", "other_workspace", "other_question"],
+)
+def test_another_person_another_workspace_or_another_question_never_gets_the_remembered_answer(other: httpx.Request) -> None:
+    memo, sender = request_memo.Memo(), Sender()
+    first = memo.ask(req("/rpc/workspace_modules"), sender(req("/rpc/workspace_modules")))
+    second = memo.ask(other, sender(other))
+    assert sender.sent == 2 and first.json()["answer"] == 1 and second.json()["answer"] == 2
+    assert second.json()["for"] == other.headers["authorization"]
+
+
+def test_the_membership_row_of_another_workspace_is_another_question() -> None:
+    memo, sender = request_memo.Memo(), Sender()
+    a = req("/memberships?select=role&tenant_id=eq." + TENANT_A, method="GET")
+    b = req("/memberships?select=role&tenant_id=eq." + TENANT_B, method="GET")
+    memo.ask(a, sender(a))
+    memo.ask(b, sender(b))
+    assert sender.sent == 2
+
+
+@pytest.mark.parametrize("path,method", [("/rpc/today_summary", "POST"), ("/rpc/pricing_balance", "POST"), ("/rpc/agent_switch_set", "POST"), ("/tenants", "GET"), ("/memberships", "POST"), ("/memberships", "PATCH")])
+def test_only_the_listed_read_only_questions_are_remembered(path: str, method: str) -> None:
+    memo, sender = request_memo.Memo(), Sender()
+    for _ in range(3):
+        r = req(path, method=method)
+        memo.ask(r, sender(r))
+    assert sender.sent == 3 and memo.saved == 0
+
+
+def test_a_question_without_the_callers_token_is_never_remembered() -> None:
+    memo, sender = request_memo.Memo(), Sender()
+    for _ in range(2):
+        r = httpx.Request("POST", BASE + "/rpc/workspace_modules", content=b"{}")
+        memo.ask(r, sender(r))
+    assert sender.sent == 2
+
+
+def test_a_failed_answer_is_not_remembered() -> None:
+    memo, failing = request_memo.Memo(), Sender(status=503)
+    memo.ask(req("/rpc/workspace_modules"), failing(req("/rpc/workspace_modules")))
+    memo.ask(req("/rpc/workspace_modules"), failing(req("/rpc/workspace_modules")))
+    assert failing.sent == 2
+
+
+def test_two_askers_at_the_same_moment_share_one_database_call() -> None:
+    memo, sender = request_memo.Memo(), Sender(delay=0.2)
+    answers: list[Any] = []
+
+    def ask() -> None:
+        r = req("/rpc/lead_finder_allowance")
+        answers.append(memo.ask(r, sender(r)).json())
+
+    threads = [threading.Thread(target=ask) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sender.sent == 1 and len(answers) == 4 and all(a == answers[0] for a in answers)
+
+
+def test_the_memo_exists_only_inside_opened_and_each_opening_is_a_new_empty_memo() -> None:
+    assert request_memo.current() is None
+    with request_memo.opened() as one:
+        assert request_memo.current() is one
+        with request_memo.opened() as two:
+            assert request_memo.current() is two and two is not one
+        assert request_memo.current() is one
+    assert request_memo.current() is None
+
+
+# ------------------------------------------------------------------------------------------------ end to end through GET /bootstrap
+class Database:
+    """Stands in for PostgREST behind httpx.Client: counts every call that really went out."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str, str]] = []
+        self.lock = threading.Lock()
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        with self.lock:
+            self.calls.append((request.headers.get("authorization", ""), request.url.path, request.content.decode()))
+        return httpx.Response(200, json={"who": request.headers.get("authorization"), "body": request.content.decode()})
+
+
+def build(db: Database, tenant_of: dict[str, str]) -> TestClient:
+    request_memo.install()
+    client = httpx.Client(transport=httpx.MockTransport(db.handler), base_url=BASE)
+    app = FastAPI()
+    app.state.internal_token = "private-token"
+
+    def member(request: Request) -> Any:
+        tid = request.path_params["tenant_id"]
+        return SimpleNamespace(tenant=SimpleNamespace(id=uuid.UUID(tid), name="Shop"), role="owner")
+
+    app.dependency_overrides[bootstrap_routes.any_member] = member
+    stub = APIRouter(prefix="/v1/tenants/{tenant_id}")
+
+    def modules_of(request: Request, tenant_id: str) -> dict[str, Any]:   # a SYNC route, like the real ones: runs in the thread pool
+        answer = client.post("/rpc/workspace_modules", json={"p_tenant_id": tenant_id}, headers={"authorization": request.headers.get("authorization", "")})
+        body: dict[str, Any] = answer.json()
+        return body
+
+    for tail in ("", "/pack", "/modules", "/billing/access", "/billing/usage", "/billing/entitlements", "/ai-usage", "/workspace/profile", "/lead-finder/availability", "/me/profile", "/today", "/agents/status"):
+        stub.add_api_route(tail, modules_of, methods=["GET"])
+    app.include_router(bootstrap_routes.router)
+    app.include_router(stub)
+
+    @app.get("/v1/me")
+    def me() -> dict[str, Any]:
+        return {"me": True}
+
+    @app.get("/v1/plain/{tenant_id}")
+    def plain(request: Request, tenant_id: str) -> dict[str, Any]:
+        return modules_of(request, tenant_id)
+
+    return TestClient(app)
+
+
+def test_inside_one_bootstrap_the_parts_share_one_answer_but_two_people_and_two_workspaces_never_do() -> None:
+    db = Database()
+    tc = build(db, {})
+    one = tc.get(f"/v1/tenants/{TENANT_A}/bootstrap", headers={"authorization": "Bearer person-1"})
+    assert one.status_code == 200
+    assert len(db.calls) == 1, "twelve parts asked the same read-only question: one database call"
+    assert all(p["data"]["who"] == "Bearer person-1" for p in one.json()["parts"].values() if p["ok"] and "who" in (p["data"] or {}))
+
+    tc.get(f"/v1/tenants/{TENANT_A}/bootstrap", headers={"authorization": "Bearer person-2"})
+    tc.get(f"/v1/tenants/{TENANT_B}/bootstrap", headers={"authorization": "Bearer person-1"})
+    assert len(db.calls) == 3, "another person and another workspace each asked the database themselves"
+    two = tc.get(f"/v1/tenants/{TENANT_A}/bootstrap", headers={"authorization": "Bearer person-2"}).json()
+    assert all(p["data"]["who"] == "Bearer person-2" for p in two["parts"].values() if p["ok"] and "who" in (p["data"] or {}))
+    assert {c[0] for c in db.calls} == {"Bearer person-1", "Bearer person-2"}
+    assert len(db.calls) == 4, "a new bootstrap starts with an empty memo: nothing is kept between requests"
+
+
+def test_outside_a_bootstrap_nothing_is_remembered() -> None:
+    db = Database()
+    tc = build(db, {})
+    for _ in range(3):
+        tc.get(f"/v1/plain/{TENANT_A}", headers={"authorization": "Bearer person-1"})
+    assert len(db.calls) == 3
+
+
+# ------------------------------------------------------------------------------------------------ side reads
+def test_side_reads_keep_order_and_give_each_failure_back_in_its_place() -> None:
+    def boom() -> int:
+        raise ValueError("no")
+
+    got = side_reads.together(lambda: 1, boom, lambda: 3)
+    assert got[0].value() == 1 and got[2].value() == 3 and not got[1].ok
+    with pytest.raises(ValueError, match="no"):
+        got[1].value()
+
+
+def test_side_reads_overlap_in_time() -> None:
+    started = time.monotonic()
+    side_reads.together(*(lambda: time.sleep(0.2) for _ in range(4)))
+    assert time.monotonic() - started < 0.5, "four reads of 0.2 s side by side, not 0.8 s one after another"
+
+
+def test_side_reads_use_their_own_pool_never_the_shared_one_and_stay_bounded() -> None:
+    names: list[str] = []
+    running, peak = [0], [0]
+    lock = threading.Lock()
+
+    def read() -> None:
+        with lock:
+            names.append(threading.current_thread().name)
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        time.sleep(0.05)
+        with lock:
+            running[0] -= 1
+
+    side_reads.together(*(read for _ in range(30)))
+    pool_names = [n for n in names if n.startswith("side-read")]
+    assert len(pool_names) == 29 and threading.current_thread().name in names, "one read in the calling thread, the rest on the side-read pool"
+    assert not any(n.startswith("AnyIO") for n in names)
+    assert peak[0] <= side_reads.SIDE_READ_THREADS + 1
+
+
+def test_a_side_read_inside_a_side_read_runs_inline_and_never_waits_for_the_pool() -> None:
+    def inner() -> list[str]:
+        return [threading.current_thread().name for _ in range(1)] + [o.value() for o in side_reads.together(lambda: threading.current_thread().name, lambda: threading.current_thread().name)]
+
+    outs = side_reads.together(*(inner for _ in range(side_reads.SIDE_READ_THREADS * 2)))
+    for o in outs[1:]:
+        names = o.value()
+        assert len(set(names)) == 1, "inside the pool the nested reads ran in the same thread"
+
+
+def test_side_reads_carry_the_callers_context() -> None:
+    var: contextvars.ContextVar[str] = contextvars.ContextVar("fast_reads_test", default="none")
+    var.set("this-request")
+    got = side_reads.together(*(lambda: var.get() for _ in range(3)))
+    assert [g.value() for g in got] == ["this-request"] * 3
+
+
+def test_installing_twice_with_the_timing_wrapper_on_top_never_stacks_a_second_memo_layer() -> None:
+    from app.hardening import observe
+
+    request_memo.install()
+    observe.install_timing()
+    request_memo.install()
+    db = Database()
+    client = httpx.Client(transport=httpx.MockTransport(db.handler), base_url=BASE)
+    started = time.monotonic()
+    with request_memo.opened() as memo:
+        client.post("/rpc/workspace_modules", json={"p_tenant_id": TENANT_A}, headers={"authorization": "Bearer person-1"})
+        client.post("/rpc/workspace_modules", json={"p_tenant_id": TENANT_A}, headers={"authorization": "Bearer person-1"})
+    assert time.monotonic() - started < 2.0, "no layer waited for itself"
+    assert len(db.calls) == 1 and (memo.asked, memo.saved) == (1, 1)

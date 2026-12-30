@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.errors import ApiError
+from app.hardening import side_reads
 from app.lead_finder import decide, dedupe, intent, labels, packdata, qualify
 from app.lead_finder.errors import NotForThisBusinessError
 from app.lead_finder.models import (
@@ -267,14 +268,17 @@ class LeadFinderService:
             return AvailabilityOut(available=False, source=None, reason=reason, access="hidden")  # type: ignore[arg-type]
         except NotForThisBusinessError:
             return AvailabilityOut(available=False, source=None, reason="not_for_this_business", access="hidden")
-        ctx = self.repo.context(token, tenant_id)
-        per, left = self.free_left(token, tenant_id)
+        # fast-reads (30 Dec 2026): the three reads do not depend on each other; side by side, used in the same order as before (a failure fails the answer exactly as it did)
+        got = side_reads.together(lambda: self.repo.context(token, tenant_id), lambda: self.free_left(token, tenant_id), lambda: self.extra_price(token, tenant_id))
+        ctx = got[0].value()
+        per, left = got[1].value()
+        extra = got[2].value()
         limited = left == 0
         return AvailabilityOut(
             available=True, source=self.source_for(data, bool(ctx.get("real_data_open"))).provider, reason="ok", audience=data.audience,  # type: ignore[arg-type]
             access="limit_reached" if limited else "available", searches_per_month=per, searches_left_this_month=left,
             upgrade=UpgradeNote(note=UPGRADE_NOTE) if per is not None else None,
-            extra_search_paise=self.extra_price(token, tenant_id),
+            extra_search_paise=extra,
         )
 
     # ------------------------------------------------------------------------------------------------------------------- settings
