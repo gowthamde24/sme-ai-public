@@ -36,6 +36,20 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("summarySkip", () => {
+  const base = { role: "owner" as const, finderOn: true, outreachOn: true, tasksOn: true, leadsOn: true };
+  it("design v6 also skips the first free time and the weekly usage (it draws neither), once each, for every role", async () => {
+    const { sum } = await load();
+    for (const role of ["owner", "admin", "sales"] as const) {
+      const skip = sum.summarySkip({ ...base, role, v6: true });
+      expect(skip).toEqual(expect.arrayContaining(["visit_slots", "ai_usage_week"]));
+      expect(new Set(skip).size).toBe(skip.length);
+    }
+    expect(sum.summarySkip({ ...base, v6: false })).not.toContain("visit_slots");
+    expect(sum.summarySkip(base)).not.toContain("visit_slots");
+  });
+});
+
 describe("the Today summary reader (TODAY_SUMMARY_SCREENS=1)", () => {
   it("after the page primed it, the routes the summary ran are answered from the ONE request, with the same path and query", async () => {
     f.mockImplementation(async () => json({ as_of: AS_OF, sections: { today: ok({ t: 1 }), visits_today: ok({ v: 1 }), visit_slots: ok({ s: 1 }), visits_proposed: ok({ p: 1 }), quotes: ok([{ id: Q1 }]), lead_desk_tasks: ok([]), lead_finder_prospects: ok({ items: [] }) } }));

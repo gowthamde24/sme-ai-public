@@ -115,11 +115,11 @@ export function streamedToday(i: StreamIn): ReactElement {
   const finderAsked = early(readFinderNeeds({ token: accessToken, tenantId }, role, i.finderState, base, tt));
   // the business type's own cards are not drawn in v6; only a school's campus card still matters (it takes the visits off the band's line), so only a business type that can have it reads them
   const campusMay = mayHaveCampusCard(pack, role);
-  const cardsAsked: Promise<readonly PackCard[]> = early(campusMay ? lowPriority(() => readPackCards({ accessToken, tenantId, role, pack, now, formatMoney: formatRupeesShort })) : Promise.resolve([]));
+  const cardsAsked: Promise<readonly PackCard[]> = early(campusMay ? readPackCards({ accessToken, tenantId, role, pack, now, formatMoney: formatRupeesShort }) : Promise.resolve([])); // (ORDINARY: the list of Needs you waits for the campus card of a school)
   const sampleAsked = early(manages && pack ? lowPriority(() => getExampleStatus(accessToken, tenantId)) : Promise.resolve(null));
   const demoAsked = early(readIsDemo(accessToken, tenantId, i.shop));
   const topupsAsked = early(manages ? lowPriority(() => topupsToday({ token: accessToken, tenantId, lang, owner: role === "owner" })) : Promise.resolve(null));
-  const offersAsked = early(lowPriority(() => readOffersWaiting(accessToken, tenantId, role, base))); // the Owner's "offers waiting for your approval" line (OFFER_SCREENS); nothing for anyone else
+  const offersAsked = early(readOffersWaiting(accessToken, tenantId, role, base)); // (ORDINARY: it gives up after 1.5 s counted from here, and Needs you waits for it: a queue behind other reads must not eat that time) // the Owner's "offers waiting for your approval" line (OFFER_SCREENS); nothing for anyone else
   const doorAsked = early(lowPriority(() => doorNote({ token: accessToken, tenantId, role, lang }))); // the real-data door's one line: the Owner only, while the workspace takes only made-up test people (one small read; nobody else reads it)
   const finderShown = early(i.finderState === "on" ? readFinderShown(accessToken, tenantId) : Promise.resolve(false)); // "Find businesses near ..." is an example only where the shop uses the Lead finder
   const comingAsked = early(lowPriority(() => listVisits(accessToken, tenantId, { from: todayInIndia(now), to: shiftDay(todayInIndia(now), NEXT_DAYS - 1) }).catch(orNull))); // "Next visits": the coming 7 days; one that cannot be read leaves today's own list
