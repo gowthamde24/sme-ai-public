@@ -128,6 +128,10 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.webtests != 'false') }}
     runs-on: ubuntu-latest
+    env:
+      # 31 Dec 2026: the repository is private, so GitHub gives this job 2 CPUs and 8 GB (a public one: 4 and 16 GB). Node then allows itself only about half of it, and `tsc` ended with exit 134
+      # (out of memory) at "npm run typecheck". This lets tsc and next build use most of the machine; no check is changed.
+      NODE_OPTIONS: --max-old-space-size=6144
     defaults:
       run:
         working-directory: apps/web
