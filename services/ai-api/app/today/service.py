@@ -14,6 +14,7 @@ from typing import Any
 
 from app.display_name import person_title, real_name
 from app.errors import ApiError
+from app.hardening import side_reads
 from app.today.models import (
     AGENT_ORDER,
     AgentStatusOut,
@@ -248,20 +249,27 @@ def name_people(runtime: Any, token: str, tenant_id: uuid.UUID, rows: Any) -> No
         target = row.get("target") if isinstance(row, dict) else None
         if isinstance(target, dict) and row.get("customer") and (row["customer"] in ("A caller", UNKNOWN_CUSTOMER) or real_name(row["customer"]) is None):
             nameless.setdefault(str(target.get("type")), []).append(row)
-    for kind, some in nameless.items():
+    def look_up(kind: str, some: list[dict[str, Any]]) -> dict[str, str | None] | None:
         try:
             ids = [uuid.UUID(str(r["target"]["id"])) for r in some]
             if kind == "phone_call":
                 read = getattr(getattr(runtime, "calls", None), "names", None)
-                found = {str(k): v for k, v in read(token, tenant_id, ids).items()} if read is not None else {}
-            elif kind in _PEOPLE_READ:
+                return {str(k): v for k, v in read(token, tenant_id, ids).items()} if read is not None else {}
+            if kind in _PEOPLE_READ:
                 read = getattr(getattr(runtime, "outbox", None), "people", None)
-                found = {k: person_title(v.get("full_name"), phone=v.get("phone")) for k, v in read(token, tenant_id, kind, ids).items()} if read is not None else {}
-            else:
-                continue
+                return {k: person_title(v.get("full_name"), phone=v.get("phone")) for k, v in read(token, tenant_id, kind, ids).items()} if read is not None else {}
+            return None   # a kind nobody can name: the rows stay as they are
         except Exception as exc:  # noqa: BLE001 - never a failed screen because of a name
             logger.info("needs-you names could not be read: kind=%s (%s)", kind, exc.__class__.__name__)
-            found = {}
+            return {}
+
+    kinds = list(nameless.items())
+    # fast-reads (30 Dec 2026): one read per kind, side by side; applied in the same order as before
+    answers = side_reads.together(*(lambda kind=kind, some=some: look_up(kind, some) for kind, some in kinds))
+    for (_kind, some), answer in zip(kinds, answers, strict=True):
+        found = answer.value()
+        if found is None:
+            continue
         for row in some:
             name = found.get(str(row["target"]["id"])) or person_title(row["customer"] if row["customer"] not in ("A caller", UNKNOWN_CUSTOMER) else None)
             if name:
