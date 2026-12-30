@@ -28,6 +28,7 @@ import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
 import { useTyped } from "./typed";
 import { clearSent, dropId, sendId, unanswered } from "@/lib/chats/typed-store";
+import { keepPicked, readPicked } from "@/lib/chats/picked-store";
 import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
@@ -215,8 +216,17 @@ export function Conversation(p: ConversationProps) {
   // (kept with the typed words in lib/chats/typed-store.ts, so it also survives the chat being drawn anew; an emptied box drops it, L1)
   const sending = React.useRef(false);
   // the items chosen under "Add photos" (their photos go with the next reply)
-  const [picked, setPicked] = React.useState<PhotoItem[]>([]);
-  const [withPrice, setWithPrice] = React.useState(false);
+  // (kept beside what is typed: the chat is drawn anew when its waiting reply goes or changes, and the photos chosen for the person's own reply stay)
+  const [picked, setPickedState] = React.useState<PhotoItem[]>(() => [...readPicked(typedAt).items]);
+  const [withPrice, setWithPriceState] = React.useState(() => readPicked(typedAt).withPrice);
+  const setPicked = (items: PhotoItem[]) => {
+    setPickedState(items);
+    keepPicked(typedAt, { items });
+  };
+  const setWithPrice = (on: boolean) => {
+    setWithPriceState(on);
+    keepPicked(typedAt, { withPrice: on });
+  };
   const photoTry = React.useRef<{ key: string; ids: string[]; went: number } | null>(null);
   const edit = (v: string) => {
     setText(v);
@@ -288,10 +298,11 @@ export function Conversation(p: ConversationProps) {
     setBusy("reject");
     setFailure(null);
     setSaid(null);
-    const r = await p.actions.reject(id).catch(() => ({ ok: false as const, error: t("today.err.generic") }));
+    const r: Awaited<ReturnType<typeof p.actions.reject>> = await p.actions.reject(id).catch(() => ({ ok: false as const, error: t("today.err.generic") }));
     setBusy(null);
     if (!r.ok) {
       setDismissed(null);
+      if (r.stale) router.refresh(); // (the reply was decided or changed meanwhile: read the chat again, the box then shows what is true)
       return setSaid({ ok: false, text: r.error });
     }
     setSaid({ ok: true, text: t("chats6.ready.dismissed") });

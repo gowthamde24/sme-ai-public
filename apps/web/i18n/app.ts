@@ -36,12 +36,14 @@ export function appT(lang: Lang): AppT {
 const FRAME_PREFIXES = ["frame.", "nav.", "notify.", "robust.", "problem.", "notfound.", "pwa."];
 
 /** The words of the frame (a few hundred short words, in ONE language), as plain props for the client components. */
-const frameMemo = new Map<string, Record<string, string>>(); // (made once per language, see wordsFor: the dictionary does not change while the server runs)
+// per dictionary object, not per language: the dictionary is built per language AND assistant name (see wordsFor in i18n/app-words.ts)
+const frameMemo = new WeakMap<object, Record<string, string>>();
 export function frameLabels(lang: Lang): Record<string, string> {
-  let hit = frameMemo.get(lang);
+  const dict = appDict(lang);
+  let hit = frameMemo.get(dict);
   if (!hit) {
-    hit = Object.fromEntries(Object.entries(appDict(lang)).filter(([key]) => FRAME_PREFIXES.some((p) => key.startsWith(p))));
-    frameMemo.set(lang, hit);
+    hit = Object.fromEntries(Object.entries(dict).filter(([key]) => FRAME_PREFIXES.some((p) => key.startsWith(p))));
+    frameMemo.set(dict, hit);
   }
   return { ...hit };
 }

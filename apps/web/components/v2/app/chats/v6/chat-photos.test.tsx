@@ -8,6 +8,7 @@ vi.mock("./queue/LazyQueueComposer", async () => ({ QueueComposer: (await import
 
 import { wordsFor } from "@/i18n/app-words";
 import { parseThread } from "@/lib/api/whatsapp";
+import { forgetPicked } from "@/lib/chats/picked-store";
 import { forgetTyped } from "@/lib/chats/typed-store";
 
 import { Conversation, type ConversationProps } from "./Conversation";
@@ -36,6 +37,7 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => {
   cleanup();
   forgetTyped();
+  forgetPicked();
 });
 
 async function pickAll() {
@@ -150,5 +152,31 @@ describe("a held price reply that only lacks the GST answer (C1 #1854)", () => {
     cleanup();
     render(convo(acts(), { waiting, canDecide: false, canJudge: true, gstScreens: true }));
     expect(screen.queryByRole("link", { name: "Answer the GST question" })).toBeNull();
+  });
+});
+
+describe("the chosen photos survive the chat being drawn anew (Don't send, a changed waiting reply; review of 1 Jan 2027)", () => {
+  it("photos picked for the person's own reply are still there after the waiting reply is declined and the chat comes back without it", async () => {
+    const a = acts();
+    const waiting = { id: U(77), source: "assistant", text: "It costs Rs 4,500", language: "en", media: [], reasons: [] };
+    const first = render(convo(a, { waiting }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add photos" }));
+    const boxes = await screen.findAllByRole("checkbox");
+    fireEvent.click(boxes[0]);
+    fireEvent.click(boxes[1]);
+    expect(document.querySelectorAll('[data-part="photos-picked"] li')).toHaveLength(2);
+    first.unmount(); // what the page does: a new key, the chat drawn again (its waiting reply is gone)
+    render(convo(a, { waiting: null }));
+    expect(document.querySelectorAll('[data-part="photos-picked"] li')).toHaveLength(2);
+  });
+  it("another person (or another chat) starts with none, and signing out empties them", async () => {
+    const a = acts();
+    const one = render(convo(a));
+    fireEvent.click(await screen.findByRole("button", { name: "Add photos" }));
+    fireEvent.click((await screen.findAllByRole("checkbox"))[0]);
+    one.unmount();
+    window.dispatchEvent(new Event("sme:left"));
+    render(convo(a));
+    expect(document.querySelectorAll('[data-part="photos-picked"] li')).toHaveLength(0);
   });
 });

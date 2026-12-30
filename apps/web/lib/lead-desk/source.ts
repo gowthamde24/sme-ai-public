@@ -12,11 +12,14 @@ import { MOCK_TEMPLATES, type LeadTemplate } from "./templates";
 const FRESH_MS = 10 * 60_000;
 let kept: { at: number; list: LeadTemplate[] } | null = null;
 let asking: Promise<LeadTemplate[]> | null = null;
+const RETRY_MS = 30_000; // after a failed ask nobody asks again for this long (every Today of every person would otherwise ask a failing route again and again)
+let failedAt = 0;
 
 /** For a test. */
 export function forgetTemplates(): void {
   kept = null;
   asking = null;
+  failedAt = 0;
 }
 
 export async function readTemplates(): Promise<LeadTemplate[]> {
@@ -24,14 +27,16 @@ export async function readTemplates(): Promise<LeadTemplate[]> {
   if (mode === "off") return [];
   if (mode === "mock") return [...MOCK_TEMPLATES];
   if (kept && Date.now() - kept.at < FRESH_MS) return [...kept.list];
+  if (failedAt && Date.now() - failedAt < RETRY_MS) return kept ? [...kept.list] : [];
   asking ??= listLeadTemplates()
-    .then((list) => ((kept = { at: Date.now(), list }), list))
+    .then((list) => ((kept = { at: Date.now(), list }), (failedAt = 0), list))
     .finally(() => {
       asking = null;
     });
   try {
     return [...(await asking)];
   } catch {
+    failedAt = Date.now();
     return kept ? [...kept.list] : [];
   }
 }

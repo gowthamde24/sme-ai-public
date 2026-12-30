@@ -8,6 +8,7 @@ vi.mock("./queue/LazyQueueComposer", async () => ({ QueueComposer: (await import
 
 import { wordsFor } from "@/i18n/app-words";
 import { parseThread } from "@/lib/api/whatsapp";
+import { forgetPicked } from "@/lib/chats/picked-store";
 import { forgetTyped } from "@/lib/chats/typed-store";
 
 import { Conversation, type ConversationProps } from "./Conversation";
@@ -40,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   forgetTyped();
+  forgetPicked();
 });
 
 describe("the open chat reads itself less and less often while nothing changes (job fast-taps, 31 Dec 2026)", () => {
