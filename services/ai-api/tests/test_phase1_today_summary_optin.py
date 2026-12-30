@@ -275,3 +275,26 @@ def test_a_what_you_sell_entry_counts_as_the_catalogue_step_through_the_first_ru
     ANSWERS.pop("/first-run")   # an API without the route: the catalogue answer stands on its own
     with TestClient(build()) as client:
         assert get(client, "?only=setup_progress&checks=catalogue_has_items")["setup_progress"]["data"] == {"catalogue_has_items": False}
+
+
+@pytest.mark.parametrize("role", ["owner", "admin", "sales"])
+def test_visit_changes_section_is_exactly_the_single_read_the_web_makes(role: str) -> None:
+    """fast-reads (30 Dec 2026): `include=visit_changes` answers what GET /visit-changes answers (the web's apps/web/lib/api/visit-changes.ts asks it with no query)."""
+    ANSWERS["/visit-changes"] = (200, {"items": [{"id": str(uuid.UUID(int=5)), "wish": "move", "clear": True, "status": "open", "from_at": None, "to_at": None}]})
+    with TestClient(build(role)) as client:
+        sections = get(client, "?include=visit_changes")
+    assert sections["visit_changes"]["state"] == "ok"
+    assert sections["visit_changes"]["data"] == ANSWERS["/visit-changes"][1]
+    assert reads("/visit-changes") == ["/visit-changes"], "exactly the web's read, no query"
+
+
+def test_visit_changes_section_is_not_for_a_viewer_and_reads_nothing() -> None:
+    with TestClient(build("viewer")) as client:
+        sections = get(client, "?include=visit_changes")
+    assert sections["visit_changes"]["state"] == "not_for_you" and not reads("/visit-changes")
+
+
+def test_visit_changes_section_runs_only_when_named() -> None:
+    with TestClient(build()) as client:
+        sections = get(client)
+    assert "visit_changes" not in sections and not reads("/visit-changes")

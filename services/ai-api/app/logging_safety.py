@@ -21,6 +21,7 @@ from typing import Any
 ROUTE_WORDS = frozenset(
     {
         "media",   # GET /conversations/{lead_id}/media (27 Dec 2026)
+        "mark",   # GET /conversations/{lead_id}/mark (30 Dec 2026)
         "prices",   # POST /prices, the one save for prices (998865, 28 Dec 2026)
         "quote-fields",   # POST /prices/quote-fields, GST fields of prices (998869)
         "refusal-answer",   # POST /calls/{id}/refusal-answer (28 Dec 2026)
