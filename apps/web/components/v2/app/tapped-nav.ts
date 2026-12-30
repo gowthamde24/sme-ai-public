@@ -48,7 +48,7 @@ export function useTappedNav(pathname: string): string | null {
   const t = useSyncExternalStore(subscribe, () => tapped, () => null);
   const done = t !== null && (pathname !== t.from || pathOf(t.href) === pathname);
   useEffect(() => {
-    if (done) set(null);
-  }, [done]);
+    if (done && tapped === t) set(null); // (only the tap this render saw: a newer tap is not ended by an old render)
+  }, [done, t]);
   return t !== null && !done ? t.href : null;
 }

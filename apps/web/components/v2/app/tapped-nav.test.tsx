@@ -91,7 +91,16 @@ describe("the tapped row ends when the window's page changes (job fast-taps, rev
 });
 
 describe("the frame of the workspace's one boundary takes its shape from the address", () => {
-  it.each([["/app/tenants/x/calls", "split"], ["/app/tenants/x/calls/123", "split"], ["/app/tenants/x/chats", "split"], ["/app/tenants/x/chats/456", "split"], ["/app/tenants/x/review", "cards"], ["/app/tenants/x/callsign", "cards"], [null, "cards"]] as const)("%s is %s", (path, shape) => {
-    expect(shapeOf(path)).toBe(shape);
+  const W = "/app/tenants/22222222-2222-4222-8222-222222222222";
+  it.each([
+    ["/calls", "split"], ["/calls/123", "split"], ["/chats", "split"], ["/chats/456", "split"],
+    ["/review", "list"], ["/lead-desk", "list"], ["/visits", "list"], ["/outbox", "list"], ["/visits/", "list"],
+    ["/settings", "form"], ["/my-assistant", "form"], ["/phone-number", "form"], ["/billing", "form"],
+    ["/settings/calls/hand-over", "cards"], ["/billing/invoices/INV-1", "cards"], ["/report/abc", "cards"], ["/report", "cards"], ["/performance", "cards"], ["/callsign", "cards"], ["", "cards"],
+  ] as const)("%s is %s", (rest, shape) => {
+    expect(shapeOf(`${W}${rest}`)).toBe(shape);
+  });
+  it("no address: the general frame", () => {
+    expect(shapeOf(null)).toBe("cards");
   });
 });

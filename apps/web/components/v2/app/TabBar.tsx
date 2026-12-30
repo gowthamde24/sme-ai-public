@@ -64,8 +64,8 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
   const rest = (v6 ?? menuGroups(current.role, frame.pack))
     .map((g) => ({ ...g, items: g.items.filter((i) => !tabs.some((t) => t.id === i.id)) }))
     .filter((g) => g.items.length > 0);
-  // a tap is on its way: the tab tapped is lit alone (a bar tab), or nothing is until the page has arrived (a row of the More sheet); More itself never stays lit from the page being left
-  const moreOn = tappedHref !== null ? false : activeId ? rest.some((g) => g.items.some((i) => i.id === activeId)) : false;
+  // a tap is on its way: More is lit when the address tapped is one of its rows (the sheet's own taps answer at once), and not otherwise (a bar tab tapped is lit alone; More never stays lit from the page being left)
+  const moreOn = tappedHref !== null ? rest.some((g) => g.items.some((i) => hrefOf(i, current.id) === tappedHref)) : activeId ? rest.some((g) => g.items.some((i) => i.id === activeId)) : false;
   const mark = <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand-edge" />;
   const own = ownWords(frame.pack, given_labels);
   return (
