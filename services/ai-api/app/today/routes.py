@@ -252,7 +252,11 @@ def _followups_on(runtime: Runtime, ctx: TenantContext) -> bool | None:
 def _rows_not_calls(runtime: Runtime, ctx: TenantContext, raw: dict[str, Any]) -> dict[str, Any]:
     """`needs_you` as the rows a person has to handle: the same customer asking again for the same visit is one. Two more reads, and only when two things or more wait; when they fail the number stays the database's and `visit_repeats` is null."""
     if "visit_repeats" in raw:
-        # fast-reads (30 Dec 2026, migration 20261231998891): the database already took the repeats off by the same rule; an older database leaves the key out and this falls back to the two reads
+        # fast-reads (30 Dec 2026, migration 20261231998891): the database counts the repeats by the same rule and keeps needs_you GROSS (so an older API that subtracts by itself stays right);
+        # this API takes them off. An older database leaves the key out and this falls back to the two reads.
+        repeats, gross = raw.get("visit_repeats"), raw.get("needs_you")
+        if isinstance(repeats, int) and not isinstance(repeats, bool) and isinstance(gross, int):
+            return {**raw, "needs_you": max(0, gross - repeats)}
         return raw
     waiting = raw.get("needs_you")
     if not isinstance(waiting, int) or waiting < 2:

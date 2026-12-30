@@ -207,8 +207,28 @@ def test_a_database_that_already_counts_the_repeats_is_used_as_is_and_today_summ
             Counting.summaries += 1
             return super().today_summary(token, tenant_id)
 
-    raw = {**nav_raw(5 if repeats is None else 5 - repeats), "visit_repeats": repeats}
+    raw = {**nav_raw(5), "visit_repeats": repeats}   # the database keeps needs_you gross and adds the repeats
     today_routes._nav_cache.clear()
     body = today_routes.get_nav_counts(ctx(Role.OWNER), SimpleNamespace(today=Counting(raw), followups=None, calls=None))  # type: ignore[arg-type]
     assert Counting.summaries == 0
-    assert body["visit_repeats"] == repeats and body["needs_you"] == raw["needs_you"]
+    assert body["visit_repeats"] == repeats and body["needs_you"] == (5 if repeats is None else 5 - repeats)
+
+
+def test_the_new_api_on_the_new_database_gives_the_same_badge_as_the_old_api_on_the_old_database() -> None:
+    """Old database: no key, the API re-reads Today and finds 2 repeats among 5 waiting. New database: needs_you 5 (gross) and visit_repeats 2. Both badges: 3."""
+    asked = [uuid.UUID(f"4444444{i}-4444-4444-8444-444444444444") for i in range(3)]
+
+    class OldDb(NavToday):
+        def today_summary(self, token: str, tenant_id: uuid.UUID) -> Any:
+            rows = [{"kind": "visit_requested", "id": str(c), "customer": "A caller", "city": None, "agent": "followup_desk", "ref": "2026-12-31T10:00", "amount_paise": None, "at": "2026-12-30T01:00:00+00:00", "target": {"type": "phone_call", "id": str(c)}} for c in asked]
+            return {"cards": {"waiting": 5, "money_held_paise": 0, "orders_open": 0}, "needs_you": rows, "recent": []}
+
+    class SameCaller:
+        def same_callers(self, token: str, tenant_id: uuid.UUID, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+            return dict.fromkeys(ids, "caller 1")
+
+    today_routes._nav_cache.clear()
+    old_db = today_routes.get_nav_counts(ctx(Role.OWNER), SimpleNamespace(today=OldDb(nav_raw(5)), followups=None, calls=SameCaller()))  # type: ignore[arg-type]
+    today_routes._nav_cache.clear()
+    new_db = today_routes.get_nav_counts(ctx(Role.OWNER), SimpleNamespace(today=NavToday({**nav_raw(5), "visit_repeats": 2}), followups=None, calls=None))  # type: ignore[arg-type]
+    assert old_db["needs_you"] == new_db["needs_you"] == 3 and old_db["visit_repeats"] == new_db["visit_repeats"] == 2
