@@ -89,7 +89,8 @@ export type StreamIn = {
   base: string;
   now: number;
   hour: number;
-  deskPack: boolean;
+  /** Does the business type have a lead template (the API's list)? A promise: nothing of the first screen waits for the template list (job fast-taps). */
+  deskPack: Promise<boolean>;
   finderState: FinderState;
   chipKeys: readonly ChipKey[] | null;
   example: string | null;
@@ -137,7 +138,7 @@ export function streamedToday(i: StreamIn): ReactElement {
   // ---- Today's own data with the rest joined (Lead Desk, the Lead Finder, the menu's numbers): one function, the same as the page that waits for everything ----
   const campusOf = async (): Promise<boolean> => (await cardsAsked).some((c) => c.id === "campus");
   const composed = early(
-    Promise.all([todayAsked, deskAsked, finderAsked, countsAsked, campusOf()]).then(([raw, desk, finder, counts, campus]) => composeToday(raw, { desk, finder, deskPack: i.deskPack, counts, campus, finderState: i.finderState, role, base, tt, now })),
+    Promise.all([todayAsked, deskAsked, finderAsked, countsAsked, campusOf(), i.deskPack]).then(([raw, desk, finder, counts, campus, deskPack]) => composeToday(raw, { desk, finder, deskPack, counts, campus, finderState: i.finderState, role, base, tt, now })),
   );
 
   // ---- 1. the briefing: what its own words need ----
@@ -148,7 +149,8 @@ export function streamedToday(i: StreamIn): ReactElement {
       const waitingKnown = counts !== null && todayCount(counts) !== null;
       if (!waitingKnown || quoteCandidates(raw.needs) > 1) return briefOf((await composed).data, (await composed).newLeads);
       const campus = await campusOf();
-      return briefOf(composeToday(raw, { desk: { needs: [], team: [] }, finder: [], deskPack: i.deskPack, counts, campus, finderState: "hidden", role, base, tt, now }).data, counts?.newLeads ?? null);
+      const deskPack = await i.deskPack;
+      return briefOf(composeToday(raw, { desk: { needs: [], team: [] }, finder: [], deskPack, counts, campus, finderState: "hidden", role, base, tt, now }).data, counts?.newLeads ?? null);
     })(),
   );
   // C1's small briefing read (counts only, about 150 bytes, 19 Nov): the first sentence and the count of things waiting are painted from it at once; the quote sentence replaces the count in the second slot when the finished list is read (the fallback is the same sentence made from the count, so nothing moves). A business type that can have a campus card (it takes the visits off the line) or an API without the route waits for the big reads as before.

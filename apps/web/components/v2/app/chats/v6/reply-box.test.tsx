@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -31,5 +31,31 @@ describe("the reply box", () => {
     rerender(<Box value={"long text ".repeat(100)} scrollHeight={585} />);
     expect(box.style.height).toBe("320px");
     expect(box.style.overflowY).toBe("scroll");
+  });
+});
+
+describe("the placeholder on a narrow screen (planner, 31 Dec 2026: on a 390 px phone it wrapped and its second line was cut off)", () => {
+  const original = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = original;
+  });
+  const narrow = (matches: boolean) => {
+    window.matchMedia = ((q: string) => ({ matches, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList) as typeof window.matchMedia;
+  };
+  const draw = () => render(<ReplyBox inputRef={React.createRef<HTMLTextAreaElement>()} id="x" lang="en" value="" onChange={() => undefined} onSend={() => undefined} maxLength={100} placeholder="Type your message to Anita Textiles Private…" shortPlaceholder="Message Anita…" />);
+  it("a narrow screen shows the short words", () => {
+    narrow(true);
+    draw();
+    expect(screen.getByPlaceholderText("Message Anita…")).toBeInTheDocument();
+  });
+  it("a wide screen keeps the long ones, and so does a browser without matchMedia", () => {
+    narrow(false);
+    const a = draw();
+    expect(screen.getByPlaceholderText("Type your message to Anita Textiles Private…")).toBeInTheDocument();
+    a.unmount();
+    // @ts-expect-error (a browser or a test without matchMedia)
+    window.matchMedia = undefined;
+    draw();
+    expect(screen.getByPlaceholderText("Type your message to Anita Textiles Private…")).toBeInTheDocument();
   });
 });

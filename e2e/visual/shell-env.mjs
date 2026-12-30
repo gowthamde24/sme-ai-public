@@ -155,10 +155,10 @@ export async function startApp({ build = true, log = "app", env = {}, routes = [
   const trace = [];
   const standIn = await startStandIn({ port: STAND_IN_PORT, trace, delayMs: Number(process.env.STAND_IN_DELAY_MS || 0), certPath: path.join(tmp, "c.pem"), keyPath: path.join(tmp, "k.pem"), extraRoutes: [...routes, ...extraRoutes] });
   const nextBin = path.join(WEB_DIR, "node_modules", "next", "dist", "bin", "next");
-  const web = spawn(process.execPath, [nextBin, "start", "-p", String(WEB_PORT), "-H", "127.0.0.1"], {
+  const web = spawn(process.execPath, [...(process.env.WEB_NODE_ARGS ? process.env.WEB_NODE_ARGS.split(" ") : []), nextBin, "start", "-p", String(WEB_PORT), "-H", "127.0.0.1"], {
     cwd: WEB_DIR,
     // BROWSER_VOICE (read by the server at request time): Today draws the assistant's composer with the orb, as staging does
-    env: { ...process.env, ...webEnv, ...env, BROWSER_VOICE: "1", NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", NODE_EXTRA_CA_CERTS: path.join(tmp, "c.pem"), NODE_OPTIONS: `--require ${path.join(HERE, "fake-clock.cjs")}`, VISUAL_FIXED_NOW: String(FIXED_NOW) },
+    env: { ...process.env, ...webEnv, ...env, BROWSER_VOICE: "1", NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", NODE_EXTRA_CA_CERTS: path.join(tmp, "c.pem"), NODE_OPTIONS: `--require ${path.join(HERE, "fake-clock.cjs")}${process.env.WEB_NODE_OPTIONS_EXTRA ? ` ${process.env.WEB_NODE_OPTIONS_EXTRA}` : ""}`, VISUAL_FIXED_NOW: String(FIXED_NOW) },
     // SHOTS_DEBUG=1: the web server's own output on this terminal (a page that does not finish loading)
     stdio: process.env.SHOTS_DEBUG ? ["ignore", "inherit", "inherit"] : ["ignore", "ignore", "ignore"],
   });

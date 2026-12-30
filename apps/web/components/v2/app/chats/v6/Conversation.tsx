@@ -2,7 +2,7 @@
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Clock, Info, Maximize2, Minimize2, Phone, Search, UserRound, X } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (prefetched when a pointer or a finger comes near, never all at once: a refresh of this screen empties the router cache and every Link in sight would be asked for again)
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -107,6 +107,8 @@ export type ConversationProps = {
 };
 
 const REFRESH_MS = 20_000;
+const REFRESH_IDLE_MS = 40_000; // the pace after ten minutes without a touch
+const ACTIVE_FOR_MS = 10 * 60_000;
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[13px] font-bold text-on-brand disabled:opacity-60";
 const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 
@@ -233,10 +235,49 @@ export function Conversation(p: ConversationProps) {
   const tpl = p.templates?.find((x) => x.id === tplId) ?? p.templates?.[0] ?? null;
   React.useEffect(() => {
     if (p.autoRead !== false && p.thread.items.some((i) => i.direction === "in")) void p.actions.markRead();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
+    // The page reads itself again every 20 s while it is in front and the person has done something in the last ten minutes (a customer's message must not wait): after ten minutes of nothing at 40 s; behind another tab not at all, and at once when it
+    // comes back, and at once at the person's first touch after such a pause (job fast-taps, 1 Jan 2027). A cheap "changed since" mark would let it ask more often and refresh only on a change; it does not exist yet.
+    let lastActive = Date.now();
+    let lastRefresh = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    const visible = () => document.visibilityState === "visible";
+    const pace = () => (Date.now() - lastActive > ACTIVE_FOR_MS ? REFRESH_IDLE_MS : REFRESH_MS);
+    const readAgain = () => {
+      lastRefresh = Date.now();
+      router.refresh();
+    };
+    const tick = () => {
+      if (visible()) readAgain();
+      timer = setTimeout(tick, pace());
+    };
+    const restart = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(tick, ms);
+    };
+    const onActivity = () => {
+      const paused = Date.now() - lastActive > ACTIVE_FOR_MS;
+      lastActive = Date.now();
+      if (paused && visible()) {
+        readAgain();
+        restart(REFRESH_MS);
+      }
+    };
+    const onBack = () => {
+      if (!visible()) return;
+      if (Date.now() - lastRefresh > 5_000) readAgain();
+      restart(pace());
+    };
+    timer = setTimeout(tick, REFRESH_MS);
+    const touches = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+    for (const e of touches) window.addEventListener(e, onActivity, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    return () => {
+      clearTimeout(timer);
+      for (const e of touches) window.removeEventListener(e, onActivity, { capture: true });
+      document.removeEventListener("visibilitychange", onBack);
+      window.removeEventListener("focus", onBack);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.leadId]);
 
@@ -260,6 +301,25 @@ export function Conversation(p: ConversationProps) {
     setBusy(null);
     if (!r.ok) return setSaid({ ok: false, text: r.error });
     setSaid({ ok: true, text: r.message });
+    router.refresh();
+  }
+  // "Don't send" (owner, 31 Dec 2026: "I need to cancel this dialog box, but no option"): the waiting reply is declined, nothing is sent, the box goes at once (and comes back with its words if the decline fails). The same decline "Write my own" already does.
+  const [dismissed, setDismissed] = React.useState<string | null>(null);
+  async function dismiss() {
+    if (!p.waiting) return;
+    const id = p.waiting.id;
+    setDismissed(id);
+    setBusy("reject");
+    setFailure(null);
+    setSaid(null);
+    const r: Awaited<ReturnType<typeof p.actions.reject>> = await p.actions.reject(id).catch(() => ({ ok: false as const, error: t("today.err.generic") }));
+    setBusy(null);
+    if (!r.ok) {
+      setDismissed(null);
+      if (r.stale) router.refresh(); // (the reply was decided or changed meanwhile: read the chat again, the box then shows what is true)
+      return setSaid({ ok: false, text: r.error });
+    }
+    setSaid({ ok: true, text: t("chats6.ready.dismissed") });
     router.refresh();
   }
   async function saveEdit() {
@@ -521,7 +581,7 @@ export function Conversation(p: ConversationProps) {
             ) : null}
           </div>
         ) : null}
-        {p.waiting ? (
+        {p.waiting && dismissed !== p.waiting.id ? (
           <article className="ds-glow mx-[18px] mb-3 flex flex-col gap-2.5 rounded-xl p-3.5" data-part="reply-ready" aria-labelledby={`${id}-ready`}>
             <h3 id={`${id}-ready`} className="m-0 flex items-center gap-2 text-[11.5px] font-extrabold uppercase tracking-[0.08em] text-brand-text">
               {p.waiting.source === "owner" ? null : <Orb px={22} state="ambient" />}
@@ -567,6 +627,9 @@ export function Conversation(p: ConversationProps) {
                     {t("chats6.ready.own")}
                   </button>
                 )}
+                <button type="button" disabled={busy !== null} onClick={() => void dismiss()} data-part="reply-dismiss" className={b2}>
+                  {busy === "reject" ? t("dta.btn.working") : t("chats6.ready.dismiss")}
+                </button>
                 {p.waiting.media.length ? <span className="ml-auto text-xs text-muted">{t("chats6.ready.photos")}</span> : null}
               </div>
             ) : !(p.canJudge ?? p.canDecide) ? (
@@ -684,11 +747,11 @@ export function Conversation(p: ConversationProps) {
               <label htmlFor={`${id}-text`} className="sr-only">
                 {t("chats6.composer.to", { name: first })}
               </label>
-              {p.actions.photoItems && p.actions.replyPhotos && !off ? <AddPhotos words={p.words} load={p.actions.photoItems} picked={picked} onPick={setPicked} withPrice={withPrice} onWithPrice={setWithPrice} disabled={busy !== null} /> : null}
+              {p.actions.photoItems && p.actions.replyPhotos && !off ? <AddPhotos words={p.words} load={p.actions.photoItems} picked={picked} onPick={setPicked} withPrice={withPrice} onWithPrice={setWithPrice} disabled={busy !== null} sellHref={p.canDecide ? `${appBase}/what-you-sell` : null} /> : null}
               {/* one slim row (owner, 27 Dec 2026): the field that grows to about five lines, the microphone, the language, Send as an arrow, and a small "i" for the long explanation */}
               <div className="flex items-end gap-1.5" data-part="composer-row">
                 <div className="min-w-[8rem] flex-1" data-part="composer-body">
-                  <ReplyBox id={`${id}-text`} lang={language} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && (text.trim() !== "" || picked.length > 0)) void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
+                  <ReplyBox id={`${id}-text`} lang={language} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && (text.trim() !== "" || picked.length > 0)) void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} shortPlaceholder={t("chats6.composer.placeholder.short", { name: first })} disabled={off && text === ""} />
                 </div>
                 {off ? null : (
                   // the language menu beside the box is the one control: the microphone listens in the box's `lang`, so its own "Speak in" chip is hidden here

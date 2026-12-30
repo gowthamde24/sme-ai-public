@@ -217,7 +217,7 @@ describe("the conversation", () => {
     expect(card.querySelectorAll('[data-part="message-photos"] li')).toHaveLength(2);
     expect(card).toHaveTextContent("Waiting for you because: Money, Promises");
     expect(card).toHaveTextContent("Nothing goes to the customer until you press Send");
-    expect(within(card).getAllByRole("button").map((b) => b.textContent)).toEqual(["Send", "Edit", "Write my own"]);
+    expect(within(card).getAllByRole("button").map((b) => b.textContent)).toEqual(["Send", "Edit", "Write my own", "Don't send"]);
     expect(document.querySelectorAll("li[data-direction]")).toHaveLength(3);
   });
   it("says WhatsApp sending is a sample only on staging, never in production (walkthrough 16 Dec 2026)", () => {
@@ -261,6 +261,41 @@ describe("the conversation", () => {
     fireEvent.change(screen.getByLabelText("Change the words"), { target: { value: "other" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(document.querySelector('[data-part="reply-ready"]')).toHaveTextContent("Yes, we have red Kanchi silk.");
+  });
+  describe("Don't send (owner, 31 Dec 2026: 'I need to cancel this dialog box, but no option')", () => {
+    it("declines the waiting reply, the box is gone at once, a short line says nothing was sent, and the page is refreshed", async () => {
+      let done!: () => void;
+      const a = acts({ reject: vi.fn((_id: string) => new Promise<{ ok: true; message: string }>((resolve) => (done = () => resolve({ ok: true, message: "Declined." })))) });
+      render(convo({ actions: a }));
+      fireEvent.click(screen.getByRole("button", { name: "Don't send" }));
+      expect(a.reject).toHaveBeenCalledWith(M(9));
+      expect(document.querySelector('[data-part="reply-ready"]')).toBeNull(); // (before the answer has come)
+      await act(async () => done());
+      expect(screen.getByText("Not sent. Nothing went to the customer.")).toBeInTheDocument();
+      expect(nav.refresh).toHaveBeenCalled();
+      expect(a.approve).not.toHaveBeenCalled();
+    });
+    it("if the decline fails the box comes back with its words, and the error is said", async () => {
+      const a = acts({ reject: vi.fn(async (_id: string) => ({ ok: false as const, error: "Could not do that." })) });
+      render(convo({ actions: a }));
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Don't send" })));
+      expect(document.querySelector('[data-part="reply-ready"]')).not.toBeNull();
+      expect(screen.getByText("Could not do that.")).toBeInTheDocument();
+    });
+    it("a decline the page says is stale (decided or changed meanwhile) reads the chat again", async () => {
+      const a = acts({ reject: vi.fn(async (_id: string) => ({ ok: false as const, error: "Already decided.", stale: true })) });
+      render(convo({ actions: a }));
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Don't send" })));
+      expect(nav.refresh).toHaveBeenCalled();
+      expect(screen.getByText("Already decided.")).toBeInTheDocument();
+    });
+    it("is there for a person's own waiting message too, for everyone who may judge, and not for one who may not", () => {
+      render(convo({ canJudge: true, waiting: { id: M(9), source: "owner", text: "It costs Rs 4,500", language: "en", media: [], reasons: [] } }));
+      expect(screen.getByRole("button", { name: "Don't send" })).toBeInTheDocument();
+      cleanup();
+      render(convo({ canDecide: false, canJudge: false }));
+      expect(screen.queryByRole("button", { name: "Don't send" })).toBeNull();
+    });
   });
   it("Write my own: your own reply goes through the outbox and then the assistant's draft is declined", async () => {
     const a = acts();

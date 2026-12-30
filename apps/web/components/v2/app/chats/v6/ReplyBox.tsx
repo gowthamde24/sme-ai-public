@@ -10,7 +10,17 @@ const MAX_SHARE = 0.4; // the box grows with the text up to 40 % of the window's
 /**
  * The reply field of a chat: ONE text box across the full width of the composer (the toolbar with attach, mic, language and Send sits on its own row under it, owner 16 Nov: the mic used to sit inside the box and overlap the text and the scrollbar). It is one line that grows with the text up to 40 % of the window's height; a visible scrollbar shows only when the text is longer than that (the wheel scrolls the box, not the chat behind it), never on an empty or short box. Enter sends and Shift+Enter is a new line on a computer, Enter is a new line on a phone (the Send button sends).
  */
-export function ReplyBox({ id, value, onChange, onSend, placeholder, maxLength, inputRef, disabled = false, lang }: { /** the language of the reply: what the microphone listens for (one control, the language menu next to the box) */ lang?: string; id: string; value: string; onChange: (v: string) => void; onSend: () => void; placeholder: string; maxLength: number; inputRef: React.RefObject<HTMLTextAreaElement | null>; disabled?: boolean }) {
+const NARROW = "(max-width: 520px)";
+const media = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null);
+const subscribeNarrow = (on: () => void) => {
+  const q = media();
+  q?.addEventListener("change", on);
+  return () => q?.removeEventListener("change", on);
+};
+const useNarrow = (): boolean => React.useSyncExternalStore(subscribeNarrow, () => media()?.matches ?? false, () => false);
+
+export function ReplyBox({ id, value, onChange, onSend, placeholder, shortPlaceholder, maxLength, inputRef, disabled = false, lang }: { /** the language of the reply: what the microphone listens for (one control, the language menu next to the box) */ lang?: string; id: string; value: string; onChange: (v: string) => void; onSend: () => void; placeholder: string; /** The same in fewer words, for a narrow screen: a phone shows it on ONE line (the long one wrapped and its second line was cut off). */ shortPlaceholder?: string; maxLength: number; inputRef: React.RefObject<HTMLTextAreaElement | null>; disabled?: boolean }) {
+  const narrow = useNarrow();
   React.useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
@@ -28,7 +38,7 @@ export function ReplyBox({ id, value, onChange, onSend, placeholder, maxLength, 
       lang={lang}
       value={value}
       maxLength={maxLength}
-      placeholder={placeholder}
+      placeholder={narrow && shortPlaceholder ? shortPlaceholder : placeholder}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {

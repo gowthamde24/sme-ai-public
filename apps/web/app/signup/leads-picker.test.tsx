@@ -13,6 +13,7 @@ vi.mock("@/lib/api/pack", async (orig) => ({ ...(await orig<typeof import("@/lib
 vi.mock("@/lib/api/lead-templates", () => ({ listLeadTemplates: () => templates() }));
 
 import { parsePackSummary } from "@/lib/api/pack";
+import { forgetTemplates } from "@/lib/lead-desk/source";
 import { MOCK_TEMPLATES, toPackSummary } from "@/lib/lead-desk/templates";
 import { packsWire } from "@/lib/packs/pack-test-kit";
 
@@ -23,6 +24,7 @@ const props = (query: Record<string, string | undefined> = {}) => ({ searchParam
 const DEEP = packsWire().packs.map(parsePackSummary).filter((p) => p.packId !== "general_business" && !MOCK_TEMPLATES.some((t) => t.packId === p.packId));
 
 beforeEach(() => {
+  forgetTemplates(); // (the server keeps the template list for ten minutes: each test starts without it)
   vi.clearAllMocks();
   vi.unstubAllEnvs();
   packList.mockResolvedValue([...DEEP, ...MOCK_TEMPLATES.map(toPackSummary)]);
