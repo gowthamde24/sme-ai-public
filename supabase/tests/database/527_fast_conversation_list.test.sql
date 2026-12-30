@@ -116,8 +116,11 @@ declare m uuid := gen_random_uuid();
 begin
   insert into public.outbox_messages (id, tenant_id, lead_id, contact_id, channel, body, language, category, status, reason, request_sha256, created_by, source, created_at)
   values (m, tests.tid('a'), tests.rid('l_' || p_id), tests.rid('c_' || p_id), 'whatsapp', 'Our reply', 'en', 'info', 'needs_approval', 'category_other', md5(m::text) || md5(m::text || 'x'), tests.uid('a_owner'), 'assistant', p_at);
-  if p_status in ('queued', 'sent', 'blocked') then
+  if p_status in ('queued', 'sent', 'blocked', 'failed') then
     update public.outbox_messages set status = case when p_status = 'blocked' then 'blocked' else 'queued' end, decided_by = tests.uid('a_owner'), decided_at = p_at where id = m;
+  end if;
+  if p_status = 'failed' then
+    update public.outbox_messages set status = 'failed', failure_code = 'rejected' where id = m;
   end if;
   if p_status = 'sent' then
     update public.outbox_messages set status = 'sent', sent_at = coalesce(p_sent, p_at), adapter = 'fake', adapter_message_id = 'x' || m where id = m;
@@ -137,7 +140,7 @@ select is(pg_temp.new('a_viewer', 'a', 50) like 'ERR:%', true, 'A4 and it is a r
 select is(pg_temp.new('a_owner', 'a', l), pg_temp.old('a_owner', 'a', l), 'A5 a limit out of range is refused as before: ' || l) from unnest(array[0, 101]) l;
 
 -- the workspace: every kind of chat
-select pg_temp.chat(k) from unnest(array['wa', 'insta', 'phone', 'igr', 'igfail', 'wait', 'held', 'blocked', 'arch', 'erased', 'tie1', 'tie2', 'split', 'mixed', 'revoked', 'sentlate', 'quiet']) k;
+select pg_temp.chat(k) from unnest(array['wa', 'insta', 'phone', 'igr', 'igfail', 'wait', 'held', 'blocked', 'arch', 'erased', 'tie1', 'tie2', 'split', 'mixed', 'revoked', 'sentlate', 'quiet', 'outfail', 'mailonly']) k;
 select pg_temp.inb('wa', timestamptz '2026-10-05 10:00+05:30');
 select pg_temp.inb('insta', timestamptz '2026-10-05 10:05+05:30', 'instagram');
 select pg_temp.phone('phone', timestamptz '2026-10-05 10:10+05:30');
@@ -160,6 +163,8 @@ select pg_temp.inb('mixed', timestamptz '2026-10-05 09:00+05:30'), pg_temp.phone
 select pg_temp.inb('revoked', timestamptz '2026-10-05 08:00+05:30'), pg_temp.inb('revoked', timestamptz '2026-10-05 08:05+05:30', 'whatsapp', '[revoke]');
 select pg_temp.out('sentlate', timestamptz '2026-10-04 22:00+05:30', 'sent', timestamptz '2026-10-05 11:30+05:30');   -- held overnight: shown at its send time
 -- 'quiet' has no message at all: not a chat
+select pg_temp.out('outfail', timestamptz '2026-10-05 11:40+05:30', 'failed');                -- only a FAILED message of ours: not a chat in the list
+select pg_temp.inb('mailonly', timestamptz '2026-10-05 11:45+05:30', 'email');              -- only an e-mail enquiry: not a chat in the list
 insert into integrations.wa_conversation_state (tenant_id, lead_id, last_read_at) values (tests.tid('a'), pg_temp.lead('wa'), timestamptz '2026-10-05 09:00+05:30'), (tests.tid('a'), pg_temp.lead('mixed'), timestamptz '2026-10-05 12:00+05:30');
 -- and 40 more, every few minutes over two days
 select pg_temp.chat('n' || i) from generate_series(1, 40) i;
@@ -170,9 +175,9 @@ select pg_temp.out('n' || i, timestamptz '2026-10-03 08:00+05:30' + i * interval
 select is(pg_temp.walk('a_owner', 'a', l), 'same', 'B1 every page the same as before, limit ' || l) from unnest(array[1, 2, 3, 7, 20, 50, 100]) l;
 select is(pg_temp.walk(u, 'a', 5), 'same', 'B2 the same for ' || u) from unnest(array['a_admin', 'a_sales']) u;
 select is(pg_temp.new('a_owner', 'a', 100), pg_temp.old('a_owner', 'a', 100), 'B3 a limit above the number of chats: all of them, as before');
-select is(jsonb_array_length(pg_temp.new('a_owner', 'a', 100)::jsonb), (select n from base) + 52, 'B4 that is our 52 chats more (not: a failed reply only, a declined draft only, archived, erased, no message)');
+select is(jsonb_array_length(pg_temp.new('a_owner', 'a', 100)::jsonb), (select n from base) + 52, 'B4 that is our 52 chats more (not: a failed reply only, a declined draft only, a failed message only, an e-mail only, archived, erased, no message)');
 select is(pg_temp.new('a_owner', 'a', 50, null), pg_temp.old('a_owner', 'a', 50, null), 'B5 p_before null: the newest page, as before');
-select is(position(pg_temp.lead(k)::text in pg_temp.new('a_owner', 'a', 100)), 0, 'B6 not listed: ' || k) from unnest(array['igfail', 'blocked', 'arch', 'erased', 'quiet']) k;
+select is(position(pg_temp.lead(k)::text in pg_temp.new('a_owner', 'a', 100)), 0, 'B6 not listed: ' || k) from unnest(array['igfail', 'blocked', 'arch', 'erased', 'quiet', 'outfail', 'mailonly']) k;
 select is(pg_temp.ids(pg_temp.new('a_owner', 'a', 2, timestamptz '2026-10-05 11:31+05:30')), pg_temp.lead('sentlate') || ',' || pg_temp.lead('split'), 'B7 the newest first: a reply sent late counts at its send time');
 select is(position(pg_temp.lead('tie1')::text in pg_temp.ids(pg_temp.new('a_owner', 'a', 100))) < position(pg_temp.lead('tie2')::text in pg_temp.ids(pg_temp.new('a_owner', 'a', 100))),
           pg_temp.lead('tie1') < pg_temp.lead('tie2'), 'B8 two chats at the same instant: ordered by lead id, as before');

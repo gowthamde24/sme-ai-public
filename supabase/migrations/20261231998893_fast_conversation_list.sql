@@ -6,13 +6,21 @@
 -- coalesce(sent_at, created_at)), joined to leads not archived and contacts not erased, p_before applied to that last_at, ordered by (last_at desc, lead_id) and cut
 -- to p_limit. Step 2, the body as it was, plus "and l.id = any (v_top)". The same rows in the same order with the same keys and values (pgTAP 527 compares the old
 -- body with the new one); the same signature, security mode, search_path, owner and grants (re-stated below as they are on production).
--- Measured locally (5,000 chats, 99,500 messages): first page 29-35 ms (was 0.97-1.1 s), an older page 18-20 ms (was 0.97-1.0 s); a workspace of 50 chats 4.3 ms
--- (was 4.3 ms: step 1 runs as a one-shot query, planned for the workspace asked for). Step 1 grows with the workspace's
--- chat messages (about 0.4 ms per 1,000): at about 1M messages an index-first version (new (tenant_id, shown time) indexes) would be the next step.
+-- Measured: about 10 to 30 times faster, depending on data (locally 5,000 chats / 99,500 messages: first page 29-35 ms, was 0.97-1.1 s; the review measured 228 ms -> 21 ms).
+-- A workspace of 50 chats stays as before (4.3 ms; step 1 runs as a one-shot query, planned for the workspace asked for). Known and accepted: 70 chats with 80,000 messages
+-- 45 -> 59 ms. Step 1 grows with the workspace's chat messages: at about 1M messages an index-first version (new (tenant_id, shown time) indexes) would be the next step.
 -- Way back: re-create the function as it was before this file; its body is docs/releases/rollback-998893-fast-conversation-list.sql (also copied verbatim into
 -- supabase/tests/database/527_fast_conversation_list.test.sql as fastlist.conversation_list_old).
 
 -- patched-in-place-ok: public.conversation_list (started from its LIVE definition read on production on 30 Dec 2026, md5(prosrc) 99672d35432a25fc9b4d247f701f15aa; the only changes are the v_top step and its use)
+
+-- the function must still be exactly the body this file started from: stop otherwise (a change made since would be overwritten)
+do $$
+begin
+  if (select md5(prosrc) from pg_proc where oid = 'public.conversation_list(uuid,integer,timestamptz)'::regprocedure) is distinct from '99672d35432a25fc9b4d247f701f15aa' then
+    raise exception '20261231998893: public.conversation_list is not the body this migration started from (md5 99672d35...): stopping';
+  end if;
+end $$;
 
 CREATE OR REPLACE FUNCTION public.conversation_list(p_tenant_id uuid, p_limit integer DEFAULT 50, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone)
  RETURNS jsonb

@@ -1,9 +1,11 @@
 -- way back for 20261231998893 (fast list): public.conversation_list exactly as it was on production before (md5(prosrc) 99672d35432a25fc9b4d247f701f15aa).
--- Run only if the new function's md5 is what 998893 made; it stops otherwise.
+-- One transaction: it stops, and changes nothing, unless the function is exactly the body 998893 made.
+begin;
 do $$
 begin
-  if (select md5(prosrc) from pg_proc where oid = 'public.conversation_list(uuid,integer,timestamptz)'::regprocedure) = '99672d35432a25fc9b4d247f701f15aa' then
-    raise exception 'conversation_list is already the old body: nothing to roll back';
+  -- only the body 998893 made (md5(prosrc) 31c717d73005a786f9a47e48e84d5269): a later change to the function is never silently removed, an old body never re-applied
+  if (select md5(prosrc) from pg_proc where oid = 'public.conversation_list(uuid,integer,timestamptz)'::regprocedure) is distinct from '31c717d73005a786f9a47e48e84d5269' then
+    raise exception 'conversation_list is not the body 20261231998893 made: nothing rolled back';
   end if;
 end $$;
 
@@ -81,3 +83,4 @@ $function$;
 
 revoke all on function public.conversation_list(uuid, integer, timestamptz) from public, anon;
 grant execute on function public.conversation_list(uuid, integer, timestamptz) to authenticated;
+commit;
