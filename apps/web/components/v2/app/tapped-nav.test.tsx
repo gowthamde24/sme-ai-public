@@ -1,16 +1,24 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NO_COUNTS } from "@/lib/nav-counts";
 
+let here = "/app/tenants/x/review";
+vi.mock("next/navigation", () => ({ usePathname: () => here }));
+
 import { NavGroups } from "./NavGroups";
 import { menuGroups, type PackFrame } from "./nav";
-import { tapNav } from "./tapped-nav";
+import { tapNav, useTappedNav } from "./tapped-nav";
 import { PageSkeleton } from "./robust/Skeleton";
+import { shapeOf } from "./robust/RouteSkeleton";
 
 const T = "22222222-2222-2222-2222-222222222222";
 const PACK: PackFrame = { name: "Textiles", accent: "rose_silk", validated: true, coreTab: "quotes", modules: ["today", "enquiries", "quotes", "orders", "visits", "office", "contacts", "catalogue", "inbox", "reports", "integrations", "lead_finder"], labels: {} };
 
+beforeEach(() => {
+  here = "/app/tenants/x/review";
+  window.history.replaceState({}, "", here);
+});
 afterEach(() => {
   act(() => tapNav(null));
   cleanup();
@@ -47,5 +55,43 @@ describe("the shaped skeletons", () => {
     render(<PageSkeleton shape={shape} />);
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(document.querySelector("[data-skeleton]")?.getAttribute("aria-busy")).toBe("true");
+  });
+});
+
+function Probe({ at }: { at: string }) {
+  return <p data-testid="tapped">{useTappedNav(at) ?? "none"}</p>;
+}
+
+describe("the tapped row ends when the window's page changes (job fast-taps, review of 93ceb3806)", () => {
+  it("the page arrived: cleared", () => {
+    const { rerender } = render(<Probe at="/a" />);
+    act(() => tapNav("/b?x=1", "/a"));
+    expect(screen.getByTestId("tapped")).toHaveTextContent("/b?x=1");
+    rerender(<Probe at="/b" />);
+    expect(screen.getByTestId("tapped")).toHaveTextContent("none");
+  });
+  it("a redirect took the window to a third page: cleared at once, not after eight seconds", () => {
+    const { rerender } = render(<Probe at="/a" />);
+    act(() => tapNav("/b", "/a"));
+    rerender(<Probe at="/c" />);
+    expect(screen.getByTestId("tapped")).toHaveTextContent("none");
+  });
+  it("Back or Forward (popstate): cleared", () => {
+    render(<Probe at="/a" />);
+    act(() => tapNav("/b", "/a"));
+    expect(screen.getByTestId("tapped")).toHaveTextContent("/b");
+    act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+    expect(screen.getByTestId("tapped")).toHaveTextContent("none");
+  });
+  it("a tap on the page already shown is no tap", () => {
+    render(<Probe at="/a" />);
+    act(() => tapNav("/a?tab=x", "/a"));
+    expect(screen.getByTestId("tapped")).toHaveTextContent("none");
+  });
+});
+
+describe("the frame of the workspace's one boundary takes its shape from the address", () => {
+  it.each([["/app/tenants/x/calls", "split"], ["/app/tenants/x/calls/123", "split"], ["/app/tenants/x/chats", "split"], ["/app/tenants/x/chats/456", "split"], ["/app/tenants/x/review", "cards"], ["/app/tenants/x/callsign", "cards"], [null, "cards"]] as const)("%s is %s", (path, shape) => {
+    expect(shapeOf(path)).toBe(shape);
   });
 });
