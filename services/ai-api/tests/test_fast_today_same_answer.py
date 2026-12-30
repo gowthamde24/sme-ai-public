@@ -53,9 +53,27 @@ def old_get_today_morning(ctx: Any, runtime: Any) -> Any:
     today_routes._attach_test_calls(runtime, ctx, today.needs_you)
     lanes = today_routes._team_lanes(runtime, ctx)
     try:
-        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, today_routes._credits(runtime, ctx), today_routes._setup_extras(runtime, ctx))
+        return morning.shape_morning(raw, today, lanes, ctx.tenant.name, today_routes._credits(runtime, ctx), old_setup_extras(runtime, ctx))
     except (KeyError, TypeError, ValueError, AttributeError):
         raise ApiError(502, "bad_gateway", "Today answer could not be read.") from None
+
+
+def old_setup_extras(runtime: Any, ctx: Any) -> dict[str, bool | None]:
+    """cbc747ff today/routes.py _setup_extras, verbatim (removed from the module on 30 Dec 2026: unused)."""
+    out: dict[str, bool | None] = {"opening_hours": None, "handover_rules": None}
+    visits = getattr(runtime, "visits", None)
+    if visits is not None:
+        try:
+            out["opening_hours"] = not bool(visits.settings_get(ctx.principal.token, ctx.tenant.id).get("is_default"))
+        except Exception:  # noqa: BLE001, S110 - the old code logged and left the step out
+            pass
+    call_settings = getattr(runtime, "call_settings", None)
+    if call_settings is not None and ctx.role in (Role.OWNER, Role.ADMIN):
+        try:
+            out["handover_rules"] = bool(call_settings.get(ctx.principal.token, ctx.tenant.id).settings.handover)
+        except Exception:  # noqa: BLE001, S110 - the old code logged and left the step out
+            pass
+    return out
 
 
 class MorningRepo:

@@ -17,7 +17,7 @@ import { requireUser } from "@/lib/auth/session";
 import { designV6 } from "@/lib/screens/flag";
 import { BRAND_NAME } from "@/design/brand";
 import { menuTitle } from "../menu-title";
-import { ChatsV6Page } from "./chats-v6-data";
+import { ChatsV6Page, startChatsV6Reads } from "./chats-v6-data";
 
 export const metadata = { title: `Conversations · ${BRAND_NAME}` };
 // Per-user data from the API: never statically rendered or cached.
@@ -35,6 +35,8 @@ export default async function ChatsPage({ params, searchParams }: PageProps<"/ap
   const { tenantId } = await params;
   const query = await searchParams;
   if (!isCanonicalUuid(tenantId)) notFound();
+  // the chats are asked for NOW, beside the workspace (not after it): one round trip less on every tap (job fast-taps)
+  const early = designV6() ? startChatsV6Reads({ token: user.accessToken, tenantId, searchParams: query }) : undefined;
   let tenant;
   try {
     tenant = await fetchTenant(user.accessToken, tenantId);
@@ -47,7 +49,7 @@ export default async function ChatsPage({ params, searchParams }: PageProps<"/ap
   const lang = await getLang();
   const t = appT(lang);
   if (!(WRITERS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("wa.chats.title")} message={t("wa.chats.viewer")} />;
-  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, userId: user.id, leadId: null, searchParams: query }); // the page of design system v6: three columns
+  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, userId: user.id, leadId: null, searchParams: query, early }); // the page of design system v6: three columns
   const rawBefore = Array.isArray(query.before) ? query.before[0] : query.before;
   const before = rawBefore && BEFORE.test(rawBefore) ? rawBefore : null;
   let page;

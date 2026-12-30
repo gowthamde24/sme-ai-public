@@ -14,10 +14,11 @@ function rethrowAuth(error: unknown): null {
  * "At the store today" (`GET /visits/today`) and the first free time still to come (`GET /visits/slots?date=today`). The visits are what the section needs; if the slots cannot be read the section
  * is drawn without the "next free time" line. Any member reads, so any role is asked. null = the visits could not be read.
  */
-export async function readStore(accessToken: string, tenantId: string, now: number): Promise<TodayData["store"]> {
+export async function readStore(accessToken: string, tenantId: string, now: number, lean = false): Promise<TodayData["store"]> {
+  // `lean` (design system v6): the first free time (`slots`, `nextFree`) is drawn by nothing, so its read is not made
   const [visits, slots] = await Promise.all([
     getTodayVisits(accessToken, tenantId).catch(rethrowAuth),
-    getSlots(accessToken, tenantId, todayInIndia(now)).catch(rethrowAuth),
+    lean ? Promise.resolve(null) : getSlots(accessToken, tenantId, todayInIndia(now)).catch(rethrowAuth),
   ]);
   if (visits === null) return { state: "error" };
   const next = slots?.slots.find((x) => x.free > 0 && !x.past);

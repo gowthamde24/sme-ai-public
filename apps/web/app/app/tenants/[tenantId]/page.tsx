@@ -17,6 +17,7 @@ import { AddButton } from "@/components/v2/app/AddButton";
 import { PageTop, SectionTabs } from "@/components/v2/app/parts";
 import { alertBox, bodyText, btnQuiet, dataTable, dataTd, dataThCol, dataThSecondary, dataTdSecondary, dataTr, inlineLink, link, pageH2, pageMain, spaceTop, warnBox } from "@/components/v2/app/ui";
 import { startBriefing } from "./today-briefing-once";
+import { readPackCached } from "@/lib/packs/read";
 import { requireUser } from "@/lib/auth/session";
 import { mark, timed } from "@/lib/observe/server-timing";
 
@@ -64,6 +65,9 @@ export default async function TenantPage({
   const t = makeT(words);
   // Today (no ?tab=): C1's small briefing read starts NOW, in the same request as everything else, so it is done long before the page shell needs it (it used to start after the tenant read, about 0.5 s later)
   const briefingEarly = query.tab === undefined && isCanonicalUuid(tenantId) ? startBriefing(user.accessToken, tenantId) : undefined;
+  // job fast-taps (30 Dec 2026): Today's next read (the business type) needs only the session, not the workspace's answer: asked NOW, beside it, and handed to Today, which takes this very read instead of starting a second one. A rejection that arrives while the page waits is not lost: it raises where Today awaits it.
+  const packEarly = query.tab === undefined && isCanonicalUuid(tenantId) ? readPackCached(user.accessToken, tenantId) : undefined;
+  packEarly?.catch(() => undefined); // (a rejection that lands while the page waits is not lost: Today awaits the same promise)
 
   if (!isCanonicalUuid(tenantId)) notFound();
 
@@ -80,7 +84,7 @@ export default async function TenantPage({
 
   const requestedTab = pick(query.tab);
   // no tab: Today (Job AC, C2). The records tables are reached with ?tab= (Customers: companies and contacts; Leads: leads).
-  if (requestedTab === undefined) return TodayScreen({ briefing: briefingEarly, accessToken: user.accessToken, userId: user.id, tenantId, role: tenant.role, shop: tenant.name, example: pick(query.example) ?? null, setup: pick(query.setup) ?? null, liveParam: pick(query.live) ?? null, kept: Math.min(100_000, Math.max(0, Number.parseInt(pick(query.kept) ?? "0", 10) || 0)) });
+  if (requestedTab === undefined) return TodayScreen({ briefing: briefingEarly, pack: packEarly, accessToken: user.accessToken, userId: user.id, tenantId, role: tenant.role, shop: tenant.name, example: pick(query.example) ?? null, setup: pick(query.setup) ?? null, liveParam: pick(query.live) ?? null, kept: Math.min(100_000, Math.max(0, Number.parseInt(pick(query.kept) ?? "0", 10) || 0)) });
   const tab: EntityKey = (ENTITY_KEYS as readonly string[]).includes(
     requestedTab ?? "",
   )

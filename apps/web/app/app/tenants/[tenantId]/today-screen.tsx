@@ -1,3 +1,4 @@
+import type { WorkspacePack } from "@/lib/packs/types";
 import { redirect } from "next/navigation";
 
 import { todayChips, type ChipKey } from "@/components/v2/app/today/ask/ask-chips";
@@ -76,14 +77,14 @@ const early = <V,>(promise: Promise<V>): Promise<V> => {
 const clock = (): number => Date.now();
 
 /** The default screen of a workspace (the home with no `?tab=`): Today. The records tables are Customers and Leads (`?tab=`). Server side; the page has already run requireUser and fetchTenant. */
-export async function TodayScreen({ briefing: briefingGiven, accessToken, userId, tenantId, role, shop = "", example = null, kept = 0, setup: setupParam = null, liveParam = null }: { /** C1's small briefing read, started by the page at its top. */ briefing?: Promise<import("@/lib/api/today-briefing").TodayBriefing | null>;  /** `?setup=1` (the "Finish setup" chip): the day-one checklist again (design system v6). */ setup?: string | null; /** `?live=1` (staging with CALL_SCREENS=mock): the pretend live call in the status card. */ liveParam?: string | null; accessToken: string; userId: string; tenantId: string; role: Role; /** The business's name (the setup wizard greets it). */ shop?: string; /** The result of the last "example data" press (carried in the address by the action; job CL). */ example?: string | null; /** Sample rows that stayed because they were used (with `example=removed`). */ kept?: number }) {
+export async function TodayScreen({ briefing: briefingGiven, pack: packGiven, accessToken, userId, tenantId, role, shop = "", example = null, kept = 0, setup: setupParam = null, liveParam = null }: { /** The business type, asked by the page beside the workspace read (once per request: this takes that very read). */ pack?: Promise<WorkspacePack | null>; /** C1's small briefing read, started by the page at its top. */ briefing?: Promise<import("@/lib/api/today-briefing").TodayBriefing | null>;  /** `?setup=1` (the "Finish setup" chip): the day-one checklist again (design system v6). */ setup?: string | null; /** `?live=1` (staging with CALL_SCREENS=mock): the pretend live call in the status card. */ liveParam?: string | null; accessToken: string; userId: string; tenantId: string; role: Role; /** The business's name (the setup wizard greets it). */ shop?: string; /** The result of the last "example data" press (carried in the address by the action; job CL). */ example?: string | null; /** Sample rows that stayed because they were used (with `example=removed`). */ kept?: number }) {
   mark("today_start"); // (SERVER_TIMING=1 only)
   // C1's small briefing read (about 150 bytes) needs nothing of the reads below, so it starts FIRST, together with them: its 300 ms wait further down used to begin only after the Lead Finder's access and the lead templates had been read (C2, 19 Nov 2026). Same reads, same answers, started earlier.
   const briefing = early(designV6() && role !== "viewer" ? timed("briefing", () => briefingGiven ?? briefingOnce(accessToken, tenantId)) : Promise.resolve(null));
   // the reads that need nothing of each other start together: the language, the business type, the Lead Finder's access and the list of lead templates (they were awaited one after another: about three round trips before the page could start)
   const templatesAsked = early(readTemplates());
   const finderAsked = early(role === "viewer" ? Promise.resolve(null) : readFinderAccessCached(accessToken, tenantId).catch(() => null));
-  const [lang, pack] = await Promise.all([getLang(), readPackCached(accessToken, tenantId)]);
+  const [lang, pack] = await Promise.all([getLang(), packGiven ?? readPackCached(accessToken, tenantId)]);
   // the business type (job CL): once per request (the frame asked already). Its own words (the helpers' names) go on top of the dictionary; a business type with a checklist of its own shows it instead of the first-run wizard
   // a business's own word for a visit (Site visit, Campus visit, Test drive ...) where the screens said "store" (C1 #308)
   const packT = pack ? withVisitWords(withPackT(withModuleT(appT(lang), pack, appDict(lang)), pack, lang), pack, lang) : appT(lang);

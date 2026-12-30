@@ -171,10 +171,13 @@ class FakeWallet:
     def __init__(self, answer: Any) -> None:
         self.answer = answer
 
-    def balance(self, token: str, tenant_id: uuid.UUID) -> Any:
+    def balance(self, token: str, tenant_id: uuid.UUID, *, exempt: bool = False) -> Any:
+        """Shaped like the real PricingService.balance: an object with balance_paise (30 Dec 2026: this fake returned a dict, which hid that the route called .get() on the real BalanceOut)."""
         if isinstance(self.answer, Exception):
             raise self.answer
-        return self.answer
+        from types import SimpleNamespace
+
+        return SimpleNamespace(balance_paise=self.answer.get("balance_paise"))
 
 
 def _with_wallet(answer: Any) -> Any:

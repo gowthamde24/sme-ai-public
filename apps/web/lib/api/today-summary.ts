@@ -168,6 +168,14 @@ function outcome(part: Part | null | { busy: ApiRequestError }): { body: unknown
   return undefined; // slow and not finished, or a state this web does not know
 }
 
+/** Could this route (and query) be one of the summary's sections? Cheap and exact enough to say "no" at once; a "yes" is confirmed by `sectionOf` once the answer is there. */
+export function mayBeSection(route: string, rawQuery: string): boolean {
+  if (route in FIXED) return FIXED[route][1] === sorted(rawQuery);
+  if (route === "/visits/slots" || route === "/trips") return rawQuery.startsWith("date=");
+  if (route === "/visits") return rawQuery.includes("status=booked");
+  return ITEMS.test(route) && rawQuery === "";
+}
+
 /** Which section answers `path` (route + query), and the key inside it for the per-batch items; null = not a route the summary ran with this query. */
 function sectionOf(path: string, asOf: string | null): { name: string; key?: string } | null {
   const m = ROUTE.exec(path);
@@ -194,6 +202,9 @@ export async function summaryPart(path: string): Promise<{ body: unknown } | und
   const m = ROUTE.exec(path);
   const slot = m ? here(m[1]) : null;
   if (!m || slot === null) return undefined;
+  // A route the summary could not hold is asked AT ONCE, not after the summary has come (job fast-taps, 31 Dec 2026: every other read of Today, nav-counts, the menu's name, what the assistant knows, the jobs, the morning, waited for the whole summary, about
+  // 300 ms, only to be told "not mine"). Decided from the path alone, before anything is awaited; a route that may be a section (the fixed ones, the date-bound ones, a batch's items) still waits and is judged by `sectionOf` as before.
+  if (!mayBeSection(m[2] ?? "", m[3] ?? "")) return undefined;
   const answer = await slot.answer;
   if (answer.kind === "none") return undefined;
   if (answer.kind === "busy") throw answer.error;

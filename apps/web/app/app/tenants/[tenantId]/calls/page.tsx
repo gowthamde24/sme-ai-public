@@ -15,7 +15,7 @@ import { escalate } from "@/lib/api/failure";
 import { requireUser } from "@/lib/auth/session";
 import { appV4, designV6, testCallButtons, testCallScreens } from "@/lib/screens/flag";
 
-import { CallsV6Page } from "./calls-v6-data";
+import { CallsV6Page, startCallsV6Reads } from "./calls-v6-data";
 import { TestCallView } from "./test-call-view";
 
 export const metadata = { title: `Phone calls · ${BRAND_NAME}` };
@@ -35,6 +35,8 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/ap
   const sp = await searchParams;
   const raw = pick(sp.cursor);
   const cursor = raw && raw.length <= 40 && !Number.isNaN(Date.parse(raw)) ? raw : null;
+  // the list, the counts and the hours are asked NOW, beside the workspace (job fast-taps); not for the owner's test call (`?test=1`)
+  const early = designV6() && pick(sp.test) !== "1" ? startCallsV6Reads({ token: user.accessToken, tenantId, callId: null, searchParams: sp }) : undefined;
   let role: string;
   let business: string | null = null;
   try {
@@ -54,7 +56,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<"/ap
     const callRaw = pick(sp.call);
     return TestCallView({ token: user.accessToken, tenantId, business, userId: user.id, callId: callRaw && isCanonicalUuid(callRaw) ? callRaw : null }); // (called, not drawn as a tag: it reads, so it is awaited here)
   }
-  if (designV6()) return await CallsV6Page({ token: user.accessToken, tenantId, role, callId: null, searchParams: sp }); // the page of design system v6: the table with the open call beside it
+  if (designV6()) return await CallsV6Page({ token: user.accessToken, tenantId, role, callId: null, searchParams: sp, early }); // the page of design system v6: the table with the open call beside it
   let page: CallsPage | null = null;
   try {
     page = await listCalls(user.accessToken, tenantId, cursor);
