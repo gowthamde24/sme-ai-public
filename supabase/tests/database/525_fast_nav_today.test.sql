@@ -1,11 +1,12 @@
 -- fast-reads PR 2 (migration 20261231998891): the new bodies of public.today_summary and public.nav_counts answer what the old ones answered, with two decided changes:
 --   * today_summary's needs_you is ordered by (at desc, id, kind): kind is the last tie-break (the old body left two items of one call with the same time unordered);
---   * nav_counts gives `visit_repeats` and the badge's `needs_you` net of them, the rule the API computed with a second Today read (app/today/routes.py _rows_not_calls,
---     service.visit_repeats, telephony same_callers -> call_back_numbers_for), so the API need not read Today again.
+--   * nav_counts ADDS `visit_repeats`, the count the API made with a second Today read (app/today/routes.py _rows_not_calls, service.visit_repeats, telephony same_callers ->
+--     call_back_numbers_for), so the API need not read Today again; `needs_you` stays the gross count (the API subtracts; an API of before ignores the key and subtracts itself).
 -- The old bodies are copied below verbatim (as the database had them before 998891) into a scratch schema `fastcmp`, made inside this transaction and rolled back with it; the only
 -- change to them is the name, and that the old nav_counts asks the old today_summary. Then both are asked, as every member of three workspaces (rich, small, empty), a member of
--- another workspace, a non-member and anon. Expected = the old answer, with needs_you re-sorted by (at desc, id, kind) and, for nav_counts, the API's rule applied in SQL
--- (fastcmp.expected_nav) on the old nav_counts, the old today_summary and call_back_numbers_for as the same person.
+-- another workspace, a non-member and anon. Expected = the old answer, with needs_you re-sorted by (at desc, id, kind) and, for nav_counts, plus visit_repeats as the API's rule
+-- gives it in SQL (fastcmp.expected_nav) from the old nav_counts, the old today_summary and call_back_numbers_for as the same person. fastcmp.badge checks the badge the API of
+-- before draws (it ignores the key and subtracts by itself) is the same on the new answer as on the old one, and the new API's (needs_you - visit_repeats) too.
 --   A every person x workspace   B the hung-up callers on top (same number on two contacts, suppressed, nobody, the 7-day edge; one call both a follow-up owed and hung up)
 --   D needs_you 0 / 1 / 2+ and the edges really seeded   V the visit requests repeated (same number same minute, other minute, other number, no kept number)
 --   C the reply-price / low-balance cards (stubbed)   E security, settings and grants unchanged
@@ -537,19 +538,16 @@ begin
   reset role; perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return v;
 end $$;
--- the API's rule (routes._rows_not_calls + service.visit_repeats + telephony same_callers), applied to the OLD answers:
---   needs_you not a number or < 2: unchanged, visit_repeats null. Else asked = the visit_requested items about a call; fewer than 2: visit_repeats 0. Else each asked call gets the
---   number call_back_numbers_for gives THIS person (a refusal = none); known = (number, str(ref)[:16]) of those with one; visit_repeats = len(known) - len(set(known)).
-create function fastcmp.expected_nav(p_user text, p_tenant text) returns jsonb language plpgsql as $$
-declare
-  o jsonb := fastcmp.ask(p_user, 'fastcmp.nav_counts_old', p_tenant);
-  t jsonb; ids uuid[]; nums jsonb; r int;
+-- the API's rule (routes._rows_not_calls + service.visit_repeats + telephony same_callers): needs_you not a number or < 2: null (not looked for). Else asked = the visit_requested
+-- items about a call in the Today answer p_today_fn gives this person; fewer than 2: 0. Else each asked call gets the number call_back_numbers_for gives THIS person (a refusal =
+-- none); known = (number, str(ref)[:16]) of those with one; repeats = len(known) - len(set(known)).
+create function fastcmp.api_repeats(p_user text, p_tenant text, p_needs jsonb, p_today_fn text) returns int language plpgsql as $$
+declare t jsonb; ids uuid[]; nums jsonb; r int;
 begin
-  if o ? 'error' then return o; end if;
-  if jsonb_typeof(o -> 'needs_you') is distinct from 'number' or (o ->> 'needs_you')::int < 2 then return o || '{"visit_repeats": null}'::jsonb; end if;
-  t := fastcmp.ask(p_user, 'fastcmp.today_summary_old', p_tenant);
+  if jsonb_typeof(p_needs) is distinct from 'number' or p_needs::int < 2 then return null; end if;
+  t := fastcmp.ask(p_user, p_today_fn, p_tenant);
   select array_agg((x -> 'target' ->> 'id')::uuid) into ids from jsonb_array_elements(t -> 'needs_you') x where x ->> 'kind' = 'visit_requested' and x -> 'target' ->> 'type' = 'phone_call';
-  if coalesce(cardinality(ids), 0) < 2 then return o || '{"visit_repeats": 0}'::jsonb; end if;
+  if coalesce(cardinality(ids), 0) < 2 then return 0; end if;
   nums := fastcmp.ask_sql(p_user, format('select public.call_back_numbers_for(%L, %L::uuid[])', tests.tid(p_tenant), ids));
   if nums ? 'error' then nums := '[]'::jsonb; end if;
   with who as (select distinct on (y ->> 'call_id') y ->> 'call_id' as call_id, y ->> 'phone' as phone from jsonb_array_elements(nums) y),
@@ -557,8 +555,33 @@ begin
                    from jsonb_array_elements(t -> 'needs_you') x join who w on w.call_id = x -> 'target' ->> 'id'
                   where x ->> 'kind' = 'visit_requested' and x -> 'target' ->> 'type' = 'phone_call')
   select count(*) - (select count(*) from (select distinct phone, minute from known) d) into r from known;
-  return o || jsonb_build_object('needs_you', greatest(0, (o ->> 'needs_you')::int - r), 'visit_repeats', r);
+  return r;
 end $$;
+-- the expected new nav_counts: the old answer plus visit_repeats (needs_you unchanged: the gross count)
+create function fastcmp.expected_nav(p_user text, p_tenant text) returns jsonb language plpgsql as $$
+declare o jsonb := fastcmp.ask(p_user, 'fastcmp.nav_counts_old', p_tenant);
+begin
+  if o ? 'error' then return o; end if;
+  return o || jsonb_build_object('visit_repeats', fastcmp.api_repeats(p_user, p_tenant, o -> 'needs_you', 'fastcmp.today_summary_old'));
+end $$;
+-- the badge a person sees: 'old' = the API of before on the old database, 'old_api' = the API of before on the new database (it ignores visit_repeats and subtracts what it reads
+-- from today_summary itself), 'new_api' = the new API on the new database (needs_you - visit_repeats when the key holds a number)
+create function fastcmp.badge(p_user text, p_tenant text, p_way text) returns text language plpgsql as $$
+declare n jsonb; r int;
+begin
+  n := fastcmp.ask(p_user, case p_way when 'old' then 'fastcmp.nav_counts_old' else 'public.nav_counts' end, p_tenant);
+  if n ? 'error' then return 'refused'; end if;
+  if p_way = 'new_api' then
+    r := case when jsonb_typeof(n -> 'visit_repeats') = 'number' then (n ->> 'visit_repeats')::int end;
+  else
+    r := fastcmp.api_repeats(p_user, p_tenant, n -> 'needs_you', case p_way when 'old' then 'fastcmp.today_summary_old' else 'public.today_summary' end);
+  end if;
+  return case when r is null then n ->> 'needs_you' else greatest(0, (n ->> 'needs_you')::int - r)::text end;
+end $$;
+create function fastcmp.badges(p_label text) returns setof text language sql as $$
+  select is(fastcmp.badge(u, 'b', w), fastcmp.badge(u, 'b', 'old'), p_label || ' the badge of ' || u || ': ' || w || ' on the new database = the API of before on the old one')
+    from unnest(array['b_owner', 'b_admin', 'b_sales', 'b_viewer', 'outsider']) u, unnest(array['old_api', 'new_api']) w
+$$;
 create function fastcmp.same(p_label text) returns setof text language sql as $$
   select is(fastcmp.ask(u, 'public.today_summary', t), fastcmp.resort(fastcmp.ask(u, 'fastcmp.today_summary_old', t)), p_label || ' today_summary ' || u || ' in ' || t)
     from unnest(array['a_owner', 'a_owner2', 'a_admin', 'a_sales', 'a_viewer', 'b_owner', 'b_admin', 'b_sales', 'b_viewer', 'dual', 'x1', 'x2', 'outsider', 'anon',
@@ -608,25 +631,33 @@ end $$;
 create function fastcmp.repeats(p_user text) returns text language sql as $$
   select coalesce(fastcmp.ask(p_user, 'public.nav_counts', 'b') ->> 'visit_repeats', 'null') || '/' || coalesce(fastcmp.ask(p_user, 'public.nav_counts', 'b') ->> 'needs_you', 'null') $$;
 select is(fastcmp.repeats('b_owner'), 'null/1', 'V0 one thing waits: visit_repeats null, needs_you as counted');
+select fastcmp.badges('V0');
 select fastcmp.visit_call('v1', '2027-02-01T11:00:00+05:30', '+009000020001');
 select is(fastcmp.repeats('b_owner'), '0/2', 'V1 two things wait, one visit request: 0');
+select fastcmp.badges('V1');
 select fastcmp.visit_call('v2', '2027-02-01T11:30:00+05:30', '+009000020001');
 select fastcmp.same('V2');
+select fastcmp.badges('V2');
 select is(fastcmp.repeats('b_owner'), '0/3', 'V2 the same number, another minute: 0');
 select fastcmp.visit_call('v3', '2027-02-01T11:00:00+05:30', '+009000020003');
 select fastcmp.same('V3');
+select fastcmp.badges('V3');
 select is(fastcmp.repeats('b_owner'), '0/4', 'V3 another number, the same minute: 0');
 select fastcmp.visit_call('v4', '2027-02-01T11:00:00+05:30', null);
 select fastcmp.same('V4');
+select fastcmp.badges('V4');
 select is(fastcmp.repeats('b_owner'), '0/5', 'V4 no kept number: a person of its own, 0');
 select fastcmp.visit_call('v5', '2027-02-01T11:00:45+05:30', '+009000020001');
 select fastcmp.same('V5');
-select is(fastcmp.repeats('b_owner'), '1/5', 'V5 the same number, the same minute (other seconds): 1, the badge says 5 of 6');
-select is(fastcmp.repeats('b_sales'), '1/4', 'V6 Sales: the same repeat (Sales does not see the follow-up draft)');
+select fastcmp.badges('V5');
+select is(fastcmp.repeats('b_owner'), '1/6', 'V5 the same number, the same minute (other seconds): 1 (needs_you stays the gross 6)');
+select is(fastcmp.repeats('b_sales'), '1/5', 'V6 Sales: the same repeat (Sales does not see the follow-up draft)');
 select is(fastcmp.repeats('b_viewer'), 'null/0', 'V7 a Viewer: nothing waits for them, null');
+select is(fastcmp.badge('b_owner', 'b', 'new_api'), '5', 'V7b the Owner''s badge: 6 waiting, 1 repeat = 5 rows');
 select is(fastcmp.ask('outsider', 'public.nav_counts', 'b') ->> 'error', '42501', 'V8 a non-member is refused');
 update public.call_back_numbers set created_at = now() - interval '15 days' where call_id = tests.rid('v5');
 select fastcmp.same('V9');
+select fastcmp.badges('V9');
 select is(fastcmp.repeats('b_owner'), '0/6', 'V9 a kept number past its 14 days is not read: 0');
 
 -- C. the reply-price and low-balance cards (both helpers stubbed, rolled back with the test): no card, a card that hides "credits low", a card that does not

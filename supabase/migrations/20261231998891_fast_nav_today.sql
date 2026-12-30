@@ -2,11 +2,11 @@
 -- The same signatures, return types, security mode, search_path and grants (re-stated below as they were); the same JSON keys, types, rows and role rules, with two decided changes:
 --   * today_summary's needs_you is ordered by (at desc, id, kind): kind is the last tie-break. Two items of one call with the same time (a follow-up owed and a hung-up caller) were
 --     never ordered among themselves; now they always come in the same order.
---   * nav_counts gives `visit_repeats` and counts `needs_you` as rows, not calls: the rule the API applied with a second Today read and a numbers read (app/today/routes.py
---     _rows_not_calls, app/today/service.py visit_repeats, telephony same_callers -> call_back_numbers_for), now in the database so the API need not read Today again.
---     needs_you < 2: needs_you as counted, visit_repeats null. Fewer than two visit requests: visit_repeats 0. Else the visit requests whose call has a kept number
---     (call_back_numbers_for, asked as the caller: its roles, its expiry) are grouped by (number, the visit time to the minute); visit_repeats = how many only repeat one;
---     needs_you = greatest(0, needs_you - visit_repeats).
+--   * nav_counts ADDS the key `visit_repeats`: the count the API made with a second Today read and a numbers read (app/today/routes.py _rows_not_calls, app/today/service.py
+--     visit_repeats, telephony same_callers -> call_back_numbers_for), now in the database so the API need not read Today again. needs_you < 2: null. Fewer than two visit
+--     requests: 0. Else the visit requests whose call has a kept number (call_back_numbers_for, asked as the caller: its roles, its expiry) are grouped by (number, the visit
+--     time to the minute); visit_repeats = how many only repeat one. `needs_you` stays the GROSS count, exactly as before: the API subtracts (an API of before this file ignores
+--     the key and subtracts by itself, so the two go live in either order).
 -- What made them slow:
 --   * today_summary, a hung-up caller's name: the old lateral normalised the phone of EVERY contact of the workspace for EVERY kept call-back number, twice (app.phone_norm, a
 --     plpgsql function; under the row policy of contacts the expression index contacts_phone_norm_idx cannot be used because the function is not leakproof). Now each kept number
@@ -15,7 +15,7 @@
 --   * today_summary: app.today_reply_price is read once (it was read twice: its own item and the "not exists" of credits_low).
 --   * nav_counts: app.module_enabled for quotes / materials asked once each (it was asked twice each), tasks and calling plans counted in one pass each with FILTER; the same role gates.
 -- Way back: re-create both functions as they were before this file; their bodies are copied verbatim in supabase/tests/database/525_fast_nav_today.test.sql (fastcmp.*_old).
--- The API (NavCountsOut.visit_repeats) takes the key when present and computes it itself when it is missing, so the API and this file can go live in either order.
+-- The API (NavCountsOut.visit_repeats) takes the key when present and subtracts it from needs_you; without the key it counts as before.
 
 CREATE OR REPLACE FUNCTION public.today_summary(p_tenant_id uuid)
  RETURNS jsonb
@@ -310,9 +310,9 @@ begin
   v_summary := public.today_summary(p_tenant_id);
   v_needs := ((v_summary -> 'cards' ->> 'waiting'))::integer;
 
-  -- fast-reads (998891): the badge counts rows, not calls, as the API did with a second Today read (app/today/routes.py _rows_not_calls, service.visit_repeats): when two things or more
+  -- fast-reads (998891): how many visit requests only repeat another one, as the API counted them with a second Today read (app/today/routes.py _rows_not_calls, service.visit_repeats): when two things or more
   -- wait, the visit requests from ONE kept number (call_back_numbers_for, as the caller: its roles, its expiry) for the same minute are one row. A call without a kept number is a person of its own.
-  -- Fewer than two visit requests: 0. The ref is read as the API reads it (str(): a missing one is 'None').
+  -- Fewer than two visit requests: 0. The ref is read as the API reads it (str(): a missing one is 'None'). needs_you stays the gross count; the API subtracts.
   if v_needs >= 2 then
     select array_agg((x -> 'target' ->> 'id')::uuid) into v_asked
       from jsonb_array_elements(v_summary -> 'needs_you') x
@@ -334,7 +334,7 @@ begin
   end if;
 
   v_out := jsonb_build_object(
-    'needs_you', case when v_needs >= 2 then greatest(0, v_needs - v_repeats) else v_needs end,
+    'needs_you', v_needs,   -- the gross count, as before: the API subtracts visit_repeats (an API of before this file ignores the key and subtracts by itself)
     'visit_repeats', v_repeats,
 
     'prospects_needing_owner', case when v_writer and app.module_enabled(p_tenant_id, 'lead_finder') and app.entitled(p_tenant_id, 'lead_finder') then
