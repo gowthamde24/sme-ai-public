@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import app from "@/i18n/strings/app.json";
+import { DEFAULT_ASSISTANT_NAME, setAssistantNameProvider } from "@/lib/assistant/name";
 
 import { frameLabels } from "@/i18n/app";
 import { appDict } from "@/i18n/app";
@@ -34,5 +37,55 @@ describe("wordsFor and frameLabels are made once and handed out as copies (job f
     forgetWordsFor();
     for (let i = 0; i < 700; i++) wordsFor("en", [`no.such.prefix.${i}.`]);
     expect(Object.keys(wordsFor("en", ["chats6.ready."])).length).toBeGreaterThan(3);
+  });
+});
+
+describe("one business's assistant name never reaches another (review of 1 Jan 2027: the sets were kept per language, and the dictionary is built per language AND assistant name)", () => {
+  afterEach(() => {
+    setAssistantNameProvider(() => DEFAULT_ASSISTANT_NAME);
+    forgetWordsFor();
+  });
+  const raw = app as unknown as Record<string, { en: string }>;
+  const WORDS_KEY = Object.keys(raw).find((k) => k.startsWith("today.") && raw[k].en.includes("{assistant}"))!;
+  const FRAME_KEY = Object.keys(raw).find((k) => /^(frame|nav|notify|robust)\./.test(k) && raw[k].en.includes("{assistant}"))!;
+  const as = (name: string) => setAssistantNameProvider(() => name);
+
+  it("the keys of the test exist", () => {
+    expect(WORDS_KEY).toBeTruthy();
+    expect(FRAME_KEY).toBeTruthy();
+  });
+  it("wordsFor: Asha, then Ravi: Ravi and no Asha; then the default name", () => {
+    forgetWordsFor();
+    as("Asha");
+    expect(wordsFor("en", [WORDS_KEY])[WORDS_KEY]).toContain("Asha");
+    as("Ravi");
+    const ravi = wordsFor("en", [WORDS_KEY])[WORDS_KEY];
+    expect(ravi).toContain("Ravi");
+    expect(ravi).not.toContain("Asha");
+    as(DEFAULT_ASSISTANT_NAME);
+    expect(wordsFor("en", [WORDS_KEY])[WORDS_KEY]).not.toMatch(/Asha|Ravi/);
+  });
+  it("frameLabels: the same", () => {
+    as("Asha");
+    expect(frameLabels("en")[FRAME_KEY]).toContain("Asha");
+    as("Ravi");
+    const ravi = frameLabels("en")[FRAME_KEY];
+    expect(ravi).toContain("Ravi");
+    expect(ravi).not.toContain("Asha");
+    as(DEFAULT_ASSISTANT_NAME);
+    expect(frameLabels("en")[FRAME_KEY]).not.toMatch(/Asha|Ravi/);
+  });
+  it("two requests with different names, interleaved: each gets its own, every time", () => {
+    for (let i = 0; i < 6; i++) {
+      const name = i % 2 === 0 ? "Asha" : "Ravi";
+      const other = i % 2 === 0 ? "Ravi" : "Asha";
+      as(name);
+      const w = wordsFor("en", [WORDS_KEY])[WORDS_KEY];
+      const f = frameLabels("en")[FRAME_KEY];
+      expect(w).toContain(name);
+      expect(w).not.toContain(other);
+      expect(f).toContain(name);
+      expect(f).not.toContain(other);
+    }
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (no automatic prefetch: this screen refreshes itself while a call is live, and every refresh would ask for every Link in sight again)
 import * as React from "react";
 
 import { Orb } from "@/components/v2/Orb";

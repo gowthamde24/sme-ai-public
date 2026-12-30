@@ -16,6 +16,7 @@ import { ChatsV6 } from "./ChatsV6";
 import { Conversation, type ConversationProps } from "./Conversation";
 import { CustomerCard } from "./CustomerCard";
 import { LoginForm } from "@/app/login/login-form";
+import { forgetPicked } from "@/lib/chats/picked-store";
 import { forgetTyped, readTyped, typedKey } from "@/lib/chats/typed-store";
 
 /** Design system v6: the Chats page (the list with who handled each chat, the conversation with its glowing reply, the customer card). */
@@ -40,6 +41,7 @@ const CHATS = parseConversationPage({
 afterEach(() => {
   cleanup();
   forgetTyped();
+  forgetPicked();
   vi.useRealTimers();
   nav.refresh.mockReset();
 });
@@ -281,6 +283,13 @@ describe("the conversation", () => {
       await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Don't send" })));
       expect(document.querySelector('[data-part="reply-ready"]')).not.toBeNull();
       expect(screen.getByText("Could not do that.")).toBeInTheDocument();
+    });
+    it("a decline the page says is stale (decided or changed meanwhile) reads the chat again", async () => {
+      const a = acts({ reject: vi.fn(async (_id: string) => ({ ok: false as const, error: "Already decided.", stale: true })) });
+      render(convo({ actions: a }));
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Don't send" })));
+      expect(nav.refresh).toHaveBeenCalled();
+      expect(screen.getByText("Already decided.")).toBeInTheDocument();
     });
     it("is there for a person's own waiting message too, for everyone who may judge, and not for one who may not", () => {
       render(convo({ canJudge: true, waiting: { id: M(9), source: "owner", text: "It costs Rs 4,500", language: "en", media: [], reasons: [] } }));

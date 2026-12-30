@@ -2,7 +2,7 @@
 
 import { ASK_EVENT } from "@/components/v2/app/today/ask/ask-event";
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Clock, Info, Maximize2, Minimize2, Phone, Search, UserRound, X } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "../../NavGroups"; // (prefetched when a pointer or a finger comes near, never all at once: a refresh of this screen empties the router cache and every Link in sight would be asked for again)
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -28,6 +28,7 @@ import { CustomerCheck, type CustomerActions } from "./CustomerCheck";
 import { ReplyBox } from "./ReplyBox";
 import { useTyped } from "./typed";
 import { clearSent, dropId, sendId, unanswered } from "@/lib/chats/typed-store";
+import { keepPicked, readPicked } from "@/lib/chats/picked-store";
 import { replyWords } from "./reply-words";
 import { QueueComposer } from "./queue/LazyQueueComposer";
 import type { QueueActions } from "./queue/QueueComposer";
@@ -107,6 +108,8 @@ export type ConversationProps = {
 };
 
 const REFRESH_MS = 20_000;
+const REFRESH_IDLE_MS = 40_000; // the pace after ten minutes without a touch
+const ACTIVE_FOR_MS = 10 * 60_000;
 const b1 = "inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-3.5 text-[13px] font-bold text-on-brand disabled:opacity-60";
 const b2 = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-60";
 
@@ -214,8 +217,17 @@ export function Conversation(p: ConversationProps) {
   // (kept with the typed words in lib/chats/typed-store.ts, so it also survives the chat being drawn anew; an emptied box drops it, L1)
   const sending = React.useRef(false);
   // the items chosen under "Add photos" (their photos go with the next reply)
-  const [picked, setPicked] = React.useState<PhotoItem[]>([]);
-  const [withPrice, setWithPrice] = React.useState(false);
+  // (kept beside what is typed: the chat is drawn anew when its waiting reply goes or changes, and the photos chosen for the person's own reply stay)
+  const [picked, setPickedState] = React.useState<PhotoItem[]>(() => [...readPicked(typedAt).items]);
+  const [withPrice, setWithPriceState] = React.useState(() => readPicked(typedAt).withPrice);
+  const setPicked = (items: PhotoItem[]) => {
+    setPickedState(items);
+    keepPicked(typedAt, { items });
+  };
+  const setWithPrice = (on: boolean) => {
+    setWithPriceState(on);
+    keepPicked(typedAt, { withPrice: on });
+  };
   const photoTry = React.useRef<{ key: string; ids: string[]; went: number } | null>(null);
   const edit = (v: string) => {
     setText(v);
@@ -233,10 +245,49 @@ export function Conversation(p: ConversationProps) {
   const tpl = p.templates?.find((x) => x.id === tplId) ?? p.templates?.[0] ?? null;
   React.useEffect(() => {
     if (p.autoRead !== false && p.thread.items.some((i) => i.direction === "in")) void p.actions.markRead();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
+    // The page reads itself again every 20 s while it is in front and the person has done something in the last ten minutes (a customer's message must not wait): after ten minutes of nothing at 40 s; behind another tab not at all, and at once when it
+    // comes back, and at once at the person's first touch after such a pause (job fast-taps, 1 Jan 2027). A cheap "changed since" mark would let it ask more often and refresh only on a change; it does not exist yet.
+    let lastActive = Date.now();
+    let lastRefresh = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    const visible = () => document.visibilityState === "visible";
+    const pace = () => (Date.now() - lastActive > ACTIVE_FOR_MS ? REFRESH_IDLE_MS : REFRESH_MS);
+    const readAgain = () => {
+      lastRefresh = Date.now();
+      router.refresh();
+    };
+    const tick = () => {
+      if (visible()) readAgain();
+      timer = setTimeout(tick, pace());
+    };
+    const restart = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(tick, ms);
+    };
+    const onActivity = () => {
+      const paused = Date.now() - lastActive > ACTIVE_FOR_MS;
+      lastActive = Date.now();
+      if (paused && visible()) {
+        readAgain();
+        restart(REFRESH_MS);
+      }
+    };
+    const onBack = () => {
+      if (!visible()) return;
+      if (Date.now() - lastRefresh > 5_000) readAgain();
+      restart(pace());
+    };
+    timer = setTimeout(tick, REFRESH_MS);
+    const touches = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+    for (const e of touches) window.addEventListener(e, onActivity, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    return () => {
+      clearTimeout(timer);
+      for (const e of touches) window.removeEventListener(e, onActivity, { capture: true });
+      document.removeEventListener("visibilitychange", onBack);
+      window.removeEventListener("focus", onBack);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.leadId]);
 
@@ -271,10 +322,11 @@ export function Conversation(p: ConversationProps) {
     setBusy("reject");
     setFailure(null);
     setSaid(null);
-    const r = await p.actions.reject(id).catch(() => ({ ok: false as const, error: t("today.err.generic") }));
+    const r: Awaited<ReturnType<typeof p.actions.reject>> = await p.actions.reject(id).catch(() => ({ ok: false as const, error: t("today.err.generic") }));
     setBusy(null);
     if (!r.ok) {
       setDismissed(null);
+      if (r.stale) router.refresh(); // (the reply was decided or changed meanwhile: read the chat again, the box then shows what is true)
       return setSaid({ ok: false, text: r.error });
     }
     setSaid({ ok: true, text: t("chats6.ready.dismissed") });

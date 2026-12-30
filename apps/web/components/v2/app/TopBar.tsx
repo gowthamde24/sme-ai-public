@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "./NavGroups"; // (see chats/v6/ChatList.tsx: no automatic prefetch)
 import type { ReactNode } from "react";
 
 import { AccountMenu } from "./AccountMenu";
