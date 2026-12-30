@@ -18,7 +18,7 @@ import { capturedLabel, stagesDone } from "@/lib/calls/view";
 import { appV4, designV6 } from "@/lib/screens/flag";
 
 import { correctCallAction, hangUpCallAction } from "../actions";
-import { CallsV6Page } from "../calls-v6-data";
+import { CallsV6Page, startCallsV6Reads } from "../calls-v6-data";
 
 export const metadata = { title: `Call · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -37,6 +37,9 @@ export default async function CallPage({ params, searchParams }: PageProps<"/app
   let call: CallDetail | null = null;
   if (designV6()) {
     // design system v6: the call opens in the panel of the Calls page (same address, so links and bookmarks keep working)
+    // the list, the counts, the hours and the call itself are asked NOW, beside the workspace (job fast-taps)
+    const query = await searchParams;
+    const early = startCallsV6Reads({ token: user.accessToken, tenantId, callId, searchParams: query });
     try {
       role = (await fetchTenant(user.accessToken, tenantId)).role;
     } catch (error) {
@@ -46,7 +49,7 @@ export default async function CallPage({ params, searchParams }: PageProps<"/app
       return <ApiDownV2 words={await partsWords()} />;
     }
     if (role === "viewer") notFound();
-    return await CallsV6Page({ token: user.accessToken, tenantId, role, callId, searchParams: await searchParams });
+    return await CallsV6Page({ token: user.accessToken, tenantId, role, callId, searchParams: query, early });
   }
   try {
     role = (await fetchTenant(user.accessToken, tenantId)).role;
