@@ -11,8 +11,23 @@ export async function partsWords(): Promise<Record<string, string>> {
   return wordsFor(await getLang(), ["parts."]);
 }
 
+// A screen asks for the same prefixes on every request, and each ask walked the whole dictionary (about 25,000 keys, once per call, many calls per page): the single biggest named cost of a Today render in the CPU profile of 31 Dec 2026 (job fast-taps). The dictionaries never change while the server
+// runs, so the answer for (language, prefixes, extra keys) is made once and every caller gets its own shallow copy (a caller may add to its words).
+const memo = new Map<string, Record<string, string>>();
+
 export function wordsFor(lang: Lang, prefixes: readonly string[], extra: readonly string[] = []): Record<string, string> {
-  const dict = appDict(lang) as Record<string, string>;
-  const wanted = new Set(extra);
-  return Object.fromEntries(Object.entries(dict).filter(([k]) => wanted.has(k) || prefixes.some((p) => k.startsWith(p))));
+  const key = `${lang}\u0000${prefixes.join("\u0001")}\u0000${extra.join("\u0001")}`;
+  let hit = memo.get(key);
+  if (!hit) {
+    const dict = appDict(lang) as Record<string, string>;
+    const wanted = new Set(extra);
+    hit = Object.fromEntries(Object.entries(dict).filter(([k]) => wanted.has(k) || prefixes.some((p) => k.startsWith(p))));
+    memo.set(key, hit);
+  }
+  return { ...hit };
+}
+
+/** For a test that changes a dictionary under the cache. */
+export function forgetWordsFor(): void {
+  memo.clear();
 }

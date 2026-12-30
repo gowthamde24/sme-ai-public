@@ -709,7 +709,7 @@ export function Conversation(p: ConversationProps) {
               {/* one slim row (owner, 27 Dec 2026): the field that grows to about five lines, the microphone, the language, Send as an arrow, and a small "i" for the long explanation */}
               <div className="flex items-end gap-1.5" data-part="composer-row">
                 <div className="min-w-[8rem] flex-1" data-part="composer-body">
-                  <ReplyBox id={`${id}-text`} lang={language} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && (text.trim() !== "" || picked.length > 0)) void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} disabled={off && text === ""} />
+                  <ReplyBox id={`${id}-text`} lang={language} inputRef={boxRef} value={text} onChange={edit} onSend={() => { if (busy === null && (text.trim() !== "" || picked.length > 0)) void send(); }} maxLength={1000} placeholder={t("chats6.composer.placeholder", { name: first })} shortPlaceholder={t("chats6.composer.placeholder.short", { name: first })} disabled={off && text === ""} />
                 </div>
                 {off ? null : (
                   // the language menu beside the box is the one control: the microphone listens in the box's `lang`, so its own "Speak in" chip is hidden here

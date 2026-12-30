@@ -186254,5 +186254,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "chats6.composer.placeholder.short": {
+  "en": "Message {name}…",
+  "te": "{name}కి సందేశం…",
+  "hi": "{name} को संदेश…",
+  "kn": "{name} ಗೆ ಸಂದೇಶ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
