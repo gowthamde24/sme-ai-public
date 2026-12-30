@@ -1,8 +1,13 @@
--- fast-reads PR 2 (migration 20261231998891): the new bodies of public.today_summary and public.nav_counts answer EXACTLY what the old ones answered.
+-- fast-reads PR 2 (migration 20261231998891): the new bodies of public.today_summary and public.nav_counts answer what the old ones answered, with two decided changes:
+--   * today_summary's needs_you is ordered by (at desc, id, kind): kind is the last tie-break (the old body left two items of one call with the same time unordered);
+--   * nav_counts gives `visit_repeats` and the badge's `needs_you` net of them, the rule the API computed with a second Today read (app/today/routes.py _rows_not_calls,
+--     service.visit_repeats, telephony same_callers -> call_back_numbers_for), so the API need not read Today again.
 -- The old bodies are copied below verbatim (as the database had them before 998891) into a scratch schema `fastcmp`, made inside this transaction and rolled back with it; the only
 -- change to them is the name, and that the old nav_counts asks the old today_summary. Then both are asked, as every member of three workspaces (rich, small, empty), a member of
--- another workspace, a non-member and anon: the answers (or the refusal) must be equal jsonb.
---   A every person x workspace   B the hung-up callers on top (same number on two contacts, suppressed, nobody, the 7-day edge)   D needs_you 0 / 1 / 2+ and the edges really seeded
+-- another workspace, a non-member and anon. Expected = the old answer, with needs_you re-sorted by (at desc, id, kind) and, for nav_counts, the API's rule applied in SQL
+-- (fastcmp.expected_nav) on the old nav_counts, the old today_summary and call_back_numbers_for as the same person.
+--   A every person x workspace   B the hung-up callers on top (same number on two contacts, suppressed, nobody, the 7-day edge; one call both a follow-up owed and hung up)
+--   D needs_you 0 / 1 / 2+ and the edges really seeded   V the visit requests repeated (same number same minute, other minute, other number, no kept number)
 --   C the reply-price / low-balance cards (stubbed)   E security, settings and grants unchanged
 -- All data is invented (+00 numbers).
 begin;
@@ -501,6 +506,10 @@ begin
          (ta, tests.rid('h5'), '+009000010034', 'hung_up', 7, 1, now() - interval '7 days'),
          (ta, tests.rid('h6'), '+009000010036', 'not_through', null, 3, now() - interval '6 days 23 hours'),
          (ta, tests.rid('h7'), '+009000010028', 'hung_up', 8, 1, now() - interval '1 hour');
+  -- one call that is BOTH a follow-up owed (the caller asked to be called) and a hung-up caller: two items, the same time, the same id; the newest of all
+  insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, end_reason, follow_up, answered_at, ended_at, duration_s)
+  values (tests.rid('h8'), ta, 'inbound', 'voicelink', true, 'inbound', 'te', true, 'completed', 'caller_hung_up', 'asked_to_be_called', now() - interval '1 minute', now() - interval '500 milliseconds', 20);
+  insert into public.call_back_numbers (tenant_id, call_id, caller_phone, why, seconds, calls, created_at) values (ta, tests.rid('h8'), '+009000010008', 'hung_up', 20, 1, now() - interval '1 hour');
 end $$;
 
 -- one read as a person ('anon': no token); a refusal comes back as {"error": sqlstate, "message": ...} so that old and new refusals are compared too.
@@ -514,26 +523,49 @@ begin
   reset role; perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
   return v;
 end $$;
--- Two items about ONE call (a follow-up owed and a hung-up caller) can have the same time and id: their order is not defined by the old body either (order by at desc, id), so
--- both answers are compared with such ties put in one order (by kind). Every other position must be equal, and fastcmp.in_order checks that the new list is still sorted.
-create function fastcmp.canon(p jsonb) returns jsonb language sql immutable as $$
+-- the old answer as the new one must be: needs_you ordered by (at desc, id, kind)
+create function fastcmp.resort(p jsonb) returns jsonb language sql immutable as $$
   select case when jsonb_typeof(p -> 'needs_you') = 'array'
-              then jsonb_set(p, '{needs_you}', (select coalesce(jsonb_agg(x order by (x ->> 'at')::timestamptz desc, x ->> 'id', x ->> 'kind', x::text), '[]'::jsonb) from jsonb_array_elements(p -> 'needs_you') x))
+              then jsonb_set(p, '{needs_you}', (select coalesce(jsonb_agg(x order by (x ->> 'at')::timestamptz desc, (x ->> 'id')::uuid, x ->> 'kind'), '[]'::jsonb) from jsonb_array_elements(p -> 'needs_you') x))
               else p end $$;
-create function fastcmp.in_order(p jsonb) returns boolean language sql immutable as $$
-  select coalesce(bool_and((a.x ->> 'at')::timestamptz > (b.x ->> 'at')::timestamptz or ((a.x ->> 'at')::timestamptz = (b.x ->> 'at')::timestamptz and (a.x ->> 'id')::uuid <= (b.x ->> 'id')::uuid)), true)
-    from jsonb_array_elements(p -> 'needs_you') with ordinality a(x, i) join jsonb_array_elements(p -> 'needs_you') with ordinality b(x, j) on j = i + 1 $$;
+-- one read of any SQL as a person, a refusal as {"error": sqlstate}
+create function fastcmp.ask_sql(p_user text, p_sql text) returns jsonb language plpgsql as $$
+declare v jsonb;
+begin
+  perform tests.set_identity(tests.uid(p_user));
+  begin execute p_sql into v; exception when others then v := jsonb_build_object('error', sqlstate); end;
+  reset role; perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true);
+  return v;
+end $$;
+-- the API's rule (routes._rows_not_calls + service.visit_repeats + telephony same_callers), applied to the OLD answers:
+--   needs_you not a number or < 2: unchanged, visit_repeats null. Else asked = the visit_requested items about a call; fewer than 2: visit_repeats 0. Else each asked call gets the
+--   number call_back_numbers_for gives THIS person (a refusal = none); known = (number, str(ref)[:16]) of those with one; visit_repeats = len(known) - len(set(known)).
+create function fastcmp.expected_nav(p_user text, p_tenant text) returns jsonb language plpgsql as $$
+declare
+  o jsonb := fastcmp.ask(p_user, 'fastcmp.nav_counts_old', p_tenant);
+  t jsonb; ids uuid[]; nums jsonb; r int;
+begin
+  if o ? 'error' then return o; end if;
+  if jsonb_typeof(o -> 'needs_you') is distinct from 'number' or (o ->> 'needs_you')::int < 2 then return o || '{"visit_repeats": null}'::jsonb; end if;
+  t := fastcmp.ask(p_user, 'fastcmp.today_summary_old', p_tenant);
+  select array_agg((x -> 'target' ->> 'id')::uuid) into ids from jsonb_array_elements(t -> 'needs_you') x where x ->> 'kind' = 'visit_requested' and x -> 'target' ->> 'type' = 'phone_call';
+  if coalesce(cardinality(ids), 0) < 2 then return o || '{"visit_repeats": 0}'::jsonb; end if;
+  nums := fastcmp.ask_sql(p_user, format('select public.call_back_numbers_for(%L, %L::uuid[])', tests.tid(p_tenant), ids));
+  if nums ? 'error' then nums := '[]'::jsonb; end if;
+  with who as (select distinct on (y ->> 'call_id') y ->> 'call_id' as call_id, y ->> 'phone' as phone from jsonb_array_elements(nums) y),
+       known as (select w.phone, left(coalesce(x ->> 'ref', 'None'), 16) as minute
+                   from jsonb_array_elements(t -> 'needs_you') x join who w on w.call_id = x -> 'target' ->> 'id'
+                  where x ->> 'kind' = 'visit_requested' and x -> 'target' ->> 'type' = 'phone_call')
+  select count(*) - (select count(*) from (select distinct phone, minute from known) d) into r from known;
+  return o || jsonb_build_object('needs_you', greatest(0, (o ->> 'needs_you')::int - r), 'visit_repeats', r);
+end $$;
 create function fastcmp.same(p_label text) returns setof text language sql as $$
-  select ok(fastcmp.in_order(fastcmp.ask(u, 'public.today_summary', t)), p_label || ' the new list is sorted for ' || u || ' in ' || t)
-    from unnest(array['a_owner', 'a_admin', 'a_sales', 'b_owner', 'x1']) u, unnest(array['a', 'b', 'e']) t
+  select is(fastcmp.ask(u, 'public.today_summary', t), fastcmp.resort(fastcmp.ask(u, 'fastcmp.today_summary_old', t)), p_label || ' today_summary ' || u || ' in ' || t)
+    from unnest(array['a_owner', 'a_owner2', 'a_admin', 'a_sales', 'a_viewer', 'b_owner', 'b_admin', 'b_sales', 'b_viewer', 'dual', 'x1', 'x2', 'outsider', 'anon',
+                      'definer:a_owner', 'definer:a_sales', 'definer:a_viewer', 'definer:b_owner', 'definer:x1']) u, unnest(array['a', 'b', 'e']) t
   union all
-  select is(fastcmp.canon(fastcmp.ask(u, 'public.' || f, t)), fastcmp.canon(fastcmp.ask(u, 'fastcmp.' || f || '_old', t)), p_label || ' ' || f || ' ' || u || ' in ' || t)
-    from unnest(array['today_summary']) f, unnest(array['definer:a_owner', 'definer:a_sales', 'definer:a_viewer', 'definer:b_owner', 'definer:x1']) u, unnest(array['a', 'b', 'e']) t
-  union all
-  select is(fastcmp.canon(fastcmp.ask(u, 'public.' || f, t)), fastcmp.canon(fastcmp.ask(u, 'fastcmp.' || f || '_old', t)), p_label || ' ' || f || ' ' || u || ' in ' || t)
-    from unnest(array['today_summary', 'nav_counts']) f,
-         unnest(array['a_owner', 'a_owner2', 'a_admin', 'a_sales', 'a_viewer', 'b_owner', 'b_admin', 'b_sales', 'b_viewer', 'dual', 'x1', 'x2', 'outsider', 'anon']) u,
-         unnest(array['a', 'b', 'e']) t
+  select is(fastcmp.ask(u, 'public.nav_counts', t), fastcmp.expected_nav(u, t), p_label || ' nav_counts ' || u || ' in ' || t)
+    from unnest(array['a_owner', 'a_owner2', 'a_admin', 'a_sales', 'a_viewer', 'b_owner', 'b_admin', 'b_sales', 'b_viewer', 'dual', 'x1', 'x2', 'outsider', 'anon']) u, unnest(array['a', 'b', 'e']) t
 $$;
 
 select fastcmp.seed();
@@ -548,6 +580,10 @@ select is((select string_agg(x ->> 'customer', ',' order by x ->> 'customer') fr
           'A caller,Person 14 older,Person 28,Person 36,Person 7', 'B1 the hung-up items are seen: the older of two contacts with one number is named, nobody = "A caller", the suppressed one and the 7-day one are not there');
 select is((select count(*)::int from jsonb_array_elements(fastcmp.ask('a_sales', 'public.today_summary', 'a') -> 'needs_you') x where x ->> 'kind' = 'hung_up' and x ->> 'id' like any (select tests.rid('h' || n)::text from generate_series(1, 7) n)), 5, 'B2 Sales sees them too');
 select is((select count(*)::int from jsonb_array_elements(fastcmp.ask('a_viewer', 'public.today_summary', 'a') -> 'needs_you') x where x ->> 'kind' = 'hung_up'), 0, 'B3 a Viewer does not');
+select is((select string_agg(x ->> 'kind', ',' order by n) || case when max(n) = min(n) + 1 then ' (side by side)' else ' (apart)' end
+             from jsonb_array_elements(fastcmp.ask(u, 'public.today_summary', 'a') -> 'needs_you') with ordinality e(x, n) where x ->> 'id' = tests.rid('h8')::text),
+          'follow_up_owed,hung_up (side by side)', 'B5 one call, two items at the same time: the follow-up owed first, then the hung-up caller (kind is the last tie-break) for ' || u)
+  from unnest(array['a_owner', 'a_sales', 'definer:a_owner']) u;
 select is((select string_agg(x ->> 'customer', ',' order by x ->> 'customer') from jsonb_array_elements(fastcmp.ask('definer:a_owner', 'public.today_summary', 'a') -> 'needs_you') x where x ->> 'kind' = 'hung_up' and x ->> 'id' like any (select tests.rid('h' || n)::text from generate_series(1, 7) n)),
           'A caller,Person 14 older,Person 28,Person 36,Person 7', 'B4 the same names without the row policy (the index way, as inside nav_counts)');
 
@@ -559,6 +595,39 @@ select ok((fastcmp.ask('a_owner', 'public.nav_counts', 'a') ->> 'visits_today'):
           and (fastcmp.ask('a_owner', 'public.nav_counts', 'a') ->> 'ai_team_working')::int >= 3, 'D4 visits today, Lead Desk and helpers at work are counted');
 select is(fastcmp.ask('outsider', 'public.nav_counts', 'a') ->> 'error', '42501', 'D5 a non-member is still refused');
 select is(fastcmp.ask('b_owner', 'public.today_summary', 'a') ->> 'error', '42501', 'D6 so is another workspace''s Owner');
+
+-- V. the visit requests repeated, in workspace B: the badge counts rows, not calls (the API's rule, now in nav_counts)
+create function fastcmp.visit_call(p_key text, p_visit text, p_phone text) returns void language plpgsql as $$
+begin
+  insert into public.phone_calls (id, tenant_id, direction, provider, sandbox, purpose, language, ai_disclosed, state, end_reason, captured, answered_at, ended_at, duration_s)
+  values (tests.rid(p_key), tests.tid('b'), 'inbound', 'voicelink', true, 'inbound', 'te', true, 'completed', 'goodbye', jsonb_build_object('visit_at', p_visit), now() - interval '5 minutes', now() - interval '4 minutes', 60);
+  if p_phone is not null then
+    insert into public.call_back_numbers (tenant_id, call_id, caller_phone, created_at) values (tests.tid('b'), tests.rid(p_key), p_phone, now() - interval '4 minutes');
+  end if;
+end $$;
+create function fastcmp.repeats(p_user text) returns text language sql as $$
+  select coalesce(fastcmp.ask(p_user, 'public.nav_counts', 'b') ->> 'visit_repeats', 'null') || '/' || coalesce(fastcmp.ask(p_user, 'public.nav_counts', 'b') ->> 'needs_you', 'null') $$;
+select is(fastcmp.repeats('b_owner'), 'null/1', 'V0 one thing waits: visit_repeats null, needs_you as counted');
+select fastcmp.visit_call('v1', '2027-02-01T11:00:00+05:30', '+009000020001');
+select is(fastcmp.repeats('b_owner'), '0/2', 'V1 two things wait, one visit request: 0');
+select fastcmp.visit_call('v2', '2027-02-01T11:30:00+05:30', '+009000020001');
+select fastcmp.same('V2');
+select is(fastcmp.repeats('b_owner'), '0/3', 'V2 the same number, another minute: 0');
+select fastcmp.visit_call('v3', '2027-02-01T11:00:00+05:30', '+009000020003');
+select fastcmp.same('V3');
+select is(fastcmp.repeats('b_owner'), '0/4', 'V3 another number, the same minute: 0');
+select fastcmp.visit_call('v4', '2027-02-01T11:00:00+05:30', null);
+select fastcmp.same('V4');
+select is(fastcmp.repeats('b_owner'), '0/5', 'V4 no kept number: a person of its own, 0');
+select fastcmp.visit_call('v5', '2027-02-01T11:00:45+05:30', '+009000020001');
+select fastcmp.same('V5');
+select is(fastcmp.repeats('b_owner'), '1/5', 'V5 the same number, the same minute (other seconds): 1, the badge says 5 of 6');
+select is(fastcmp.repeats('b_sales'), '1/4', 'V6 Sales: the same repeat (Sales does not see the follow-up draft)');
+select is(fastcmp.repeats('b_viewer'), 'null/0', 'V7 a Viewer: nothing waits for them, null');
+select is(fastcmp.ask('outsider', 'public.nav_counts', 'b') ->> 'error', '42501', 'V8 a non-member is refused');
+update public.call_back_numbers set created_at = now() - interval '15 days' where call_id = tests.rid('v5');
+select fastcmp.same('V9');
+select is(fastcmp.repeats('b_owner'), '0/6', 'V9 a kept number past its 14 days is not read: 0');
 
 -- C. the reply-price and low-balance cards (both helpers stubbed, rolled back with the test): no card, a card that hides "credits low", a card that does not
 create or replace function app.today_reply_price(p_tenant uuid) returns table(kind text, id uuid, ref text, at timestamptz) language sql stable security definer set search_path = '' as $$

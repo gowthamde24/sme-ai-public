@@ -1,6 +1,13 @@
 -- fast-reads PR 2 (30 Dec 2026): leaner bodies for the two slowest reads, public.today_summary (mean 79 ms on production) and public.nav_counts (97 ms; it calls today_summary).
--- The same answers: the same JSON keys, types, rows, order and role rules; the same signatures, return types, security mode, search_path and grants (re-stated below as they were).
--- (Two needs_you items with the same time AND id, e.g. a follow-up owed and a hung-up caller on one call, were never ordered among themselves (order by at desc, id): that stays so.)
+-- The same signatures, return types, security mode, search_path and grants (re-stated below as they were); the same JSON keys, types, rows and role rules, with two decided changes:
+--   * today_summary's needs_you is ordered by (at desc, id, kind): kind is the last tie-break. Two items of one call with the same time (a follow-up owed and a hung-up caller) were
+--     never ordered among themselves; now they always come in the same order.
+--   * nav_counts gives `visit_repeats` and counts `needs_you` as rows, not calls: the rule the API applied with a second Today read and a numbers read (app/today/routes.py
+--     _rows_not_calls, app/today/service.py visit_repeats, telephony same_callers -> call_back_numbers_for), now in the database so the API need not read Today again.
+--     needs_you < 2: needs_you as counted, visit_repeats null. Fewer than two visit requests: visit_repeats 0. Else the visit requests whose call has a kept number
+--     (call_back_numbers_for, asked as the caller: its roles, its expiry) are grouped by (number, the visit time to the minute); visit_repeats = how many only repeat one;
+--     needs_you = greatest(0, needs_you - visit_repeats).
+-- What made them slow:
 --   * today_summary, a hung-up caller's name: the old lateral normalised the phone of EVERY contact of the workspace for EVERY kept call-back number, twice (app.phone_norm, a
 --     plpgsql function; under the row policy of contacts the expression index contacts_phone_norm_idx cannot be used because the function is not leakproof). Now each kept number
 --     and, under the row policy, each contact is normalised once (materialized CTEs); without the row policy (inside nav_counts, a definer) the index answers it as before.
@@ -8,6 +15,7 @@
 --   * today_summary: app.today_reply_price is read once (it was read twice: its own item and the "not exists" of credits_low).
 --   * nav_counts: app.module_enabled for quotes / materials asked once each (it was asked twice each), tasks and calling plans counted in one pass each with FILTER; the same role gates.
 -- Way back: re-create both functions as they were before this file; their bodies are copied verbatim in supabase/tests/database/525_fast_nav_today.test.sql (fastcmp.*_old).
+-- The API (NavCountsOut.visit_repeats) takes the key when present and computes it itself when it is missing, so the API and this file can go live in either order.
 
 CREATE OR REPLACE FUNCTION public.today_summary(p_tenant_id uuid)
  RETURNS jsonb
@@ -37,6 +45,7 @@ begin
   -- fast-reads (998891): the reply-price rows are read once (they were read twice), and a hung-up caller's name is found with each phone number normalised ONCE: under the
   -- row policy of contacts (a person's own read) the expression index cannot be used, and the old lateral ran app.phone_norm contacts x numbers x 2 times. Without the row
   -- policy (inside nav_counts, a definer) the index answers it, as before. The same rows, the same order, the same first contact either way.
+  -- The list is ordered by time, id and then kind: two items about one call with the same time (a follow-up owed and a hung-up caller) now always come in the same order.
   v_rls := row_security_active('public.contacts');
   with reply_price as materialized (
     select z.kind, z.id, z.ref, z.at from app.today_reply_price(p_tenant_id) z where v_decider
@@ -199,12 +208,12 @@ begin
     select u.kind, u.id, 'Voice credits'::text, null::text, 'followup_desk', u.ref, null::bigint, u.at, 'billing', p_tenant_id
       from jsonb_to_recordset(app.today_voice_budget_items(p_tenant_id)) as u(kind text, id uuid, ref text, at timestamptz)
   ), top as (
-    (select * from items where kind <> 'refusal_to_check' order by at desc, id limit 20) union all (select * from items where kind = 'refusal_to_check' order by at desc, id limit 20)
+    (select * from items where kind <> 'refusal_to_check' order by at desc, id, kind limit 20) union all (select * from items where kind = 'refusal_to_check' order by at desc, id, kind limit 20)
   )
   select (select count(*) from items)::integer,
          coalesce((select jsonb_agg(jsonb_build_object('kind', t.kind, 'id', t.id, 'customer', t.customer, 'city', t.city, 'agent', t.agent,
                                                        'ref', t.ref, 'amount_paise', t.amount_paise, 'at', t.at,
-                                                       'target', jsonb_build_object('type', t.target_type, 'id', t.target_id)) order by t.at desc, t.id) from top t), '[]'::jsonb)
+                                                       'target', jsonb_build_object('type', t.target_type, 'id', t.target_id)) order by t.at desc, t.id, t.kind) from top t), '[]'::jsonb)
     into v_waiting, v_needs;
 
   -- a visit Agent OWL PROPOSED (booked, source assistant, still to come within about two months, by the database clock) waits for a person to confirm it: Owner, Admin and Sales decide it. It is counted here so the menu's
@@ -270,6 +279,10 @@ declare
   v_tasks_paused  bigint;
   v_batches_running bigint;
   v_batches_planned bigint;
+  v_summary jsonb;
+  v_asked   uuid[];
+  v_numbers jsonb;
+  v_repeats integer;   -- the visit requests that only repeat another one (null = not counted: fewer than two things wait)
 begin
   if auth.uid() is null or p_tenant_id is null or not app.is_tenant_member(p_tenant_id) then
     raise exception 'not allowed' using errcode = '42501';
@@ -294,10 +307,35 @@ begin
     from public.outreach_batches b where b.tenant_id = p_tenant_id;
 
   -- Today's own number (its role rules inside); the Lead Finder's prospects are NOT in it (the web adds them)
-  v_needs := ((public.today_summary(p_tenant_id) -> 'cards' ->> 'waiting'))::integer;
+  v_summary := public.today_summary(p_tenant_id);
+  v_needs := ((v_summary -> 'cards' ->> 'waiting'))::integer;
+
+  -- fast-reads (998891): the badge counts rows, not calls, as the API did with a second Today read (app/today/routes.py _rows_not_calls, service.visit_repeats): when two things or more
+  -- wait, the visit requests from ONE kept number (call_back_numbers_for, as the caller: its roles, its expiry) for the same minute are one row. A call without a kept number is a person of its own.
+  -- Fewer than two visit requests: 0. The ref is read as the API reads it (str(): a missing one is 'None').
+  if v_needs >= 2 then
+    select array_agg((x -> 'target' ->> 'id')::uuid) into v_asked
+      from jsonb_array_elements(v_summary -> 'needs_you') x
+     where x ->> 'kind' = 'visit_requested' and x -> 'target' ->> 'type' = 'phone_call';
+    if coalesce(cardinality(v_asked), 0) < 2 then
+      v_repeats := 0;
+    else
+      begin
+        v_numbers := public.call_back_numbers_for(p_tenant_id, v_asked);
+      exception when others then
+        v_numbers := '[]'::jsonb;   -- the API's read gives no numbers then (a Viewer, for one)
+      end;
+      select count(*) - count(distinct (k.phone, k.minute)) into v_repeats
+        from (select z.phone, left(coalesce(x ->> 'ref', 'None'), 16) as minute
+                from jsonb_array_elements(v_summary -> 'needs_you') x
+                join lateral (select y ->> 'phone' as phone from jsonb_array_elements(v_numbers) y where y ->> 'call_id' = x -> 'target' ->> 'id' limit 1) z on true
+               where x ->> 'kind' = 'visit_requested' and x -> 'target' ->> 'type' = 'phone_call') k;
+    end if;
+  end if;
 
   v_out := jsonb_build_object(
-    'needs_you', v_needs,
+    'needs_you', case when v_needs >= 2 then greatest(0, v_needs - v_repeats) else v_needs end,
+    'visit_repeats', v_repeats,
 
     'prospects_needing_owner', case when v_writer and app.module_enabled(p_tenant_id, 'lead_finder') and app.entitled(p_tenant_id, 'lead_finder') then
         (select count(*) from public.prospects p where p.tenant_id = p_tenant_id and p.status = 'needs_owner' and (p.ask_after is null or p.ask_after <= now()))::integer end,
