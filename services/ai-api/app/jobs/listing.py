@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from typing import Any
 
+from app.hardening import side_reads
 from app.jobs import needs as needs_mod
 
 logger = logging.getLogger("app.jobs")
@@ -194,13 +195,31 @@ def overlay(job: dict[str, Any], metas: dict[str, dict[str, Any]], counts: dict[
     return job
 
 
+# fast-reads (30 Dec 2026): the reader whose own reads go side by side goes FIRST, because the calling thread runs the first read and a side read started inside the pool runs its reads one after another
+_FIRST = "researcher"
+
+
+def jobs_and(runtime: Any, token: str, tenant_id: uuid.UUID, needs: list[dict[str, Any]] | None = None, extra: Sequence[Callable[[], Any]] = ()) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[side_reads.Outcome[Any]]]:
+    """Every job (as `jobs_of`), the waiting items used for them and the outcomes of `extra` reads, all read side by side (fast-reads, 30 Dec 2026): the readers, the names and the waiting items do not
+    depend on each other. Each reader and the names already turn their own failure into an off job or {}, so the answer is the one of the reads one after another."""
+    kinds = [_FIRST, *(k for k, _ in _READERS if k != _FIRST)]
+    def reader(kind: str) -> Callable[[], Any]:
+        return lambda: read_one(runtime, token, tenant_id, kind)
+
+    reads: list[Callable[[], Any]] = [reader(k) for k in kinds]
+    reads.append(lambda: metas_of(runtime, token, tenant_id))
+    if needs is None:
+        reads.append(lambda: needs_mod.items_of(runtime, token, tenant_id))
+    reads.extend(extra)
+    got = side_reads.together(*reads)
+    by_kind = {kind: outcome.value() for kind, outcome in zip(kinds, got, strict=False)}
+    metas = got[len(kinds)].value()
+    items = needs if needs is not None else got[len(kinds) + 1].value()
+    counts = needs_mod.count_by_job(items)
+    out = [overlay(job, metas, counts) for kind, _ in _READERS if (job := by_kind[kind]) is not None]
+    return out, items, got[len(reads) - len(extra):]
+
+
 def jobs_of(runtime: Any, token: str, tenant_id: uuid.UUID, needs: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every job of the workspace, in the contract's order. One that cannot be read is listed as off (and logged), so one broken subsystem never blanks the page. `needs` are the waiting items when the caller has them already."""
-    metas = metas_of(runtime, token, tenant_id)
-    counts = needs_mod.count_by_job(needs if needs is not None else needs_mod.items_of(runtime, token, tenant_id))
-    out: list[dict[str, Any]] = []
-    for kind, _ in _READERS:
-        job = read_one(runtime, token, tenant_id, kind)
-        if job is not None:
-            out.append(overlay(job, metas, counts))
-    return out
+    return jobs_and(runtime, token, tenant_id, needs)[0]
