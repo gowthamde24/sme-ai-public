@@ -50,6 +50,8 @@ describe("the v6 side menu (owner, 13 Nov 2026)", () => {
   it("is Today, AI Team, My assistant; Results: Leads, Conversations, Performance; Calling: Calls, Campaigns, Instant leads, Find customers; Setup (Settings is pinned to the foot; Connectors is ONE row, Developers is a card on its page)", () => {
     expect(MENU_V6.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
       ["", ["Today", "AI Team", "My assistant"]],
+      ["School", ["Admission board", "Students", "Fees", "Announcements"]],
+      ["Business", ["Quotes", "Orders", "Trips", "Dues"]],
       ["Results", ["Leads", "Conversations", "Performance"]],
       ["Calling", ["Calls", "Campaigns", "Instant leads", "Find customers"]],
       ["Setup", ["What you sell", "Catalogue", "Connectors", "Phone numbers", "Usage", "Billing", "Settings"]],

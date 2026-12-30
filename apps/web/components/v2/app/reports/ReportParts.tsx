@@ -1,5 +1,5 @@
 import type { Cell, Report, ReportKpi, ReportTable } from "@/lib/api/reports";
-import { formatRupees, groupIndian } from "@/lib/money";
+import { formatRupees, formatRupeesShort, groupIndian } from "@/lib/money";
 
 import { say, type TodayWords } from "../today/today-words";
 import { card } from "../visits/styles";
@@ -9,9 +9,9 @@ import { card } from "../visits/styles";
  * its words come from the string store by its key (`rep.kpi.*`, `rep.col.*`, `rep.table.*`, `rep.series.*`, `rep.val.*`); a key with no words is drawn as its plain name, never as a raw code with underscores. A figure that cannot be
  * worked out (a percent of nothing) is a dash. Nothing here adds, rounds or compares: the report's own numbers are shown.
  */
-export function formatValue(value: number | null, unit: ReportKpi["unit"] | ReportTable["columns"][number]["type"]): string {
+export function formatValue(value: number | null, unit: ReportKpi["unit"] | ReportTable["columns"][number]["type"], short = false): string {
   if (value === null) return "—";
-  if (unit === "paise") return formatRupees(value);
+  if (unit === "paise") return short ? formatRupeesShort(value) : formatRupees(value);
   if (unit === "percent") return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
   if (unit === "seconds") return `${Math.round(value)}`;
   return Number.isInteger(value) ? groupIndian(value) : value.toFixed(2);
@@ -22,7 +22,7 @@ const WIDTH = ["w-0", "w-[10%]", "w-[20%]", "w-[30%]", "w-[40%]", "w-[50%]", "w-
 const plain = (key: string) => key.replace(/_/g, " ").replace(/\b\w/, (c) => c.toUpperCase());
 export const wordFor = (words: TodayWords, key: string): string => words[key] ?? plain(key.split(".").pop() ?? key);
 
-export function KpiCards({ kpis, words, only }: { kpis: readonly ReportKpi[]; words: TodayWords; only?: readonly string[] }) {
+export function KpiCards({ kpis, words, only, short = false }: { kpis: readonly ReportKpi[]; words: TodayWords; only?: readonly string[]; /** Whole rupees without ".00" (the education Fees page). */ short?: boolean }) {
   const shown = only ? kpis.filter((k) => only.includes(k.key)) : kpis;
   if (shown.length === 0) return null;
   return (
@@ -30,7 +30,7 @@ export function KpiCards({ kpis, words, only }: { kpis: readonly ReportKpi[]; wo
       {shown.map((k) => (
         <div key={k.key} className="rounded-xl border border-line bg-surface p-3" data-kpi={k.key}>
           <dt className="text-sm text-muted">{wordFor(words, `rep.kpi.${k.key}`)}</dt>
-          <dd className="font-display text-2xl font-bold tabular-nums">{formatValue(k.value, k.unit)}</dd>
+          <dd className="font-display text-2xl font-bold tabular-nums">{formatValue(k.value, k.unit, short)}</dd>
         </div>
       ))}
     </dl>
@@ -85,7 +85,7 @@ export function ReportTableView({ table, words, id }: { table: ReportTable; word
 }
 
 /** One bar per day, as wide as its share of the largest day. The numbers are the report's own; the bars only show them. */
-export function SeriesBars({ series, words, unit, id }: { series: Report["series"][number]; words: TodayWords; unit: "paise" | "count"; id: string }) {
+export function SeriesBars({ series, words, unit, id, short = false }: { series: Report["series"][number]; words: TodayWords; unit: "paise" | "count"; id: string; short?: boolean }) {
   const max = Math.max(1, ...series.points.map((p) => p.value));
   return (
     <section aria-labelledby={id} className={card} data-series={series.key}>
@@ -98,7 +98,7 @@ export function SeriesBars({ series, words, unit, id }: { series: Report["series
             <li key={p.day} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-2 text-sm">
               <span className="tabular-nums text-muted">{p.day}</span>
               <span className="h-3 rounded-full bg-surface-2" aria-hidden="true"><span className={`block h-3 rounded-full bg-brand ${WIDTH[Math.max(1, Math.round((p.value / max) * 10))]}`} /></span>
-              <span className="font-semibold tabular-nums">{formatValue(p.value, unit)}</span>
+              <span className="font-semibold tabular-nums">{formatValue(p.value, unit, short)}</span>
             </li>
           ))}
         </ul>

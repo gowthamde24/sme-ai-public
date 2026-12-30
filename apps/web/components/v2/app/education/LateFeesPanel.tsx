@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { LateFeesPreviewOut } from "@contracts/education";
 
-import { formatRupees, rupeesInWords } from "@/lib/money";
+import { formatRupeesShort, rupeesInWords } from "@/lib/money";
 
 import { Sheet } from "../sheet/Sheet";
 import { say, type TodayWords } from "../today/today-words";
@@ -42,18 +42,18 @@ export function LateFeesPanel({ preview, canPost, words, post }: { preview: Late
     <section className={card} aria-labelledby="lf-h" data-part="late-fees">
       <h2 id="lf-h" className="font-display text-xl font-bold">{say(words, "edu.late.title")}</h2>
       <p className={help}>{say(words, "edu.late.help")}</p>
-      {done ? <p role="status" className={okLine}>{say(words, "edu.late.done", { n: done.posted, amount: formatRupees(done.total) })}</p> : null}
+      {done ? <p role="status" className={okLine}>{say(words, "edu.late.done", { n: done.posted, amount: formatRupeesShort(done.total) })}</p> : null}
       {preview.count === 0 ? (
         <p className="text-base text-muted">{say(words, "edu.late.none")}</p>
       ) : (
         <>
-          <p className="text-base"><strong className="tabular-nums">{preview.count}</strong> {say(words, "edu.late.count")} <strong className="tabular-nums" data-part="late-total">{formatRupees(preview.total_paise)}</strong></p>
+          <p className="text-base"><strong className="tabular-nums">{preview.count}</strong> {say(words, "edu.late.count")} <strong className="tabular-nums" data-part="late-total">{formatRupeesShort(preview.total_paise)}</strong></p>
           {canPost ? <div><button type="button" className={primary} onClick={() => { setProblem(null); setOpen(true); }}>{say(words, "edu.late.post")}</button></div> : <p className={help}>{say(words, "edu.late.owner")}</p>}
         </>
       )}
       <Sheet open={open} onClose={() => !busy && setOpen(false)} busy={busy} id="late-fees" title={say(words, "edu.late.sheet.title")} closeLabel={say(words, "today.act.cancel")}>
         <p className="text-base">{say(words, "edu.late.sheet.body", { n: preview.count })}</p>
-        <p className="font-display text-2xl font-bold tabular-nums">{formatRupees(preview.total_paise)}</p>
+        <p className="font-display text-2xl font-bold tabular-nums">{formatRupeesShort(preview.total_paise)}</p>
         <p className="font-semibold" data-part="in-words">{rupeesInWords(preview.total_paise)}</p>
         <p className={help}>{say(words, "edu.late.sheet.note")}</p>
         {problem ? (

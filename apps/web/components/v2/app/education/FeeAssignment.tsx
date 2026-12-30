@@ -6,7 +6,7 @@ import * as React from "react";
 
 import type { AssignmentOut, FeePlanOut } from "@contracts/education";
 
-import { formatRupees } from "@/lib/money";
+import { formatRupeesShort } from "@/lib/money";
 
 import { Sheet } from "../sheet/Sheet";
 import { say, type TodayWords } from "../today/today-words";
@@ -69,7 +69,7 @@ export function FeeAssignment({ assignment, plans, canEdit, assignmentId, words,
       )}
       <Sheet open={ask !== null} onClose={() => !busy && setAsk(null)} busy={busy} id="fee-assignment" title={ask ? say(words, `edu.fa.${ask}.title`) : ""} closeLabel={say(words, "today.act.cancel")}>
         <p className="text-base">{ask === "assign" && chosen ? say(words, "edu.fa.assign.body", { plan: chosen.name }) : say(words, "edu.fa.void.body")}</p>
-        {ask === "assign" && chosen ? <p className="font-display text-2xl font-bold tabular-nums">{formatRupees(chosen.total_paise)}</p> : null}
+        {ask === "assign" && chosen ? <p className="font-display text-2xl font-bold tabular-nums">{formatRupeesShort(chosen.total_paise)}</p> : null}
         {problem ? (
           <div role="alert" className={`${errorLine} flex flex-col gap-1`}>
             <p>{problem.text}</p>

@@ -192,7 +192,7 @@ export type VisibleGroup = { id: string; label: string; items: NavItem[] };
  * the tabs; the first one the person is offered is where the row goes. Row ids are `m-<id>` (their words are `nav.item.m-<id>`); `count` names the number the row shows (C1's nav-counts, components/v2/app/nav-badges.ts);
  * `labelOf` = a page whose business-type word wins when the business type has one (Visits: "Campus visits" for a school; Catalogue: "Materials", "Programmes").
  */
-export type MenuGroupId = "overview" | "sell" | "business" | "aiteam" | "setup" | "v4" | "d-overview" | "d-customers" | "d-sales" | "d-grow" | "d-team" | "d-last" | "d-main" | "d-results" | "d-calling" | "d-setup";
+export type MenuGroupId = "overview" | "sell" | "business" | "aiteam" | "setup" | "v4" | "d-overview" | "d-customers" | "d-sales" | "d-grow" | "d-team" | "d-last" | "d-main" | "d-school" | "d-results" | "d-calling" | "d-setup";
 export type CountKey = "today" | "leads" | "calls" | "chats" | "followups" | "visits" | "quotes" | "aiteam" | "finder";
 export type MenuId = "today" | "assistant" | "everything" | "map" | "money" | "leads" | "find" | "calls" | "chats" | "followups" | "visits" | "catalogue" | "quotes" | "orders" | "trips" | "dues" | "admissions" | "students" | "fees" | "notices" | "reports" | "aiteam" | "train" | "phone" | "sources" | "settings";
 export type MenuEntry = { id: MenuId; group: MenuGroupId; label: string; icon: IconKey; members: readonly string[]; /** A tab of the phone's bottom bar (the rest are in "More"). */ bar?: boolean; count?: CountKey; labelOf?: string };
@@ -399,6 +399,7 @@ export function itemFor(pathname: string, tab: string | null): { group: NavGroup
  * the business type are offered and owns the paths of all of them, so the current marker and the way back stay right. A row with no page offered is not drawn. Every page keeps its address.
  */
 export type V6Row = { id: string; label: string; icon: IconKey; pages: readonly string[]; count?: CountKey; status?: "assistant"; /** While this feature is on, these pages are not tabs of the row. */ withoutWhen?: { feature: string; pages: readonly string[] }; /** The row exists only while this feature is on (JOBS: the Jobs row). */ onlyWith?: string; /** The row leaves the menu while this feature is on (JOBS: Campaigns and Rules are jobs; their other pages move under Jobs). */ hiddenWith?: string };
+const typeRows = (...ids: string[]): V6Row[] => ids.map((id) => { const p = PAGES().find((x) => x.id === id)!; return { id, label: p.label, icon: p.icon, pages: id === "dues" ? ["money", id] : [id] }; }); // (Dues: the Money page first while it is on)
 export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly V6Row[] }[] = [
   {
     id: "d-main",
@@ -409,6 +410,17 @@ export const MENU_V6: readonly { id: MenuGroupId; label: string; rows: readonly 
       { id: "v6-jobs", label: "AI Team", icon: "jobs", pages: ["jobs", "offerconsent", "calllist", "tasks"], onlyWith: "jobs" },
       { id: "v6-myassistant", label: "My assistant", icon: "assistant", pages: ["myassistant", "train", "office"], status: "assistant" },
     ],
+  },
+  {
+    // 30 Dec 2026: the pages a business type has of its own, which no older row held (a school's; a builder's or saree shop's quotes and orders): one small group each, drawn only for the type that has the pages. A row is its page's own entry (word, icon and address).
+    id: "d-school",
+    label: "School",
+    rows: typeRows("admissions", "students", "fees", "announcements"),
+  },
+  {
+    id: "business", // (the older menu's group id, so its heading words are the ones already in the frame)
+    label: "Business",
+    rows: typeRows("quotes", "orders", "trips", "dues"),
   },
   {
     // App structure, step 1 (owner, 27 Nov 2026): what came out of the calls and chats. "Conversations" is today's Chats page (its transcripts and replies; calls are under Calling); "Performance" is the Reports page (what exists: this week, lead report, everything it did).
@@ -461,6 +473,7 @@ const CONNECT_PAGES = ["lead-sources", "connectors", "integrations", "developers
 export function menuGroupsV6(role: Role, view?: PackFrame | null, connect = false): V6Group[] {
   const pages = PAGES();
   return MENU_V6.flatMap((g): V6Group[] => {
+    if (g.id === "business" && !view) return []; // (quotes and orders: only for a business type; with none the menu is the one the product always had)
     const items = g.rows.flatMap((r): V6Item[] => {
       const features = view?.features ?? [];
       if ((r.onlyWith && !features.includes(r.onlyWith)) || (r.hiddenWith && features.includes(r.hiddenWith))) return [];

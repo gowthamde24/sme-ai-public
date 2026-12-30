@@ -21,13 +21,13 @@ describe("late fees", () => {
   it("looking changes nothing; posting asks first with the total in words", async () => {
     const a = show();
     expect(a).not.toHaveBeenCalled();
-    expect(screen.getByText("₹400.00")).toBeInTheDocument();
+    expect(screen.getByText("₹400")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Post these late fees" }));
     expect(a).not.toHaveBeenCalled();
     expect(screen.getByText(/Four hundred/i)).toBeInTheDocument();
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Post the late fees" })));
     expect(a).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status")).toHaveTextContent("Posted 2 late fees, ₹400.00 in all");
+    expect(screen.getByRole("status")).toHaveTextContent("Posted 2 late fees, ₹400 in all");
     expect(refresh).toHaveBeenCalled();
   });
   it("nothing late is said plainly and has no button", () => {

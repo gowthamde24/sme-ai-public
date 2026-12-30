@@ -22,7 +22,7 @@ describe("one student", () => {
     show();
     expect(screen.getByRole("heading", { name: "Asha (synthetic)" })).toBeInTheDocument();
     expect(screen.getByText("A-1001")).toBeInTheDocument();
-    expect(screen.getByText("Pending in all").closest("p")).toHaveTextContent("₹37,000.00");
+    expect(screen.getByText("Pending in all").closest("p")).toHaveTextContent("₹37,000");
     expect(screen.getByRole("link", { name: "Add another child of this parent" })).toHaveAttribute("href", `${BASE}/students/new?contact=${GUARDIAN}`);
   });
   it("marks a student as left on a day, with a question first", async () => {
