@@ -75,7 +75,7 @@ export function TabBar({ memberships, labels: given_labels, frame: given, email,
           const n = barNumber(i.count, counts, frame.waiting);
           const text = word(labels, `nav.tab.${i.id}`, rowWord(i, labels, own));
           return (
-            <Link key={i.id} href={hrefOf(i, current.id)} aria-current={on ? "page" : undefined} data-bar-tab={i.id} className={`${cell} ${on ? "text-brand-text" : "text-muted"}`}>
+            <Link key={i.id} always href={hrefOf(i, current.id)} aria-current={on ? "page" : undefined} data-bar-tab={i.id} className={`${cell} ${on ? "text-brand-text" : "text-muted"}`}>
               {on ? mark : null}
               <span className="relative">
                 <NavIcon name={i.icon} className="size-6" />
