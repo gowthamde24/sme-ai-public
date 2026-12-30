@@ -22,6 +22,7 @@ describe("a business type's own pages are in the side menu (30 Dec 2026)", () =>
   });
   it("a builder has Quotes, Orders, Trips and Dues; a saree shop has Quotes and Orders", () => {
     expect(group(BUILDER, "business")).toEqual(["Quotes", "Orders", "Trips", "Dues"]);
+    expect(group(pack([...BUILDER.modules], ["app_v4"]), "business")).toEqual(["Quotes", "Orders", "Trips", "Money", "Dues"]); // (the Money page, while it is on, has its own row)
     expect(group(SAREES, "business")).toEqual(["Quotes", "Orders"]);
     expect(group(BUILDER, "d-school")).toBeUndefined();
     expect(group(SAREES, "d-school")).toBeUndefined();
@@ -53,11 +54,6 @@ describe("a business type's own pages are in the side menu (30 Dec 2026)", () =>
     expect(activeV6Id(builder, `${T}/orders/trips`, null)).toBe("trips");
     expect(activeV6Id(builder, `${T}/orders`, null)).toBe("orders");
     expect(activeV6Id(builder, `${T}/dues`, null)).toBe("dues");
-  });
-  it("the Dues row goes to Money first while the Money page is on", () => {
-    const on = menuGroupsV6("owner", pack([...BUILDER.modules], ["app_v4"])).flatMap((g) => g.items).find((i) => i.id === "dues");
-    expect(on?.path).toBe("/money");
-    expect(on?.members).toEqual(["money", "dues"]);
   });
   it("⌘K already has every one of these pages (it draws the older menu's rows)", () => {
     const old = (v: PackFrame) => menuGroups("owner", v).flatMap((g) => g.items).map((i) => i.id);

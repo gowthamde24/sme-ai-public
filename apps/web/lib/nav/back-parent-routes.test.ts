@@ -32,7 +32,7 @@ describe("the back-link table against the real pages of a workspace (owner bug, 
     expect(backTarget("")).toBeNull();
   });
   it("every row of the side menu (and every page in the nav table) is a top-level destination: no back link on any of them", () => {
-    const rows = [...NAV, ...MENU_V6.flatMap((g) => g.rows)];
+    const rows = [...NAV, ...MENU_V6.flatMap((g) => g.rows ?? [])];
     for (const r of rows) {
       const p = "path" in r ? (r as { path?: string }).path : undefined;
       if (typeof p === "string" && p !== "") expect(backTarget(p.split("?")[0]), `${(r as { id: string }).id} ${p}`).toBeNull();
