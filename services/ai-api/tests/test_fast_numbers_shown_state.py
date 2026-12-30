@@ -46,8 +46,10 @@ def service_with(state: str | None, live: Any, forbidden: bool = False) -> Any:
 @pytest.fixture(autouse=True)
 def _fresh_memory() -> Any:
     kyc_service._SHOWN_CHECKED.clear()
+    kyc_service._SHOWN_VERIFIED.clear()
     yield
     kyc_service._SHOWN_CHECKED.clear()
+    kyc_service._SHOWN_VERIFIED.clear()
 
 
 def test_a_verified_or_closed_or_missing_row_never_asks_voicelink() -> None:
@@ -58,8 +60,10 @@ def test_a_verified_or_closed_or_missing_row_never_asks_voicelink() -> None:
 
 @pytest.mark.parametrize("state", ["created", "in_progress", "submitted"])
 def test_an_open_state_gets_one_live_check_per_shop_per_five_minutes(state: str) -> None:
-    svc, calls = service_with(state, lambda: {"state": "verified"})
-    assert svc.shown_as("tok", TENANT) == (True, True) and calls["n"] == 1
+    answer = {"state": "in_progress"}
+    svc, calls = service_with(state, lambda: dict(answer))
+    assert svc.shown_as("tok", TENANT) == (True, False) and calls["n"] == 1
+    answer["state"] = "verified"
     assert svc.shown_as("tok", TENANT) == (True, False) and calls["n"] == 1, "within 5 minutes: the stored state, no second live call"
     kyc_service._SHOWN_CHECKED[TENANT] -= kyc_service.LIVE_CHECK_EVERY_S + 1
     assert svc.shown_as("tok", TENANT) == (True, True) and calls["n"] == 2
@@ -102,3 +106,45 @@ def test_the_numbers_list_uses_the_stored_state_and_buying_keeps_the_live_check(
     import inspect
 
     assert "shown_as" not in inspect.getsource(kyc_service.BusinessKycService.client_for), "buying, attaching and paying keep the live check"
+
+
+
+# ---------------------------------------------------------------------------------------- review follow-ups (30 Dec 2026)
+def test_a_live_verified_answer_is_shown_for_the_window_even_when_it_could_not_be_stored() -> None:
+    """An Admin's live check says verified but may not store it (403): the next loads in the window still show verified, without another live call."""
+    svc, calls = service_with("submitted", lambda: {"state": "verified"})   # the stored row stays 'submitted'
+    assert svc.shown_as("tok", TENANT) == (True, True) and calls["n"] == 1
+    assert svc.shown_as("tok", TENANT) == (True, True) and calls["n"] == 1
+    kyc_service._SHOWN_VERIFIED[TENANT] -= kyc_service.LIVE_CHECK_EVERY_S + 1
+    kyc_service._SHOWN_CHECKED[TENANT] -= kyc_service.LIVE_CHECK_EVERY_S + 1
+    assert svc.shown_as("tok", TENANT) == (True, True) and calls["n"] == 2, "after the window: one new live check"
+
+
+def test_a_pool_that_is_shut_down_answers_the_stored_state_never_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    closed = ThreadPoolExecutor(max_workers=1)
+    closed.shutdown()
+    monkeypatch.setattr(kyc_service, "_LIVE_POOL", closed)
+    svc, _ = service_with("in_progress", lambda: {"state": "verified"})
+    assert svc.shown_as("tok", TENANT) == (True, False)
+
+
+def test_checks_that_never_started_are_dropped_after_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    monkeypatch.setattr(kyc_service, "LIVE_CHECK_WAIT_S", 0.2)
+    monkeypatch.setattr(kyc_service, "_LIVE_POOL", pool)
+    release = threading.Event()
+    hung, _ = service_with("submitted", lambda: (release.wait(5), {"state": "in_progress"})[1])
+    hung.shown_as("tok", TENANT)   # takes the only thread and hangs
+    queued = []
+    for i in range(10):
+        other = uuid.UUID(int=1000 + i)
+        svc, calls = service_with("submitted", lambda: {"state": "verified"})
+        assert svc.shown_as("tok", other) == (True, False)
+        queued.append(calls)
+    release.set()
+    pool.shutdown(wait=True)
+    assert all(c["n"] == 0 for c in queued), "the ten checks that waited behind the hung one were cancelled, not run later"
