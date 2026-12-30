@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends
 from app.assistant_knows.models import KnowsOut
 from app.assistant_knows.service import derive, not_available
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
+from app.hardening import side_reads
 from app.tenancy.models import Role
 from app.tenancy.repository import Forbidden, RepositoryError, TokenRejected
 
@@ -53,8 +54,16 @@ def knows(ctx: OwnerAdmin, runtime: RuntimeDep) -> KnowsOut:
     repo = runtime.assistant_knows
     if repo is None:
         return not_available("unavailable")
+    # fast-reads (30 Dec 2026): the four reads do not depend on each other: side by side. The fact pack decides first, with the same branches as before; the other three turn their own failure
+    # into "not known", so when the fact pack refuses they were read for nothing, never shown.
+    fact_o, training_o, profile_o, pack_o = side_reads.together(
+        lambda: repo.fact_pack(ctx.principal.token, ctx.tenant.id),
+        lambda: _training(runtime, ctx),
+        lambda: _profile(runtime, ctx),
+        lambda: _pack_id(runtime, ctx),
+    )
     try:
-        raw = repo.fact_pack(ctx.principal.token, ctx.tenant.id)
+        raw = fact_o.value()
     except TokenRejected:
         raise
     except Forbidden:
@@ -62,8 +71,8 @@ def knows(ctx: OwnerAdmin, runtime: RuntimeDep) -> KnowsOut:
     except RepositoryError as exc:
         logger.info("assistant knows: fact pack not read (%s)", exc.__class__.__name__)
         return not_available("unavailable")
-    training, training_ok = _training(runtime, ctx)
-    return derive(raw, _profile(runtime, ctx), training, training_ok=training_ok, pack_id=_pack_id(runtime, ctx))
+    training, training_ok = training_o.value()
+    return derive(raw, profile_o.value(), training, training_ok=training_ok, pack_id=pack_o.value())
 
 
 def _pack_id(runtime: Runtime, ctx: OwnerAdmin) -> str | None:
