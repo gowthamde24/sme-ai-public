@@ -303,13 +303,19 @@ def test_a_number_bought_earlier_under_the_buy_first_rule_still_shows_kyc_pendin
     client, repo, vl, kyc = world()
     client.post(f"{T}/start", headers=auth("a_owner"))
     service, restore, _ = _numbers_world(kyc)
+    import app.business_kyc.service as kyc_service
     import app.numbers.service as svc
 
+    kyc_service._SHOWN_CHECKED.clear()
     try:
         assert service.numbers("t", TENANT_A.id)[0]["state"] == "kyc_pending"
         vl.status_doc = {"documents": {}, "kyc_status": 1, "is_complete": True}
+        # fast-reads (30 Dec 2026, planner's decision): the numbers page shows the STORED verification, with one live check per shop per 5 minutes; "verified" may show a little later
+        assert service.numbers("t", TENANT_A.id)[0]["state"] == "kyc_pending", "within 5 minutes of the last live check: the stored state"
+        kyc_service._SHOWN_CHECKED.clear()   # 5 minutes later (or the worker marked it verified)
         assert service.numbers("t", TENANT_A.id)[0]["state"] == "calls_off"
     finally:
+        kyc_service._SHOWN_CHECKED.clear()
         svc.buy = restore[0]  # type: ignore[attr-defined]
 
 
