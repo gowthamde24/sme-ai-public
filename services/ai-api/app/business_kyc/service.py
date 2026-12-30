@@ -34,6 +34,7 @@ log = logging.getLogger("app.business_kyc")
 LIVE_CHECK_EVERY_S = 300.0
 LIVE_CHECK_WAIT_S = 2.5
 _SHOWN_CHECKED: dict[uuid.UUID, float] = {}
+_SHOWN_VERIFIED: dict[uuid.UUID, float] = {}   # a live "verified" for the display window (an Admin's check cannot store it)
 _SHOWN_LOCK = threading.Lock()
 _LIVE_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="kyc-live")
 MAX_FILE = 10 * 1024 * 1024
@@ -411,6 +412,10 @@ class BusinessKycService:
             return True, False
         now = time.monotonic()
         with _SHOWN_LOCK:
+            seen = _SHOWN_VERIFIED.get(tenant_id)
+            if seen is not None and now - seen < LIVE_CHECK_EVERY_S:
+                # a live check said verified a moment ago, but this member may not store it (an Admin's write is refused): shown as verified for the window, display only, until the worker stores it
+                return True, True
             last = _SHOWN_CHECKED.get(tenant_id)
             if last is not None and now - last < LIVE_CHECK_EVERY_S:
                 return True, False
@@ -418,12 +423,21 @@ class BusinessKycService:
             if len(_SHOWN_CHECKED) > 5000:
                 _SHOWN_CHECKED.clear()
                 _SHOWN_CHECKED[tenant_id] = now
-        future = _LIVE_POOL.submit(contextvars.copy_context().run, self.status, token, tenant_id)
+        future = None
         try:
-            return True, future.result(timeout=LIVE_CHECK_WAIT_S)["state"] == "verified"
+            future = _LIVE_POOL.submit(contextvars.copy_context().run, self.status, token, tenant_id)   # inside the try: a pool that is shut down answers the stored state, never a 500
+            verified = future.result(timeout=LIVE_CHECK_WAIT_S)["state"] == "verified"
         except Exception as exc:  # noqa: BLE001 - slow or failed: the stored state answers; only the class is logged
+            if future is not None:
+                future.cancel()   # a check that has not started yet is dropped instead of waiting in the queue
             log.info("business_kyc shown_as: live check not used (%s)", exc.__class__.__name__)
             return True, False
+        if verified:
+            with _SHOWN_LOCK:
+                _SHOWN_VERIFIED[tenant_id] = time.monotonic()
+                if len(_SHOWN_VERIFIED) > 5000:
+                    _SHOWN_VERIFIED.clear()
+        return True, verified
 
     def client_for(self, token: str, tenant_id: uuid.UUID) -> int | None:
         """The client number may be bought under: only when its KYC is complete."""
