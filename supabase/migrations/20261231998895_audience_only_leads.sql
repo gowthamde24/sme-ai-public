@@ -34,6 +34,10 @@
 -- patched-in-place-ok: public.workspace_search (started from its LIVE definition read on production on 30 Dec 2026, md5(prosrc) f7b7f628d6fdd712913f64fcdb59158b)
 -- patched-in-place-ok: public.admin_business_get (started from its LIVE definition read on production on 30 Dec 2026, md5(prosrc) e2d78c8e9e8fbfc92c974059323a7fa1)
 
+-- patched-in-place-ok: public.wa_ingest_inbound (started from its LIVE definition read on production on 30 Dec 2026, md5(prosrc) 2167cad46218592222e2efd516b3c879)
+-- patched-in-place-ok: public.wa_ingest_inbound_user (started from its LIVE definition read on production on 30 Dec 2026, md5(prosrc) a95f0334b626a110404f1a458a72afec)
+-- patched-in-place-ok: public.scheduler_instagram_inbound (started from its LIVE definition read on production on 30 Dec 2026, md5(prosrc) 4d3c5f350d77559a50a25d62a8d7ed29)
+
 set local lock_timeout = '5s';   -- review B8: never wait long for a lock on public.leads
 
 do $$
@@ -83,6 +87,15 @@ begin
   if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'admin_business_get') is distinct from 'e2d78c8e9e8fbfc92c974059323a7fa1' then
     raise exception '20261231998895: public.admin_business_get is not the body this migration started from (md5 e2d78c8e...): stopping';
   end if;
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'wa_ingest_inbound') is distinct from '2167cad46218592222e2efd516b3c879' then
+    raise exception '20261231998895: public.wa_ingest_inbound is not the body this migration started from (md5 2167cad4...): stopping';
+  end if;
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'wa_ingest_inbound_user') is distinct from 'a95f0334b626a110404f1a458a72afec' then
+    raise exception '20261231998895: public.wa_ingest_inbound_user is not the body this migration started from (md5 a95f0334...): stopping';
+  end if;
+  if (select md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'scheduler_instagram_inbound') is distinct from '4d3c5f350d77559a50a25d62a8d7ed29' then
+    raise exception '20261231998895: public.scheduler_instagram_inbound is not the body this migration started from (md5 4d3c5f35...): stopping';
+  end if;
 end $$;
 
 alter table public.leads add column audience_only boolean not null default false;
@@ -128,6 +141,28 @@ $f$;
 revoke all on function app.leads_audience_only_guard() from public, anon, authenticated, service_role;
 create trigger leads_audience_only_guard before insert or update on public.leads for each row execute function app.leads_audience_only_guard();
 
+-- review 2 (M1, M2): the intake functions KNOW when a message is a stop (p_optout) or the "Stop promotions" button (p_kind): they mark exactly that enquiry here, in its own
+-- transaction, and the trigger below reads the mark (it never guesses from the words or the time for WhatsApp and Instagram, and a mark names one enquiry, never another person's)
+create table workspace.enquiry_not_asking (
+  enquiry_id uuid primary key,
+  tenant_id  uuid not null references public.tenants (id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+comment on table workspace.enquiry_not_asking is 'SAFE: ids only. An enquiry that was a stop or an opt-out button (998895): it never makes a hidden campaign person a lead.';
+alter table workspace.enquiry_not_asking enable row level security;
+alter table workspace.enquiry_not_asking force row level security;
+revoke all on workspace.enquiry_not_asking from public, anon, authenticated, service_role;
+
+-- a text that is only a stop (the same words as the API's whatsapp/optout.py) or only a reply to a visit message (RESCHEDULE / CANCEL): for forms and other channels without a mark (review S3)
+create function app.text_is_only_a_stop(p_text text) returns boolean
+language sql
+immutable
+set search_path = ''
+as $f$
+  select lower(btrim(regexp_replace(coalesce(p_text, ''), '[[:punct:][:space:]]+', ' ', 'g'))) = any (array['stop', 'stop all', 'stop messages', 'stop messaging', 'stop sending', 'unsubscribe', 'opt out', 'optout', 'quit', 'remove me', 'do not message', 'dont message', 'dont send', 'बंद', 'बंद करो', 'बंद कीजिए', 'रोको', 'रुको', 'स्टॉप', 'स्टाप', 'मैसेज बंद करो', 'संदेश बंद करो', 'सदस्यता रद्द', 'अनसब्सक्राइब', 'ఆపండి', 'ఆపు', 'ఆపేయండి', 'స్టాప్', 'స్టాపు', 'మెసేజ్ ఆపండి', 'సందేశాలు ఆపండి', 'అన్‌సబ్‌స్క్రైబ్', 'ನಿಲ್ಲಿಸಿ', 'ನಿಲ್ಲಿಸು', 'ಸ್ಟಾಪ್', 'ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಿ', 'ಸಂದೇಶ ನಿಲ್ಲಿಸಿ', 'band karo', 'band kijiye', 'ruko', 'message band karo', 'aapandi', 'aapu', 'message aapandi', 'nillisi', 'nillisu', 'message nillisi', 'reschedule', 'cancel'])
+$f$;
+revoke all on function app.text_is_only_a_stop(text) from public, anon, authenticated, service_role;
+
 -- the person really asked: an enquiry (checked at commit), an arrival, an inbound call, a visit, a call outcome with interest
 create function app.lead_asked_trg() returns trigger
 language plpgsql
@@ -141,25 +176,26 @@ begin
     return null;
   end if;
   if tg_table_name = 'enquiries' then
-    v_word := upper(btrim(regexp_replace(coalesce(new.body, ''), '[[:punct:][:space:]]+', ' ', 'g')));
-    if v_word in ('STOP', 'STOP ALL', 'UNSUBSCRIBE', 'RESCHEDULE', 'CANCEL') or new.body in ('[reaction]', '[revoke]', '[button marketing stop]') then
-      return null;   -- a stop, a reply to a visit message, a reaction, a deleted message: not asking anything
+    if exists (select 1 from workspace.enquiry_not_asking x where x.enquiry_id = new.id) then
+      return null;   -- review 2: the intake marked it a stop or the opt-out button (any language, also from someone already stopped)
+    end if;
+    if app.text_is_only_a_stop(new.body) or new.body in ('[reaction]', '[revoke]') then
+      return null;   -- only a stop word, a reply to a visit message, a reaction or a deleted message: not asking anything
     end if;
     if exists (select 1 from public.leads l join public.contacts c on c.tenant_id = l.tenant_id and c.id = l.contact_id
-                where l.tenant_id = new.tenant_id and l.id = new.lead_id and (c.suppressed_at >= now() or c.erased_at is not null)) then
-      return null;   -- review B5: the stop of THIS message (suppressed in this very transaction, seen at commit) or erased: not a lead. A person stopped earlier who now asks a real
-                     -- question becomes a lead for a person to see; suppression still decides what may be sent to them (nothing automatic beyond it).
+                where l.tenant_id = new.tenant_id and l.id = new.lead_id and c.erased_at is not null) then
+      return null;   -- erased: never. A person stopped earlier who now asks a real question becomes a lead for a person to see (review B5); suppression still decides what may be sent
     end if;
   elsif tg_table_name = 'lead_arrivals' then   -- (each table's own column, read only for that table: plpgsql does not short-circuit a field of another table)
-    if new.kind not in ('first', 'again') then
-      return null;
+    if new.kind not in ('first', 'again') or app.text_is_only_a_stop(new.message) then
+      return null;   -- review 2 S3: a form whose text is only a stop word does not make them a lead
     end if;
   elsif tg_table_name = 'phone_calls' then
     if new.direction is distinct from 'inbound' then
       return null;
     end if;
-  elsif tg_table_name = 'call_requests' then   -- review B7: staff asked to call them; the campaign's and the recurring reminder's own call requests do not count
-    if new.decision_note in ('approved with the campaign', 'approved with the recurring reminder') then
+  elsif tg_table_name = 'call_requests' then   -- review B7: staff asked to call them. A campaign's or a recurring reminder's own call request is made by the WORKER (the registered
+    if app.is_scheduler() then                    -- scheduler account): review 2 S2, a mark of who made it, not a wording
       return null;
     end if;
   elsif tg_table_name = 'outcomes' then
@@ -1267,7 +1303,8 @@ begin
         if exists (select 1 from public.leads l
                     where l.tenant_id = p_tenant_id and l.company_id = v_company_id and l.archived_at is null
                       and l.status in ('new', 'in_review', 'qualified')
-                      and (v_contact_id is null or l.contact_id = v_contact_id)) then
+                      and (v_contact_id is null or l.contact_id = v_contact_id)
+                      and (v_contact_id is not null or not l.audience_only)) then   -- review 2 M3: a company-only row is not a duplicate of hidden people: it makes the company's own lead
           v_outcome := 'skipped_duplicate'; v_reason := 'existing_open_lead';
           raise exception 'row refused' using errcode = 'SM101';
         end if;
@@ -1324,7 +1361,7 @@ begin
       end;
 
       -- review B2 (998895): the row matched a person who was only on a campaign list: the import makes them a lead (visible), not a hidden duplicate
-      if v_outcome = 'skipped_duplicate' and not p_dry_run and v_company_id is not null then
+      if v_outcome = 'skipped_duplicate' and not p_dry_run and v_contact_id is not null then   -- review 2 M3: only a row that NAMES the person
         perform app.lead_became_real(p_tenant_id, l.id) from public.leads l
          where l.tenant_id = p_tenant_id and l.company_id = v_company_id and l.archived_at is null and l.audience_only
            and l.status in ('new', 'in_review', 'qualified') and (v_contact_id is null or l.contact_id = v_contact_id);
@@ -1591,6 +1628,332 @@ begin
           left join public.contacts k on k.tenant_id = p_tenant_id and k.id = l.contact_id) y), '[]'::jsonb));
 end $function$;
 
+CREATE OR REPLACE FUNCTION public.wa_ingest_inbound(p_phone_number_id text, p_wamid text, p_from text, p_profile_name text, p_kind text, p_text text, p_sent_at timestamp with time zone, p_phone_hmac text, p_hmac_version integer, p_optout boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid     uuid := auth.uid();
+  a         integrations.whatsapp_accounts;
+  v_phone   text;
+  v_norm    text;
+  c         public.contacts;
+  v_lead    uuid;
+  v_enq     uuid := gen_random_uuid();
+  v_new     boolean := false;
+  v_body    text;
+  v_name    text;
+  v_ref     text;
+  v_flagged boolean := false;
+  v_has_key boolean;
+  v_at      timestamptz;
+  v_co      uuid := gen_random_uuid();
+begin
+  if not app.is_channel_agent() then
+    perform app.wa_error('deny');
+  end if;
+  if p_wamid is null or char_length(p_wamid) not between 1 and 200 or p_from is null or p_from !~ '^[0-9]{6,15}$' or p_kind is null or p_kind !~ '^[a-z_]{2,30}$'
+     or p_optout is null or p_phone_hmac is null or not app.is_hex64(p_phone_hmac) or p_hmac_version is null or p_hmac_version not between 1 and 32
+     or char_length(coalesce(p_text, '')) > 4096 or char_length(coalesce(p_profile_name, '')) > 200 then
+    perform app.wa_error('invalid');
+  end if;
+  select * into a from integrations.whatsapp_accounts x where x.phone_number_id = coalesce(p_phone_number_id, '') and x.status = 'active';
+  if not found then
+    return jsonb_build_object('outcome', 'unknown_account');
+  end if;
+  -- one person at a time: two messages of the same NEW number at once must not make two contacts; taken BEFORE the duplicate check, so Meta's retry waits and is answered "duplicate"
+  perform pg_advisory_xact_lock(hashtextextended('wa_person:' || a.tenant_id::text || ':' || p_phone_hmac, 0));
+  -- "Not a customer" (998730), looked at under the person's lock (a press takes it too): nothing of this person is stored; a STOP is still recorded, by the hash alone,
+  -- appended even when the number is stopped already (an undo must never lift a person's own STOP)
+  if exists (select 1 from workspace.ignored_numbers i where i.tenant_id = a.tenant_id and i.phone_hmac = p_phone_hmac) then
+    if p_optout then
+      perform app.key_lock(a.tenant_id, p_phone_hmac);
+      insert into suppression.key_events (tenant_id, kind, key_hmac, key_version, event, reason) values (a.tenant_id, 'phone', p_phone_hmac, p_hmac_version::smallint, 'suppressed', 'opted_out');
+    end if;
+    return jsonb_build_object('outcome', 'ignored');
+  end if;
+  if exists (select 1 from integrations.wa_events e where e.tenant_id = a.tenant_id and e.kind = 'inbound' and e.external_id = p_wamid) then
+    return jsonb_build_object('outcome', 'duplicate');
+  end if;
+
+  v_phone := case when p_from ~ '^91[6-9][0-9]{9}$' then '+' || p_from else '+' || p_from end;
+  v_norm := app.phone_norm(v_phone);
+  v_ref := 'whatsapp:in#' || substr(encode(sha256(convert_to(p_wamid, 'UTF8')), 'hex'), 1, 24);
+  v_at := least(coalesce(p_sent_at, app.outbox_now()), app.outbox_now());
+  v_body := case when p_text is not null and btrim(p_text) <> '' and app.text_is_clean(p_text) then btrim(p_text)
+                 when p_kind = 'text' then '[message not shown]'
+                 else '[' || replace(p_kind, '_', ' ') || ']' end;
+  -- an enquiry body can hold no phone number or e-mail address (its CHECK; the number is the contact's own). A customer who writes "call me on 98765 43210" used to make the whole insert fail and the message was lost:
+  -- the contact details are taken out of the words and the rest is kept; if anything of them is left, the message is stored without its text.
+  if app.text_has_contact(v_body) then
+    v_body := btrim(regexp_replace(regexp_replace(v_body, '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+', ' ', 'g'), '\+?[0-9][0-9 ()./-]{5,}[0-9]', ' ', 'g'));
+    v_body := regexp_replace(v_body, '\s{2,}', ' ', 'g');
+    if v_body = '' or app.text_has_contact(v_body) then
+      v_body := '[message not shown]';
+    end if;
+  end if;
+
+  begin
+    select * into c from public.contacts x
+     where x.tenant_id = a.tenant_id and x.erased_at is null and x.archived_at is null and x.phone is not null and v_norm is not null and app.phone_norm(x.phone) = v_norm
+     order by x.created_at, x.id limit 1;
+    if not found then
+      v_new := true;
+      v_name := nullif(btrim(coalesce(p_profile_name, '')), '');
+      if v_name is null or not app.text_is_clean(v_name) then
+        v_name := 'WhatsApp ' || right(v_phone, 4);
+      end if;
+      -- a lead with a contact needs a company: a generic one, named after nothing personal (the profile name belongs to the CONTACT, which an erasure removes; a company is never touched by it)
+      insert into public.companies (id, tenant_id, name, created_via) values (v_co, a.tenant_id, 'WhatsApp customer ' || substr(replace(v_co::text, '-', ''), 1, 6), 'agent');
+      insert into public.contacts (id, tenant_id, company_id, full_name, phone, created_via)
+      values (gen_random_uuid(), a.tenant_id, v_co, left(v_name, 200), v_phone, 'agent') returning * into c;
+      -- on the list already (a number that asked to stop, or was erased)? it is created flagged, before anything can be sent
+      if app.key_active(a.tenant_id, 'phone', p_phone_hmac) then
+        perform app.wa_suppress_contact(a.tenant_id, c.id, app.key_reason(a.tenant_id, 'phone', p_phone_hmac)::public.suppression_reason, v_ref, v_uid);
+        v_flagged := true;
+        select * into c from public.contacts x where x.id = c.id;   -- the suppression changed the row: the consent rule below must see it
+      end if;
+      perform app.contact_keys_record(c.id, jsonb_build_object('version', p_hmac_version, 'phone', p_phone_hmac), '{}'::jsonb, v_uid, true);
+      -- "Is this a customer?" (998730): a new chat on a number that is also for private chats is asked about before anything automatic goes to it
+      if a.number_use = 'shared' then
+        insert into workspace.customer_checks (tenant_id, contact_id, state) values (a.tenant_id, c.id, 'ask') on conflict do nothing;
+      end if;
+    else
+      select exists (select 1 from suppression.contact_keys k where k.tenant_id = c.tenant_id and k.contact_id = c.id and k.phone_hmac is not null) into v_has_key;
+      if not v_has_key then
+        perform app.contact_keys_record(c.id, jsonb_build_object('version', p_hmac_version, 'phone', p_phone_hmac), '{}'::jsonb, v_uid, false);
+      end if;
+      v_flagged := c.suppressed_at is not null;
+    end if;
+
+    -- the lead: the contact's newest live one, or a new one
+    select l.id into v_lead from public.leads l where l.tenant_id = a.tenant_id and l.contact_id = c.id and l.archived_at is null order by l.created_at desc, l.id desc limit 1;
+    if v_lead is null then
+      if c.company_id is null then
+        -- an older phone-only contact: it gets a generic company so that it can have a lead
+        insert into public.companies (id, tenant_id, name, created_via) values (v_co, a.tenant_id, 'WhatsApp customer ' || substr(replace(v_co::text, '-', ''), 1, 6), 'agent');
+        update public.contacts set company_id = v_co where id = c.id returning * into c;
+      end if;
+      v_lead := gen_random_uuid();
+      insert into public.leads (id, tenant_id, company_id, contact_id, source, created_via) values (v_lead, a.tenant_id, c.company_id, c.id, 'whatsapp', 'agent');
+    end if;
+
+    -- the customer wrote to us: that is their opt-in for WhatsApp (never over a suppression)
+    if c.suppressed_at is null and c.whatsapp_consent <> 'granted' then
+      update public.contacts set whatsapp_consent = 'granted' where id = c.id;
+      insert into public.consent_events (tenant_id, contact_id, event_type, channel, basis, evidence_type, evidence_ref, recorded_by)
+      values (a.tenant_id, c.id, 'granted', 'whatsapp', 'other', 'other', v_ref, v_uid);
+    end if;
+
+    insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body, created_via, media_kind) values (v_enq, a.tenant_id, v_lead, 'whatsapp', v_at, left(v_body, 4096), 'agent', case when p_kind in ('image', 'video') then p_kind end);   -- 998871
+    if p_optout or p_kind in ('button_marketing_stop', 'reaction') then   -- 998895 review 2: THIS enquiry is a stop or an opt-out button: never a hidden person's question
+      insert into workspace.enquiry_not_asking (enquiry_id, tenant_id) values (v_enq, a.tenant_id) on conflict do nothing;
+    end if;
+
+    if p_optout then
+      perform app.wa_suppress_contact(a.tenant_id, c.id, 'opted_out', v_ref, v_uid);
+      v_flagged := true;
+    end if;
+    if p_kind = 'button_marketing_stop' then
+      perform app.marketing_consent_withdraw_system(a.tenant_id, c.id, 'stop_button');
+    end if;
+  exception when sqlstate 'SM401' then
+    return jsonb_build_object('outcome', 'gate_closed');
+  end;
+
+  insert into integrations.wa_events (tenant_id, kind, external_id) values (a.tenant_id, 'inbound', p_wamid);
+  perform app.write_audit_event(a.tenant_id, 'whatsapp.inbound', 'enquiry', v_enq, null,
+    jsonb_build_object('new_contact', v_new, 'optout', p_optout, 'kind', p_kind, 'flagged', v_flagged));
+  return jsonb_build_object('outcome', 'stored', 'tenant_id', a.tenant_id, 'contact_id', c.id, 'lead_id', v_lead, 'enquiry_id', v_enq, 'new_contact', v_new, 'optout', p_optout, 'flagged', v_flagged);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.wa_ingest_inbound_user(p_phone_number_id text, p_wamid text, p_profile_name text, p_kind text, p_text text, p_sent_at timestamp with time zone, p_user_hmac text, p_hmac_version integer, p_optout boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid     uuid := auth.uid();
+  a         integrations.whatsapp_accounts;
+  c         public.contacts;
+  v_lead    uuid;
+  v_enq     uuid := gen_random_uuid();
+  v_new     boolean := false;
+  v_body    text;
+  v_name    text;
+  v_ref     text;
+  v_flagged boolean := false;
+  v_at      timestamptz;
+  v_co      uuid := gen_random_uuid();
+begin
+  if not app.is_channel_agent() then
+    perform app.wa_error('deny');
+  end if;
+  if p_wamid is null or char_length(p_wamid) not between 1 and 200 or p_kind is null or p_kind !~ '^[a-z_]{2,30}$'
+     or p_optout is null or p_user_hmac is null or not app.is_hex64(p_user_hmac) or p_hmac_version is null or p_hmac_version not between 1 and 32
+     or char_length(coalesce(p_text, '')) > 4096 or char_length(coalesce(p_profile_name, '')) > 200 then
+    perform app.wa_error('invalid');
+  end if;
+  select * into a from integrations.whatsapp_accounts x where x.phone_number_id = coalesce(p_phone_number_id, '') and x.status = 'active';
+  if not found then
+    return jsonb_build_object('outcome', 'unknown_account');
+  end if;
+  -- one person at a time: two messages of the same new person at once ("Hi" + "price?", or Meta's retry) must not make two contacts. Taken BEFORE the duplicate check, so a retry waits and then sees it.
+  perform pg_advisory_xact_lock(hashtextextended('wa_person:' || a.tenant_id::text || ':' || p_user_hmac, 0));
+  if exists (select 1 from integrations.wa_events e where e.tenant_id = a.tenant_id and e.kind = 'inbound' and e.external_id = p_wamid) then
+    return jsonb_build_object('outcome', 'duplicate');
+  end if;
+
+  v_ref := 'whatsapp:in#' || substr(encode(sha256(convert_to(p_wamid, 'UTF8')), 'hex'), 1, 24);
+  v_at := least(coalesce(p_sent_at, app.outbox_now()), app.outbox_now());
+  v_body := case when p_text is not null and btrim(p_text) <> '' and app.text_is_clean(p_text) then btrim(p_text)
+                 when p_kind = 'text' then '[message not shown]'
+                 else '[' || replace(p_kind, '_', ' ') || ']' end;
+  -- an enquiry body can hold no phone number or e-mail address (its CHECK; the number is the contact's own). A customer who writes "call me on 98765 43210" used to make the whole insert fail and the message was lost:
+  -- the contact details are taken out of the words and the rest is kept; if anything of them is left, the message is stored without its text.
+  if app.text_has_contact(v_body) then
+    v_body := btrim(regexp_replace(regexp_replace(v_body, '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+', ' ', 'g'), '\+?[0-9][0-9 ()./-]{5,}[0-9]', ' ', 'g'));
+    v_body := regexp_replace(v_body, '\s{2,}', ' ', 'g');
+    if v_body = '' or app.text_has_contact(v_body) then
+      v_body := '[message not shown]';
+    end if;
+  end if;
+
+
+  begin
+    -- the person: the live contact without a number or an address that holds this key (a contact WITH a number is that number's person, matched by wa_ingest_inbound)
+    select x.* into c from suppression.contact_keys k join public.contacts x on x.tenant_id = k.tenant_id and x.id = k.contact_id
+     where k.tenant_id = a.tenant_id and k.phone_hmac = p_user_hmac and x.phone is null and x.email is null and x.erased_at is null and x.archived_at is null
+     order by x.created_at, x.id limit 1;
+    if not found then
+      v_new := true;
+      v_name := nullif(btrim(coalesce(p_profile_name, '')), '');
+      if v_name is null or not app.text_is_clean(v_name) then
+        v_name := 'WhatsApp customer';
+      end if;
+      insert into public.companies (id, tenant_id, name, created_via) values (v_co, a.tenant_id, 'WhatsApp customer ' || substr(replace(v_co::text, '-', ''), 1, 6), 'agent');
+      insert into public.contacts (id, tenant_id, company_id, full_name, created_via)
+      values (gen_random_uuid(), a.tenant_id, v_co, left(v_name, 200), 'agent') returning * into c;
+      -- the key goes straight in (app.contact_keys_record refuses a phone key for a contact without a phone, rightly: this is not a phone's key)
+      insert into suppression.contact_keys (tenant_id, contact_id, phone_hmac, key_version, recorded_by) values (a.tenant_id, c.id, p_user_hmac, p_hmac_version, v_uid);
+      -- "Is this a customer?" (998730): asked about too (nothing automatic, no AI reading); "Not a customer" cannot ignore them yet (Meta gives no number)
+      if a.number_use = 'shared' then
+        insert into workspace.customer_checks (tenant_id, contact_id, state) values (a.tenant_id, c.id, 'ask') on conflict do nothing;
+      end if;
+      -- stopped or erased before? created stopped, before anything else can happen
+      if app.key_active(a.tenant_id, 'phone', p_user_hmac) then
+        perform app.wa_suppress_contact(a.tenant_id, c.id, app.key_reason(a.tenant_id, 'phone', p_user_hmac)::public.suppression_reason, v_ref, v_uid);
+        v_flagged := true;
+        select * into c from public.contacts x where x.id = c.id;
+      end if;
+    else
+      v_flagged := c.suppressed_at is not null;
+    end if;
+
+    select l.id into v_lead from public.leads l where l.tenant_id = a.tenant_id and l.contact_id = c.id and l.archived_at is null order by l.created_at desc, l.id desc limit 1;
+    if v_lead is null then
+      v_lead := gen_random_uuid();
+      insert into public.leads (id, tenant_id, company_id, contact_id, source, created_via) values (v_lead, a.tenant_id, c.company_id, c.id, 'whatsapp', 'agent');
+    end if;
+
+    -- NO consent of any kind: nothing may be sent to a person this business cannot see the number of
+
+    insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body, created_via, media_kind) values (v_enq, a.tenant_id, v_lead, 'whatsapp', v_at, left(v_body, 4096), 'agent', case when p_kind in ('image', 'video') then p_kind end);   -- 998871
+    if p_optout or p_kind in ('button_marketing_stop', 'reaction') then   -- 998895 review 2: THIS enquiry is a stop or an opt-out button: never a hidden person's question
+      insert into workspace.enquiry_not_asking (enquiry_id, tenant_id) values (v_enq, a.tenant_id) on conflict do nothing;
+    end if;
+
+    if p_optout and not v_flagged then
+      perform app.wa_suppress_contact(a.tenant_id, c.id, 'opted_out', v_ref, v_uid);
+      v_flagged := true;
+    end if;
+  exception when sqlstate 'SM401' then
+    return jsonb_build_object('outcome', 'gate_closed');
+  end;
+
+  insert into integrations.wa_events (tenant_id, kind, external_id) values (a.tenant_id, 'inbound', p_wamid);
+  perform app.write_audit_event(a.tenant_id, 'whatsapp.inbound', 'enquiry', v_enq, null,
+    jsonb_build_object('new_contact', v_new, 'optout', p_optout, 'kind', p_kind, 'flagged', v_flagged, 'no_number', true));
+  return jsonb_build_object('outcome', 'stored', 'tenant_id', a.tenant_id, 'contact_id', c.id, 'lead_id', v_lead, 'enquiry_id', v_enq, 'new_contact', v_new, 'optout', p_optout, 'flagged', v_flagged,
+                            'no_number', true);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.scheduler_instagram_inbound(p_ig_id text, p_mid text, p_from text, p_kind text, p_text text, p_sent_at timestamp with time zone, p_optout boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  a         integrations.instagram_connections;
+  per       integrations.instagram_people;
+  c         public.contacts;
+  v_lead    uuid;
+  v_company uuid;
+  v_contact uuid;
+  v_enq     uuid := gen_random_uuid();
+  v_new     boolean := false;
+  v_at      timestamptz := least(coalesce(p_sent_at, app.outbox_now()), app.outbox_now());
+  v_ref     text;
+begin
+  perform app.instagram_scheduler_gate();
+  if p_ig_id is null or p_ig_id !~ '^[0-9]{1,32}$' or p_mid is null or char_length(p_mid) not between 1 and 600 or p_from is null or p_from !~ '^[0-9]{1,32}$' or p_from = p_ig_id
+     or p_kind is null or p_kind !~ '^[a-z_]{2,30}$' or p_optout is null or char_length(coalesce(p_text, '')) > 4096 then
+    perform app.instagram_error('invalid');
+  end if;
+  select * into a from integrations.instagram_connections x where x.ig_id = p_ig_id and x.status in ('connected', 'needs_attention');
+  if not found then
+    return jsonb_build_object('outcome', 'unknown_account');
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('instagram_person:' || a.tenant_id::text || ':' || p_from, 0));
+  if exists (select 1 from integrations.instagram_events e where e.tenant_id = a.tenant_id and e.mid = p_mid) then
+    return jsonb_build_object('outcome', 'duplicate');
+  end if;
+  v_ref := 'instagram:in#' || substr(encode(sha256(convert_to(p_mid, 'UTF8')), 'hex'), 1, 24);
+  begin
+    select * into per from integrations.instagram_people x where x.tenant_id = a.tenant_id and x.ig_id = p_ig_id and x.igsid = p_from;
+    if found then
+      select * into c from public.contacts x where x.tenant_id = a.tenant_id and x.id = per.contact_id;
+    end if;
+    if per.id is null or c.id is null or c.erased_at is not null then
+      v_new := true;
+      v_company := gen_random_uuid();
+      v_contact := gen_random_uuid();
+      -- no phone and no e-mail: Instagram gives neither. The company is a generic one named after nothing personal (an erasure never touches a company)
+      insert into public.companies (id, tenant_id, name, created_via) values (v_company, a.tenant_id, 'Instagram customer ' || substr(replace(v_company::text, '-', ''), 1, 6), 'agent');
+      insert into public.contacts (id, tenant_id, company_id, full_name, created_via) values (v_contact, a.tenant_id, v_company, 'Instagram ' || right(p_from, 4), 'agent') returning * into c;
+    end if;
+    -- the lead: the contact's newest live one, or a new one
+    select l.id into v_lead from public.leads l where l.tenant_id = a.tenant_id and l.contact_id = c.id and l.archived_at is null order by l.created_at desc, l.id desc limit 1;
+    if v_lead is null then
+      v_lead := gen_random_uuid();
+      insert into public.leads (id, tenant_id, company_id, contact_id, source, created_via) values (v_lead, a.tenant_id, c.company_id, c.id, 'instagram_dm', 'agent');
+    end if;
+    insert into integrations.instagram_people as p (tenant_id, ig_id, igsid, contact_id, lead_id, last_inbound_at) values (a.tenant_id, p_ig_id, p_from, c.id, v_lead, v_at)
+    on conflict (tenant_id, ig_id, igsid) do update set contact_id = excluded.contact_id, lead_id = excluded.lead_id, last_inbound_at = greatest(p.last_inbound_at, excluded.last_inbound_at)
+    returning * into per;
+    insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body, created_via) values (v_enq, a.tenant_id, v_lead, 'instagram', v_at, app.instagram_body(p_text, p_kind), 'agent');
+    if p_optout or p_kind in ('reaction') then   -- 998895 review 2: THIS enquiry is a stop or an opt-out button: never a hidden person's question
+      insert into workspace.enquiry_not_asking (enquiry_id, tenant_id) values (v_enq, a.tenant_id) on conflict do nothing;
+    end if;
+    if p_optout then
+      perform app.wa_suppress_contact(a.tenant_id, c.id, 'opted_out', v_ref, auth.uid());
+    end if;
+  exception when sqlstate 'SM401' then
+    return jsonb_build_object('outcome', 'gate_closed');
+  end;
+  insert into integrations.instagram_events (tenant_id, mid, enquiry_id) values (a.tenant_id, p_mid, v_enq);
+  update integrations.instagram_connections set last_message_at = greatest(last_message_at, v_at) where tenant_id = a.tenant_id;
+  perform app.write_audit_event(a.tenant_id, 'instagram.inbound', 'enquiry', v_enq, null, jsonb_build_object('new_contact', v_new, 'optout', p_optout, 'kind', p_kind));
+  return jsonb_build_object('outcome', 'stored', 'tenant_id', a.tenant_id, 'contact_id', c.id, 'lead_id', v_lead, 'enquiry_id', v_enq, 'new_contact', v_new, 'optout', p_optout, 'need_name', per.username is null);
+end;
+$function$;
+
 -- backfill: existing campaign leads with status new, no owner, not archived, nothing asked (no trigger reacts to false -> true: no webhook, no alert, no CRM push)
 update public.leads l set audience_only = true
  where l.source = 'campaign' and l.status = 'new' and l.owner_user_id is null and l.archived_at is null and l.became_lead_at is null and not l.audience_only
@@ -1598,4 +1961,12 @@ update public.leads l set audience_only = true
    and not exists (select 1 from public.lead_arrivals a where a.tenant_id = l.tenant_id and a.lead_id = l.id and a.kind in ('first', 'again'))
    and not exists (select 1 from public.phone_calls c where c.tenant_id = l.tenant_id and c.lead_id = l.id and c.direction = 'inbound')
    and not exists (select 1 from public.store_visits v where v.tenant_id = l.tenant_id and v.lead_id = l.id)
-   and not exists (select 1 from public.outcomes o where o.tenant_id = l.tenant_id and o.lead_id = l.id and o.category in ('interested', 'visit_booked', 'order_likely', 'call_back_later'));
+   and not exists (select 1 from public.outcomes o where o.tenant_id = l.tenant_id and o.lead_id = l.id and o.category in ('interested', 'visit_booked', 'order_likely', 'call_back_later'))
+   -- review 2 S1: and nothing staff did for them as a lead
+   and not exists (select 1 from public.quotes x where x.tenant_id = l.tenant_id and x.lead_id = l.id)
+   and not exists (select 1 from public.orders x where x.tenant_id = l.tenant_id and x.lead_id = l.id)
+   and not exists (select 1 from public.material_quotes x where x.tenant_id = l.tenant_id and x.lead_id = l.id)
+   and not exists (select 1 from public.price_asks x where x.tenant_id = l.tenant_id and x.lead_id = l.id)
+   and not exists (select 1 from public.followup_drafts x where x.tenant_id = l.tenant_id and x.lead_id = l.id)
+   and not exists (select 1 from public.call_requests x where x.tenant_id = l.tenant_id and x.lead_id = l.id
+                    and not exists (select 1 from public.call_list_items i where i.tenant_id = x.tenant_id and i.call_request_id = x.id));

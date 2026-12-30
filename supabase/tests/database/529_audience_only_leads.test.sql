@@ -4,6 +4,13 @@ begin;
 select no_plan();
 select tests.seed_two_tenants();
 select tests.seed_crm();
+-- the WhatsApp channel (as 478): the REAL intake function is used below
+insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
+select tests.uid('channel'), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'channel@staff.test', now(), jsonb_build_object('display_name', 'channel'), now(), now();
+select app.operator_register_channel_agent('channel@staff.test');
+select app.operator_register_scheduler('outsider@test.local');
+insert into integrations.whatsapp_accounts (tenant_id, waba_id, phone_number_id, coexistence, token_ref, status, created_by)
+values (tests.tid('a'), '100000000000009', '200000000000001', true, 'default', 'active', tests.uid('a_owner'));
 
 -- B1 (review): a MEMBER changes the status or the owner of an audience-only lead, with the REAL webhook queue (before the spies below)
 create function pg_temp.q0(p_user text, p_sql text) returns text language plpgsql as $$
@@ -57,16 +64,11 @@ select is(pg_temp.camp('p1'), (select id from l where k = 'p1'), 'A6 a second ca
 select is(pg_temp.ao((select id from l where k = 'p1')), true, 'A7 and it stays audience_only');
 
 -- B. it stays audience_only for what is not asking
-select pg_temp.asks((select id from l where k = 'p1'), w) from unnest(array['STOP', ' stop! ', 'RESCHEDULE', 'Cancel', '[reaction]', '[revoke]', '[button marketing stop]']) w;
-select is(pg_temp.ao((select id from l where k = 'p1')), true, 'B1 STOP, RESCHEDULE, CANCEL, a reaction, a deleted message, the stop button: still not a lead');
+select pg_temp.asks((select id from l where k = 'p1'), w) from unnest(array['STOP', ' stop! ', 'ఆపండి', 'band karo', 'RESCHEDULE', 'Cancel', '[reaction]', '[revoke]']) w;
+select is(pg_temp.ao((select id from l where k = 'p1')), true, 'B1 only a stop word (any of the API''s), RESCHEDULE, CANCEL, a reaction, a deleted message: still not a lead (the stop BUTTON: W1, through the real intake)');
 select is(pg_temp.sent((select id from l where k = 'p1')), '-', 'B2 and nothing went out');
--- the STOP arrives: the message and the suppression in ONE transaction (as wa_ingest_inbound does), checked at commit
-insert into public.enquiries (id, tenant_id, lead_id, channel, received_at, body) values (gen_random_uuid(), tests.tid('a'), (select id from l where k = 'p1'), 'whatsapp', now(), 'Please stop sending these');
-update public.contacts set suppressed_at = now(), suppression_reason = 'opted_out' where id = tests.rid('p1');
-set constraints public.enquiries_lead_asked immediate;
-set constraints public.enquiries_lead_asked deferred;
-select is(pg_temp.ao((select id from l where k = 'p1')), true, 'B3 the stop itself (suppressed in the same transaction as its message) never makes a lead');
-select is(pg_temp.sent((select id from l where k = 'p1')), '-', 'B4 no alert, no webhook for a STOP');
+-- (a stop with suppression in the same transaction, any language, also from someone already stopped: W2-W4, through the real intake and its mark)
+
 insert into public.outcomes (tenant_id, contact_id, lead_id, kind, source_id, outcome, category, recorded_by_kind, occurred_at)
 values (tests.tid('a'), tests.rid('p1'), (select id from l where k = 'p1'), 'call', gen_random_uuid(), 'negative', 'not_interested', 'person', now());
 select is(pg_temp.ao((select id from l where k = 'p1')), true, 'B5 a call outcome without interest: still not a lead');
@@ -112,9 +114,12 @@ select is((select count(*)::int from pg_temp.went where event = 'lead.created' a
 -- B7 (review): staff ask to call them: a lead; the campaign's own call request does not count
 select pg_temp.person(k) from unnest(array['r1', 'r2']) k;
 insert into l select k, pg_temp.camp(k) from unnest(array['r1', 'r2']) k;
+-- the worker makes a campaign's / recurring reminder's call request (signed in as the registered scheduler account): the mark is WHO made it, not a wording (review 2 S2)
+select set_config('request.jwt.claim.sub', tests.uid('outsider')::text, true), set_config('request.jwt.claims', json_build_object('sub', tests.uid('outsider'), 'role', 'authenticated')::text, true);
 insert into public.call_requests (id, tenant_id, lead_id, contact_id, company_id, reason, script_draft, language, status, request_sha256, requested_by, decided_by, decided_at, decision_note)
-values (gen_random_uuid(), tests.tid('a'), (select id from l where k = 'r1'), tests.rid('r1'), tests.rid('a_company'), 'Reminder campaign', 'Hello', 'en', 'approved', repeat('1', 64), tests.uid('a_owner'), tests.uid('a_owner'), now(), 'approved with the campaign');
-select is(pg_temp.ao((select id from l where k = 'r1')), true, 'R1 the campaign''s own call request: still not a lead');
+values (gen_random_uuid(), tests.tid('a'), (select id from l where k = 'r1'), tests.rid('r1'), tests.rid('a_company'), 'Reminder campaign: no reply after step 1', 'Hello', 'en', 'approved', repeat('1', 64), tests.uid('outsider'), tests.uid('a_owner'), now(), 'any words at all');
+select set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true);
+select is(pg_temp.ao((select id from l where k = 'r1')), true, 'R1 a call request the WORKER made (campaign / recurring reminder): still not a lead');
 insert into public.call_requests (id, tenant_id, lead_id, contact_id, company_id, reason, script_draft, language, status, request_sha256, requested_by)
 values (gen_random_uuid(), tests.tid('a'), (select id from l where k = 'r2'), tests.rid('r2'), tests.rid('a_company'), 'Asked about admissions', 'Hello', 'en', 'requested', repeat('2', 64), tests.uid('a_sales'));
 select is(pg_temp.ao((select id from l where k = 'r2')), false, 'R2 staff ask to call them: a lead now');
@@ -133,6 +138,53 @@ select is(pg_temp.ao((select id from l where k = 'i1')), false, 'I1 an import of
 -- B4 (review): new by when it became a lead
 select is((select lead_at = became_lead_at from public.leads where id = (select id from l where k = 'p2')), true, 'T1 lead_at is the moment it became a lead');
 select is((select lead_at = created_at from public.leads where id = (select id from l where k = 'p1')), true, 'T2 and while it is not one, its creation');
+
+-- W (review 2, M1 / M2): the REAL WhatsApp intake marks a stop or the opt-out button; the mark, not the words or the time, keeps them hidden
+create function pg_temp.h(p text) returns text language sql immutable as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+create function pg_temp.wa(p_from text, p_kind text, p_text text, p_optout boolean) returns text language plpgsql as $$
+declare v text;
+begin
+  perform tests.as_aal('aal1');
+  v := tests.scalar_as(tests.uid('channel'), format($q$select public.wa_ingest_inbound('200000000000001', %L, %L, 'Parent', %L, %L, now()::timestamptz, %L, 1, %L) ->> 'outcome'$q$,
+                       'w.' || p_from || '.' || md5(random()::text), p_from, p_kind, p_text, pg_temp.h(p_from), p_optout));
+  set constraints public.enquiries_lead_asked immediate;   -- what the commit does
+  set constraints public.enquiries_lead_asked deferred;
+  return v;
+exception when others then return 'ERR:' || sqlstate;
+end $$;
+create function pg_temp.wperson(p_id text, p_phone text) returns uuid language plpgsql as $$
+begin
+  insert into public.contacts (id, tenant_id, company_id, full_name, phone) values (tests.rid(p_id), tests.tid('a'), tests.rid('a_company'), 'Parent ' || p_id, '+' || p_phone);
+  return app.contact_lead(tests.tid('a'), tests.rid(p_id), 'campaign');
+end $$;
+insert into l select k, pg_temp.wperson(k, ph) from (values ('w1', '0011000071'), ('w2', '0011000072'), ('w4', '0011000074'), ('w5', '0011000075')) v(k, ph);
+select is(pg_temp.wa('0011000071', 'button_marketing_stop', 'Stop promotions', false), 'stored', 'W0 the intake stores the opt-out button tap (with the button''s words)');
+select is(pg_temp.ao((select id from l where k = 'w1')), true, 'W1 "Stop promotions" (its words, any language): never a new lead');
+select is(pg_temp.wa('0011000072', 'text', 'ఆపండి', true), 'stored', 'W2a ఆపండి (a stop the API knows)');
+select is(pg_temp.ao((select id from l where k = 'w2')), true, 'W2 a stop in Telugu: never a new lead');
+select is(pg_temp.wa('0011000072', 'text', 'ఆపండి', true), 'stored', 'W3a ఆపండి again, now already stopped');
+select is(pg_temp.ao((select id from l where k = 'w2')), true, 'W3 a second stop: still never a new lead');
+update public.contacts set suppressed_at = now() - interval '1 day', suppression_reason = 'opted_out' where id = tests.rid('w4');
+select is(pg_temp.wa('0011000074', 'text', 'ఆపండి', true), 'stored', 'W4a stopped by staff earlier, then their first ఆపండి');
+select is(pg_temp.ao((select id from l where k = 'w4')), true, 'W4 still never a new lead');
+select is(pg_temp.wa('0011000075', 'text', 'When does the school open after the holiday?', false), 'stored', 'W5a a real question through the intake');
+select is(pg_temp.ao((select id from l where k = 'w5')), false, 'W5 a real question: a lead now');
+select is((select count(*)::int from workspace.enquiry_not_asking x join public.enquiries e on e.id = x.enquiry_id where e.lead_id in (select id from l where k in ('w1', 'w2', 'w4'))), 4,
+          'W6 the intake marked exactly the four stops (one per message, nobody else''s)');
+
+-- M3 (review 2): a company-only import row never unhides the company's hidden people; it makes the company's own lead
+insert into public.companies (id, tenant_id, name) values (tests.rid('zeta'), tests.tid('a'), 'Bright School Zeta');
+insert into public.contacts (id, tenant_id, company_id, full_name, phone) values (tests.rid('z1'), tests.tid('a'), tests.rid('zeta'), 'Parent z1', '+0011000081'), (tests.rid('z2'), tests.tid('a'), tests.rid('zeta'), 'Parent z2', '+0011000082');
+insert into l select k, app.contact_lead(tests.tid('a'), tests.rid(k), 'campaign') from unnest(array['z1', 'z2']) k;
+select pg_temp.q('a_owner', format($q$select public.import_lead_rows(%L, %L, %L::jsonb)::text$q$, tests.tid('a'), gen_random_uuid(), jsonb_build_array(jsonb_build_object('company_name', 'Bright School Zeta'))::text));
+select is((select string_agg(audience_only::text, ',') from public.leads where id in (select id from l where k in ('z1', 'z2'))), 'true,true', 'M3a the two hidden parents stay hidden');
+select is((select count(*)::int from public.leads where company_id = tests.rid('zeta') and contact_id is null and not audience_only), 1, 'M3b the company gets its own lead');
+
+-- S3 (review 2): a form whose text is only a stop word does not make them a lead
+select pg_temp.person('f1');
+insert into l values ('f1', pg_temp.camp('f1'));
+insert into public.lead_arrivals (tenant_id, lead_id, contact_id, source_tag, kind, message) values (tests.tid('a'), (select id from l where k = 'f1'), tests.rid('f1'), 'website_form', 'first', 'STOP');
+select is(pg_temp.ao((select id from l where k = 'f1')), true, 'S3 a form with only "STOP": still not a lead');
 
 -- E. who was a lead before stays exactly as before
 select pg_temp.person('e1');
