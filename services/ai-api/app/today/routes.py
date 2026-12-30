@@ -25,7 +25,7 @@ from app.auth.deps import (
     require_tenant_role,
 )
 from app.errors import ApiError
-from app.hardening import admission
+from app.hardening import admission, side_reads
 from app.tenancy.models import Role
 from app.today import morning, service
 from app.today.models import (
@@ -54,48 +54,83 @@ def _repo(runtime: Runtime) -> Any:
     return runtime.today
 
 
-def _attach_numbers(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None:
+_CALL_BACK_ROLES = (Role.OWNER, Role.ADMIN, Role.SALES)
+
+
+def _phone_call_ids(rows: Any, kinds: tuple[str, ...] | None = None) -> list[uuid.UUID]:
+    """The call ids of the raw waiting rows about a phone call (of these kinds), in their order. Asked BEFORE the rows are shaped, so the reads can start beside the name look-up; the answers are
+    applied to the shaped items only, so a row the shaping leaves out only adds an id that is never used."""
+    out: list[uuid.UUID] = []
+    for row in rows if isinstance(rows, list) else []:
+        target = row.get("target") if isinstance(row, dict) else None
+        if isinstance(target, dict) and target.get("type") == "phone_call" and (kinds is None or row.get("kind") in kinds):
+            try:
+                out.append(uuid.UUID(str(target.get("id"))))
+            except ValueError:
+                continue
+    return out
+
+
+def _apply_numbers(runtime: Runtime, ctx: TenantContext, out: TodayOut, numbers: dict[uuid.UUID, Any] | None) -> None:
     """The numbers kept for the calls somebody must return (migration 20261231995200): Owner, Admin, Sales only; no number is no change to the screen."""
-    if runtime.calls is None or ctx.role not in (Role.OWNER, Role.ADMIN, Role.SALES):
+    if runtime.calls is None or ctx.role not in _CALL_BACK_ROLES or numbers is None:
         return
-    items = [i for i in out.needs_you if i.kind in service.CALL_BACK_KINDS and i.target.type == "phone_call"]
-    if not items:
+    for item in out.needs_you:
+        if item.kind in service.CALL_BACK_KINDS and item.target.type == "phone_call":
+            item.call_back = numbers.get(item.target.id)
+
+
+def _apply_test_calls(needs: list[NeedsYouItem], tests: set[uuid.UUID] | None) -> None:
+    """Audit 22 Dec (item 25): a to-do made from a test call stays listed, marked `from_test_call`."""
+    if tests is None:
         return
-    numbers = runtime.calls.call_back_numbers(ctx.principal.token, ctx.tenant.id, [i.target.id for i in items])
-    for item in items:
-        item.call_back = numbers.get(item.target.id)
+    for item in needs:
+        if item.target.type == "phone_call":
+            item.from_test_call = item.target.id in tests
 
 
 def _attach_test_calls(runtime: Runtime, ctx: TenantContext, needs: list[NeedsYouItem]) -> None:
     service.mark_test_calls(runtime.calls, ctx.principal.token, ctx.tenant.id, needs)
 
 
-def _attach_sent_on_request(runtime: Runtime, ctx: TenantContext, out: TodayOut) -> None:
-    """"3 sent on request today": one server sentence, only for Owner, Admin and Sales, only while SEND_ON_REQUEST is on and at least one went (or was queued) today. A failing read leaves Today as it was."""
+def _sent_on_request_count(runtime: Runtime, ctx: TenantContext) -> int | None:
+    """"3 sent on request today": only for Owner, Admin and Sales, only while SEND_ON_REQUEST is on. A failing read is None: Today stays as it was."""
     repo = getattr(runtime, "send_on_request", None)
-    if repo is None or ctx.role not in (Role.OWNER, Role.ADMIN, Role.SALES):
-        return
+    if repo is None or ctx.role not in _CALL_BACK_ROLES:
+        return None
     try:
-        n = int(repo.today_count(ctx.principal.token, ctx.tenant.id))
+        return int(repo.today_count(ctx.principal.token, ctx.tenant.id))
     except Exception:  # noqa: BLE001 - Today never fails because of a count
-        return
-    if n > 0:
-        out.sent_on_request = SentOnRequestLine(count=n, sentence=f"{n} sent on request today")
+        return None
 
 
 @router.get("/today", response_model=TodayOut)
 def get_today(ctx: AnyMember, runtime: RuntimeDep) -> TodayOut:
     """What waits for the caller, money held on closed orders, open orders, the last five steps.
 
-    Shaped by the caller's role (the database decides what each role may read).
+    Shaped by the caller's role (the database decides what each role may read). fast-reads (30 Dec 2026): the reads that do not depend on each other run side by side
+    (app/hardening/side_reads.py); the answer is the same as when they ran one after another.
     """
-    raw = _repo(runtime).today_summary(ctx.principal.token, ctx.tenant.id)
-    if isinstance(raw, dict):
-        service.name_people(runtime, ctx.principal.token, ctx.tenant.id, raw.get("needs_you"))
+    token, tenant_id = ctx.principal.token, ctx.tenant.id
+    repo = _repo(runtime)
+    summary, sent = side_reads.together(lambda: repo.today_summary(token, tenant_id), lambda: _sent_on_request_count(runtime, ctx))
+    raw = summary.value()
+    rows = raw.get("needs_you") if isinstance(raw, dict) else None
+    calls = runtime.calls
+    every_call = _phone_call_ids(rows)
+    call_backs = _phone_call_ids(rows, service.CALL_BACK_KINDS)
+    named, numbers, tests = side_reads.together(
+        lambda: service.name_people(runtime, token, tenant_id, rows) if isinstance(raw, dict) else None,
+        lambda: (calls.call_back_numbers(token, tenant_id, call_backs) if call_backs else None) if calls is not None and ctx.role in _CALL_BACK_ROLES else None,
+        lambda: (calls.test_call_ids(token, tenant_id, every_call) if every_call else None) if calls is not None else None,
+    )
+    named.value()
     out = service.shape_today(raw)
-    _attach_numbers(runtime, ctx, out)
-    _attach_test_calls(runtime, ctx, out.needs_you)
-    _attach_sent_on_request(runtime, ctx, out)
+    _apply_numbers(runtime, ctx, out, numbers.value())
+    _apply_test_calls(out.needs_you, tests.value())
+    n = sent.value()
+    if n is not None and n > 0:
+        out.sent_on_request = SentOnRequestLine(count=n, sentence=f"{n} sent on request today")
     return out
 
 
