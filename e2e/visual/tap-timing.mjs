@@ -18,8 +18,8 @@ const arg = (name, fallback) => {
 const RUNS = Number(arg("runs", "3"));
 const ONLY = arg("only", "")?.split(",").filter(Boolean);
 const BASE = `/app/tenants/${TENANT}`;
-// the pages this business type of the invented backend has in its menu (Calls, Lead desk, Billing and My assistant belong to other packs or switches)
-const PAGES = ["review", "chats", "calls", "lead-desk", "visits", "report", "phone-number", "settings", "billing", "my-assistant", "call-list", "followups", "quotes"].filter((p) => !ONLY.length || ONLY.includes(p));
+// the pages of the invented backend's menu with the v6 flags; TAP_PAGES=a,b picks others (the id of the business's own page: its workspace id is Today)
+const PAGES = process.env.TAP_PAGES ? process.env.TAP_PAGES.split(",") : ["review", "chats", "calls", "lead-desk", "visits", "report", "phone-number", "settings", "billing", "my-assistant", "call-list", "followups", "quotes"].filter((p) => !ONLY.length || ONLY.includes(p));
 const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null);
 
 const app = await startApp({ build: !process.argv.includes("--no-build"), log: "tap-timing", env: { DESIGN_V6: "1", APP_V4: "1", CALLS_OPEN: "1", JOBS: "1", TEACH_SCREENS: "1", FILTERS_OPEN: "1", CALLS_PANEL: "", TODAY_V5: "1" } });
@@ -39,7 +39,7 @@ try {
         if (r.request().headers()["next-router-prefetch"]) prefetches.push({ url: new URL(r.url()).pathname.split("/").pop(), bytes: (await r.body().catch(() => Buffer.alloc(0))).length });
       });
       const traced = app.trace.length;
-      await page.goto(`${WEB_URL}${BASE}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+      await page.goto(`${WEB_URL}${BASE}${name === TENANT ? "/visits" : ""}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
       await page.waitForSelector('[data-bar-tab="more"]', { timeout: 60_000 });
       await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => null);
       // a row of the phone's bottom bar is tapped where it is; any other opens through More
@@ -76,9 +76,16 @@ try {
         const tick = () => (check(), requestAnimationFrame(tick));
         requestAnimationFrame(tick);
       }, name);
+      const before = app.trace.length;
+      const tTap = Date.now();
       await link.tap();
       await page.waitForFunction(() => window.__t.done !== null, null, { timeout: 60_000 }).catch(() => null);
       const t = await page.evaluate(() => window.__t);
+      if (process.env.TAP_TRACE && run === 0) {
+        await page.waitForTimeout(500);
+        console.log(`-- ${name}: API reads of the server after the tap (ms after the tap; the stand-in answers after STAND_IN_DELAY_MS)`);
+        for (const [at, what] of app.trace.slice(before)) console.log(`   ${String(at - tTap).padStart(5)}  ${what.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "<id>")}`);
+      }
       for (const k of ["current", "frame", "done"]) if (t[k] !== null) got[k].push(t[k]);
       await ctx.close();
     }
