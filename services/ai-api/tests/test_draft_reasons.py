@@ -253,6 +253,32 @@ def test_a_yes_or_no_on_the_facts_own_words_passes(shop: str, asked_thing: str, 
     assert why is None and made is not None, (asked_thing, why)
 
 
+HEADED = ("TIMINGS\nOpen Monday to Saturday.\nWHAT WE SELL\nSilk sarees, retail and wholesale. Any saree can be arranged; never promise it is in stock.\nSemi silk varieties: semi silk tissue.\n"
+          "NOT SOLD HERE\nLehengas, gents wear.\nSOLD OUT\nBanarasi sarees, Gadwal.\nWE DO NOT REPAIR\nLaptops, printers\nమేము అమ్మేవి\nపట్టు చీరలు, కాటన్ చీరలు")
+
+
+@pytest.mark.parametrize(("asked_thing", "source", "answer_word", "fine"), [
+    ("silk sarees", "WHAT WE SELL: Silk sarees, retail and wholesale.", "yes", True), ("silk sarees", "WHAT WE SELL Silk sarees", "yes", True), ("silk sarees", "What we sell\nSilk sarees, retail", "yes", True),
+    ("silk sarees", "WHAT WE SELL: Silk sarees, retail and wholesale. Any saree can be arranged; never promise it is in stock.", "yes", True), ("pattu cheeralu", "మేము అమ్మేవి: పట్టు చీరలు", "yes", True),
+    ("lehengas", "NOT SOLD HERE: Lehengas", "no", True), ("lehengas", "NOT SOLD HERE: Lehengas", "yes", False), ("banarasi sarees", "SOLD OUT: Banarasi sarees", "yes", False),
+    ("laptop repair", "WE DO NOT REPAIR: Laptops", "yes", False),
+    ("lehengas", "WHAT WE SELL: Lehengas", "yes", False), ("cotton sarees", "WHAT WE SELL: cotton sarees", "yes", False), ("cotton sarees", "WHAT WE SELL: Silk sarees", "yes", False),   # not below that heading, not in the notes, another thing
+    ("silk sarees", "WHAT WE SELL: retail and wholesale silk sarees", "yes", False), ("silk sarees", "TIMINGS: Silk sarees", "yes", False), ("silk sarees", "WHAT WE SELL: Silk sarees", "no", False)])
+def test_a_line_quoted_with_its_heading_is_a_true_quotation(asked_thing: str, source: str, answer_word: str, fine: bool) -> None:
+    """30 Dec 2026, a real shop: "Mee daggara pattu cheeralu vunnaya?" was held although the notes say it; the model had copied the heading above the line too."""
+    made, why = parse_why(have("A reply of the shop.", asked_thing, source, answer_word), "en", None, frozenset(), HEADED, True)
+    assert (made is not None and why is None) if fine else why == "not_in_facts", (source, why)
+
+
+@pytest.mark.parametrize(("facts", "asked_thing", "source"), [
+    ("Laptops and phones\nPhone repair, screen change", "laptop repair", "Laptops and phones: Phone repair"), ("Phone covers\nLaptop bags", "laptop covers", "Phone covers: Laptop bags"),
+    ("SILK SAREES\nLehengas in cotton, blouses", "silk lehenga", "SILK SAREES: Lehengas"), ("- Mutton curry\n- Chicken biryani", "mutton biryani", "Mutton curry: Chicken biryani"),
+    ("AC repair\nFridge installation", "AC installation", "AC repair: Fridge installation"), ("2 BHK flats\n3 shops", "3 BHK flat", "2 BHK flats: 3 shops"),
+    ("Class 5 tuition\n6 to 8 pm", "Class 6 tuition", "Class 5 tuition: 6 to 8 pm")])
+def test_two_neighbouring_lines_never_become_one_thing(facts: str, asked_thing: str, source: str) -> None:
+    assert parse_why(have("Yes, we do.", asked_thing, source, "yes"), "en", None, frozenset(), facts, True) == (None, "not_in_facts"), source
+
+
 def test_the_field_is_needed_only_when_something_is_asked_for() -> None:
     plain = json.dumps({"text": "We are open on Sunday.", "gloss_en": "Open on Sunday.", "confidence": 0.9})
     assert parse_why(plain, "en", None, frozenset(), GUARD_SHOPS["hotel"], False)[1] is None

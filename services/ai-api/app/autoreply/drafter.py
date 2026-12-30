@@ -6,6 +6,7 @@ The key is an argument (the worker reads it from the environment); it is never l
 
 from __future__ import annotations
 
+import itertools
 import json
 import logging
 import re
@@ -201,7 +202,8 @@ RETRY_HINTS = {
     "questions": "Your previous reply asked too many questions. Ask at most one or two questions.",
     "amount": "Your previous reply contained an amount of money. Do not write any price, amount or number of rupees; the owner answers prices.",
     "have_missing": "The customer asked whether the business has or does something: fill the field have as described, with the exact words of the facts in from.",
-    "not_in_facts": "The facts do not name that very thing: say you will ask the owner, neither yes nor no, and set have.answer to unknown.",
+    "not_in_facts": "The words in have.from do not stand in the facts like that, or they do not name that very thing. If ONE line of the facts names it, copy the words of that line exactly, without the heading "
+    "above it, and answer from it. If no line names it, say you will ask the owner, neither yes nor no, and set have.answer to unknown.",
 }
 # "do you have / sell / do ...?" in the languages and letters customers use: then the field `have` must be filled
 _HAVE_ASKED = re.compile(
@@ -273,9 +275,14 @@ def have_checked(data: dict[str, Any], facts: str, asked_have: bool) -> str | No
         return "not_in_facts" if _SAYS_YES.match(_norm(str(data.get("text") or ""))) else None   # "unknown" with a reply that begins with yes is a yes
     source = _norm(have.get("from") or "")
     known = _norm(facts)
-    if not source or source not in known:
+    if not source:
         return "not_in_facts"
-    line = next((c for c in re.split(r"[.!?\n]", known) if source in c), source)   # the sentence (to the end of the line) the words stand in
+    headed = None
+    if source not in known:   # the words of a line with the heading above it ("WHAT WE SELL: Silk sarees"): a true quotation of two lines (30 Dec 2026)
+        if (headed := _with_heading(source, facts)) is None:
+            return "not_in_facts"
+        source = headed[2]
+    line = next((c for c in re.split(r"[.!?\n]", known) if source in c), source) if headed is None else headed[0]   # the sentence (to the end of the line) the words stand in
     asked = str(have.get("asked") or "")
     named, wanted = _real_words(source), _real_words(asked)
     if not named:   # words that name nothing of their own ("repair", "our shop")
@@ -286,11 +293,32 @@ def have_checked(data: dict[str, Any], facts: str, asked_have: bool) -> str | No
         return "not_in_facts"
     if not wanted and not _real_words(asked, general=True) & _real_words(source, general=True):   # only a general word asked ("sarees"): it must stand in those words ("silk sarees")
         return "not_in_facts"
-    said_no = _said_no(line, source)
+    said_no = _said_no(line, source) or (headed is not None and headed[1])
     if answer == "no" and not said_no:
         return "not_in_facts"   # "no" only when the facts say no
     if answer == "yes" and said_no:
         return "not_in_facts"   # never yes on "not sold", "no longer available", "closed", "sold out"
+    return None
+
+
+def _flat(text: str) -> str:
+    return re.sub(r"[\s:;,.\-]+", " ", text).strip()
+
+
+def _with_heading(source: str, facts: str) -> tuple[str, bool, str] | None:
+    """(the heading and the first sentence below it as one line, does the heading say no, the quoted words of the LOWER line) when the words are the END of a short heading line and the BEGINNING of the line right below it, word for word;
+    None otherwise. Only the lower line is proof: a heading names nothing by itself ("Phone covers" above "Laptop bags" is no laptop cover). Nothing between may be left out, so two far-apart pieces of the notes never become one fact."""
+    want = f" {_flat(source)} "
+    lines = [c for line in facts.split("\n") if (c := _norm(re.sub(r"^\s*[-*•]\s+", "", line)))]
+    for head, below in itertools.pairwise(lines):
+        top = _flat(head)
+        if not top or len(top) > 60:
+            continue
+        sentence = _flat(re.split(r"[.!?]", below.strip(), maxsplit=1)[0])
+        joined = f" {top} {sentence} "
+        at = f" {top} {_flat(below)} ".find(want)
+        if at >= 0 and at < len(top) < at + len(want) - 2:   # it really crosses from the heading into the line
+            return joined.strip(), _NEGATION.search(_NOT_A_NO.sub(" ", top)) is not None or _LIST_NO.search(top + ":") is not None, joined[len(top) + 1 : at + len(want)].strip()
     return None
 
 
