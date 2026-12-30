@@ -31,6 +31,7 @@ from app.business_kyc.models import (
 )
 from app.business_kyc.service import BusinessKycService
 from app.errors import ApiError, not_found
+from app.hardening import side_reads
 from app.tenancy.models import Role
 
 log = logging.getLogger("app.business_kyc")
@@ -49,12 +50,23 @@ def _service(runtime: Runtime) -> BusinessKycService:
 @router.get("", response_model=StatusOut)
 def status(ctx: Reader, runtime: RuntimeDep) -> dict[str, Any]:
     service = _service(runtime)
-    out = service.status(ctx.principal.token, ctx.tenant.id)
+    # fast-reads (30 Dec 2026): the state, the line reserve and the money for the hold line are read side by side. When the Owner's screen retries a waiting line (that can change the reserve), the
+    # reserve is read again AFTER the retry, as before. A failing state or reserve read fails the answer as before; the money reads swallow their own failure as before.
+    state_o, reserve_o, money_o = side_reads.together(
+        lambda: service.status(ctx.principal.token, ctx.tenant.id),
+        lambda: service.reserve_info(ctx.principal.token, ctx.tenant.id),
+        lambda: _hold_money(runtime, ctx),
+    )
+    out = state_o.value()
     if out["state"] == "waiting_for_line" and ctx.role == Role.OWNER:   # a channel may be free by now: the Owner's own screen retries (no worker needed)
         out = _retry(service, ctx, out)
-    reserve = service.reserve_info(ctx.principal.token, ctx.tenant.id)
+        reserve = service.reserve_info(ctx.principal.token, ctx.tenant.id)
+        hold = _hold(runtime, ctx, reserve)
+    else:
+        reserve = reserve_o.value()
+        hold = _hold_from(reserve, money_o.value())
     short = {"can_afford": False} if out.get("can_afford") is False else {}   # the hold itself was refused a moment ago: known, whatever the balance read says
-    return {**out, "reserve": reserve, **_hold(runtime, ctx, reserve), **short}
+    return {**out, "reserve": reserve, **hold, **short}
 
 
 def _retry(service: BusinessKycService, ctx: TenantContext, waiting: dict[str, Any]) -> dict[str, Any]:
@@ -72,21 +84,35 @@ def _retry(service: BusinessKycService, ctx: TenantContext, waiting: dict[str, A
 
 def _hold(runtime: Runtime, ctx: TenantContext, reserve: dict[str, Any] | None) -> dict[str, Any]:
     """Audit 22 Dec (item 13): "Starting holds Rs 499 from your credits" is checked against the balance before the press. Display only: nothing is held, charged or changed here."""
+    if reserve is None or reserve.get("state") in ("held", "applied"):
+        return _hold_from(reserve, (False, None))
+    return _hold_from(reserve, _hold_money(runtime, ctx))
+
+
+def _hold_money(runtime: Runtime, ctx: TenantContext) -> tuple[bool, int | None]:
+    """(billing exempt, balance in paise or None) for the hold line; each read swallows its own failure (exempt: as GET /billing/access reads it; balance: None)."""
     from app.pricing.routes import _billing_exempt
 
-    if reserve is None:
-        return {}
-    if reserve.get("state") in ("held", "applied"):   # Start already took the first month (or it became the number fee): nothing more will be held, so nothing is short
-        return {"hold_paise": 0, "can_afford": True}
     exempt = _billing_exempt(runtime, ctx.principal.token, ctx.tenant.id)
-    hold = 0 if exempt else int(reserve.get("price_paise") or 0)
-    if exempt or hold == 0:
-        return {"hold_paise": hold, "can_afford": True}
+    if exempt:
+        return True, None
     pricing = getattr(runtime, "pricing", None)
     try:
         balance = pricing.balance(ctx.principal.token, ctx.tenant.id, exempt=False).balance_paise if pricing is not None else None
     except Exception:  # noqa: BLE001 - the screen never fails for this line
         balance = None
+    return False, balance
+
+
+def _hold_from(reserve: dict[str, Any] | None, money: tuple[bool, int | None]) -> dict[str, Any]:
+    if reserve is None:
+        return {}
+    if reserve.get("state") in ("held", "applied"):   # Start already took the first month (or it became the number fee): nothing more will be held, so nothing is short
+        return {"hold_paise": 0, "can_afford": True}
+    exempt, balance = money
+    hold = 0 if exempt else int(reserve.get("price_paise") or 0)
+    if exempt or hold == 0:
+        return {"hold_paise": hold, "can_afford": True}
     return {"hold_paise": hold, "can_afford": True if balance is None else int(balance) >= hold}
 
 
