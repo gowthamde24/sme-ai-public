@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 
 from app.auth.deps import AnyMember, OwnerOrAdmin, PrincipalDep, RuntimeDep
 from app.errors import ApiError
+from app.hardening import side_reads
 from app.integrations.routes_policy import record_acceptance
 from app.tenancy.models import (
     AccountSetupIn,
@@ -104,8 +105,14 @@ def create_tenant(
 
 @router.get("/tenants/{tenant_id}", response_model=TenantWithPlanOut)
 def get_tenant(ctx: AnyMember, runtime: RuntimeDep) -> TenantWithPlanOut:
-    plan = runtime.repository.get_plan(ctx.principal.token, ctx.tenant.id)
-    assistant_name = runtime.repository.get_assistant_name(ctx.principal.token, ctx.tenant.id)
+    # fast-reads (30 Dec 2026): the plan and the assistant's name do not depend on each other:
+    # side by side; a failure fails the answer exactly as before (the plan's first)
+    plan_o, name_o = side_reads.together(
+        lambda: runtime.repository.get_plan(ctx.principal.token, ctx.tenant.id),
+        lambda: runtime.repository.get_assistant_name(ctx.principal.token, ctx.tenant.id),
+    )
+    plan = plan_o.value()
+    assistant_name = name_o.value()
     return TenantWithPlanOut(
         assistant_name=assistant_name,
         id=ctx.tenant.id,

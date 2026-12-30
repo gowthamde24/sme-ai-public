@@ -12,6 +12,7 @@ from app.auth.deps import PrincipalDep, Runtime, TenantContext, get_runtime, req
 from app.billing.errors import NotSupportedError
 from app.businessprofile.routes import require_billing_state
 from app.errors import ApiError, not_found
+from app.hardening import side_reads
 from app.pricing.inr import inr
 from app.pricing.models import (
     AutoRepliesOut,
@@ -84,16 +85,22 @@ def _exempt_known(runtime: Runtime, token: str, tenant_id: uuid.UUID) -> bool | 
 def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
     """`exempt` (audit 9, 22 Dec 2026): a billing-exempt workspace is never `low`, as pricing.is_low already says for the "Needs you" card and the low-balance notification."""
     service = _service(runtime)
-    known = _exempt_known(runtime, ctx.principal.token, ctx.tenant.id)
+    token, tenant_id = ctx.principal.token, ctx.tenant.id
+    # every payment with its price and day is for the people who see Billing; and a system without phone numbers has no such payments: null in both cases
+    sees_payments = ctx.role in (Role.OWNER, Role.ADMIN) and getattr(getattr(runtime, "number_listing", None), "rent_rows", None) is not None
+    # fast-reads (30 Dec 2026): two steps of side-by-side reads instead of four reads one after another. First the free-shop flag and the numbers' rent rows (each swallows its own failure, as
+    # before); then the balance and, only when the flag says they count (a paying shop whose flag could be read), the extra channels. A free shop never reads the channels, as before. Nothing is remembered.
+    known_o, numbers_o = side_reads.together(lambda: _exempt_known(runtime, token, tenant_id), lambda: _numbers(runtime, token, tenant_id))
+    known, numbers = known_o.value(), numbers_o.value()
     exempt = known is True
-    out = service.balance(ctx.principal.token, ctx.tenant.id, exempt=exempt)
-    numbers = _numbers(runtime, ctx.principal.token, ctx.tenant.id)
+    wants_lines = sees_payments and not exempt and known is not None
+    out_o, channels_o = side_reads.together(lambda: service.balance(token, tenant_id, exempt=exempt), lambda: _channels(runtime, token, tenant_id) if wants_lines else [])
+    out: BalanceOut = out_o.value()
     if numbers is not None:
         for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise).items():
             setattr(out, key, value)
-    # every payment with its price and day is for the people who see Billing; and a system without phone numbers has no such payments: null in both cases
-    if ctx.role in (Role.OWNER, Role.ADMIN) and getattr(getattr(runtime, "number_listing", None), "rent_rows", None) is not None:
-        lines = [] if exempt or known is None else _channels(runtime, ctx.principal.token, ctx.tenant.id)
+    if sees_payments:
+        lines = channels_o.value() if wants_lines else []
         out.payments_due = PaymentsDueOut.model_validate(payments_due(None if known is None else numbers, lines, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise))
     return out
 
