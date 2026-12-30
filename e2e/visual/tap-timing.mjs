@@ -19,10 +19,10 @@ const RUNS = Number(arg("runs", "3"));
 const ONLY = arg("only", "")?.split(",").filter(Boolean);
 const BASE = `/app/tenants/${TENANT}`;
 // the pages this business type of the invented backend has in its menu (Calls, Lead desk, Billing and My assistant belong to other packs or switches)
-const PAGES = ["review", "chats", "visits", "report", "phone-number", "settings", "call-list", "followups", "quotes"].filter((p) => !ONLY.length || ONLY.includes(p));
+const PAGES = ["review", "chats", "calls", "lead-desk", "visits", "report", "phone-number", "settings", "billing", "my-assistant", "call-list", "followups", "quotes"].filter((p) => !ONLY.length || ONLY.includes(p));
 const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null);
 
-const app = await startApp({ build: !process.argv.includes("--no-build"), log: "tap-timing" });
+const app = await startApp({ build: !process.argv.includes("--no-build"), log: "tap-timing", env: { DESIGN_V6: "1", APP_V4: "1", CALLS_OPEN: "1", JOBS: "1", TEACH_SCREENS: "1", FILTERS_OPEN: "1", CALLS_PANEL: "", TODAY_V5: "1" } });
 const browser = await chromium.launch({ executablePath: process.env.VISUAL_CHROME || undefined });
 const cookie = sessionCookieValue();
 usePack(PACKS[0]);
