@@ -103,7 +103,8 @@ class DbContactSource:
         return out
 
     def by_segment(self, segment: str, days: int | None, limit: int) -> list[Person]:
-        params = {"select": "id,contact_id,status,created_at", "archived_at": "is.null", "contact_id": "not.is.null", "status": "neq.disqualified", "order": "created_at.desc", "limit": str(limit)}
+        # 998895: a person only on a campaign list (audience_only) is not one of "the leads" ("call all new leads", count_leads)
+        params = {"select": "id,contact_id,status,created_at", "archived_at": "is.null", "audience_only": "is.false", "contact_id": "not.is.null", "status": "neq.disqualified", "order": "created_at.desc", "limit": str(limit)}
         now = datetime.now(UTC)
         if segment == "new_leads":
             params["status"] = "eq.new"
