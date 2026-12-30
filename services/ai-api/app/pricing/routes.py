@@ -88,21 +88,19 @@ def balance(ctx: AnyMember, runtime: RuntimeDep) -> BalanceOut:
     token, tenant_id = ctx.principal.token, ctx.tenant.id
     # every payment with its price and day is for the people who see Billing; and a system without phone numbers has no such payments: null in both cases
     sees_payments = ctx.role in (Role.OWNER, Role.ADMIN) and getattr(getattr(runtime, "number_listing", None), "rent_rows", None) is not None
-    # fast-reads (30 Dec 2026): the free-shop flag, the numbers' rent rows and the extra channels do not depend on each other: side by side (each swallows its own failure, as before).
-    # The channels are read before the flag is known and used only when the flag says so: the answer is the same as when they were read after it. No answer is remembered (money).
-    known_o, numbers_o, channels_o = side_reads.together(
-        lambda: _exempt_known(runtime, token, tenant_id),
-        lambda: _numbers(runtime, token, tenant_id),
-        lambda: _channels(runtime, token, tenant_id) if sees_payments else None,
-    )
+    # fast-reads (30 Dec 2026): two steps of side-by-side reads instead of four reads one after another. First the free-shop flag and the numbers' rent rows (each swallows its own failure, as
+    # before); then the balance and, only when the flag says they count (a paying shop whose flag could be read), the extra channels. A free shop never reads the channels, as before. Nothing is remembered.
+    known_o, numbers_o = side_reads.together(lambda: _exempt_known(runtime, token, tenant_id), lambda: _numbers(runtime, token, tenant_id))
     known, numbers = known_o.value(), numbers_o.value()
     exempt = known is True
-    out = service.balance(token, tenant_id, exempt=exempt)
+    wants_lines = sees_payments and not exempt and known is not None
+    out_o, channels_o = side_reads.together(lambda: service.balance(token, tenant_id, exempt=exempt), lambda: _channels(runtime, token, tenant_id) if wants_lines else [])
+    out: BalanceOut = out_o.value()
     if numbers is not None:
         for key, value in rent_outlook(numbers, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise).items():
             setattr(out, key, value)
     if sees_payments:
-        lines = [] if exempt or known is None else channels_o.value()
+        lines = channels_o.value() if wants_lines else []
         out.payments_due = PaymentsDueOut.model_validate(payments_due(None if known is None else numbers, lines, out.balance_paise, exempt=exempt, owed_paise=out.owed_paise))
     return out
 
