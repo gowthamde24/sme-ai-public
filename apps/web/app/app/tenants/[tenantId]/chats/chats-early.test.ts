@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiAuthError } from "@/lib/api/client";
+
 const listConversations = vi.fn();
 const listOutboxApprovals = vi.fn();
 const getOutboxSettings = vi.fn();
@@ -37,5 +39,22 @@ describe("startChatsV6Reads (job fast-taps): the page's reads start at once, bes
     listOutboxApprovals.mockRejectedValue(new Error("down"));
     const r = startChatsV6Reads({ token: "tok", tenantId: T, searchParams: {} });
     await expect(r.approvals).resolves.toMatchObject({ ok: false });
+  });
+  it("an expired session makes the early reads reject, and none of them is an unhandled rejection before the page awaits it (the viewer's never is)", async () => {
+    const unhandled: unknown[] = [];
+    const on = (e: unknown) => unhandled.push(e);
+    process.on("unhandledRejection", on);
+    try {
+      listConversations.mockRejectedValue(new ApiAuthError("x"));
+      listOutboxApprovals.mockRejectedValue(new ApiAuthError("x"));
+      getOutboxSettings.mockRejectedValue(new ApiAuthError("x"));
+      readOffList.mockRejectedValue(new ApiAuthError("x"));
+      const r = startChatsV6Reads({ token: "tok", tenantId: T, searchParams: {} });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(unhandled).toEqual([]);
+      await expect(r.list).rejects.toBeInstanceOf(ApiAuthError); // (still raised where the page awaits it)
+    } finally {
+      process.off("unhandledRejection", on);
+    }
   });
 });

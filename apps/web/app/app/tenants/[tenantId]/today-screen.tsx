@@ -107,7 +107,7 @@ export async function TodayScreen({ briefing: briefingGiven, pack: packGiven, ac
   // TODAY_SUMMARY_SCREENS=1: the page body's reads are asked of the API in ONE request (lib/api/today-summary.ts): the default sections minus what this page will not draw for this role and these flags, plus the opt-in ones this business type's own cards and checklist need (`include=`, `checks=`). The readers below are answered from it.
   const leadSteps = ownSteps && pack ? await leadDeskSteps(pack, deskPack) : [];
   const checks = ownSteps && pack ? stepChecks(pack.modules, leadSteps) : [];
-  primeTodaySummary(accessToken, tenantId, summarySkip({ role, finderOn: role !== "viewer" && finderAccessNow?.access === "on", outreachOn: outreachScreens() === "on", tasksOn: taskScreens() === "on", leadsOn: leadsScreens() === "on" }), { include: summaryInclude({ role, modules: pack?.modules ?? null, checks, outcomesOn: outcomeScreens() === "on" }), checks });
+  primeTodaySummary(accessToken, tenantId, summarySkip({ role, finderOn: role !== "viewer" && finderAccessNow?.access === "on", outreachOn: outreachScreens() === "on", tasksOn: taskScreens() === "on", leadsOn: leadsScreens() === "on", v6: designV6() && role !== "viewer" }), { include: summaryInclude({ role, modules: pack?.modules ?? null, checks, outcomesOn: outcomeScreens() === "on" }), checks });
   // design system v6 (Owner, Admin, Sales): the page is drawn in parts as they are read, the briefing line and the first rows of Needs you without waiting for the slowest data (today-stream.tsx). The older looks wait for everything, as they always did.
   if (designV6() && role !== "viewer") {
     const finderState = finderAccessNow?.access ?? "hidden";

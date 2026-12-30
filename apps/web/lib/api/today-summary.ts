@@ -59,7 +59,7 @@ const ITEMS = /^\/outreach\/batches\/([0-9a-fA-F-]{36})\/items$/;
 const primed = cache((): { current: Primed | null } => ({ current: null }));
 
 /** The sections the page will not draw (by role and by the flags that switch a part off): the API does not run them. At most 30 names. */
-export function summarySkip(o: { role: "owner" | "admin" | "sales" | "viewer"; finderOn: boolean; outreachOn: boolean; tasksOn: boolean; leadsOn: boolean }): string[] {
+export function summarySkip(o: { role: "owner" | "admin" | "sales" | "viewer"; finderOn: boolean; outreachOn: boolean; tasksOn: boolean; leadsOn: boolean; /** Design system v6: it draws neither the first free time nor the weekly usage, so the API is not made to compute them (job fast-taps). */ v6?: boolean }): string[] {
   const manages = o.role === "owner" || o.role === "admin";
   const viewer = o.role === "viewer";
   const skip: string[] = [];
@@ -68,12 +68,13 @@ export function summarySkip(o: { role: "owner" | "admin" | "sales" | "viewer"; f
   };
   not(viewer, "visits_proposed", "price_asks");
   not(!manages, "ai_usage_week", "outbox_settings");
+  not(o.v6 === true, "visit_slots", "ai_usage_week"); // (a name twice is harmless: the list is made unique below)
   not(viewer || !o.outreachOn, "lead_desk_batches", "lead_desk_handoffs");
   not(!manages || !o.outreachOn, "lead_desk_rules");
   not(!manages || !o.tasksOn, "lead_desk_tasks");
   not(!manages || !o.leadsOn, "lead_desk_leads"); // (a business type without a lead template does not draw them either; the API reads them anyway: one read, and the template list is not waited for)
   not(viewer || !o.finderOn, "lead_finder_prospects", "lead_finder_stats");
-  return skip;
+  return [...new Set(skip)];
 }
 
 async function ask(token: string, tenantId: string, path: string): Promise<Answer> {
