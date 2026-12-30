@@ -108,7 +108,7 @@ export function streamedToday(i: StreamIn): ReactElement {
 
   // ---- every read of the page starts here, once ----
   const agentsAsked = early(readAgentsCached(accessToken, tenantId));
-  const todayAsked = early(timed("today_read", () => readToday(accessToken, tenantId, role, Date.now, { agents: agentsAsked, lang })));
+  const todayAsked = early(timed("today_read", () => readToday(accessToken, tenantId, role, Date.now, { agents: agentsAsked, lang, lean: true })));
   const nameAsked = early(readDisplayName(accessToken, tenantId, userId));
   const countsAsked: Promise<NavCounts | null> = early(timed("nav_counts", () => getNavCounts(accessToken, tenantId)).catch(orNull)); // the menu's numbers (C1's nav-counts, cached 30 s by the API): one that cannot be read is no number
   const deskAsked = early(readLeadDesk(ctx, role, base, tt, (tag) => sourceNameOf(tt, tag), now, false)); // (the Lead Desk workers of "Your team" are not drawn in v6: their reads are not made)

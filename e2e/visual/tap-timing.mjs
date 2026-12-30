@@ -15,6 +15,8 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
+// TAP_PRODUCTION=1: the flags the production web has on for Today and the menu (deploy/settings/production/web.env): the one-request bootstrap and Today summary (the stand-in answers both), the per-request read memo, and the screens that add reads
+const PRODUCTION_FLAGS = { BOOTSTRAP: "1", TODAY_SUMMARY_SCREENS: "1", REQUEST_MEMO: "1", TODAY_OPEN: "1", TASK_SCREENS: "1", OUTREACH_SCREENS: "1", LEADS_SCREENS: "1" };
 const RUNS = Number(arg("runs", "3"));
 const ONLY = arg("only", "")?.split(",").filter(Boolean);
 const BASE = `/app/tenants/${TENANT}`;
@@ -22,7 +24,7 @@ const BASE = `/app/tenants/${TENANT}`;
 const PAGES = process.env.TAP_PAGES ? process.env.TAP_PAGES.split(",") : ["review", "chats", "calls", "lead-desk", "visits", "report", "phone-number", "settings", "billing", "my-assistant", "call-list", "followups", "quotes"].filter((p) => !ONLY.length || ONLY.includes(p));
 const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null);
 
-const app = await startApp({ build: !process.argv.includes("--no-build"), log: "tap-timing", env: { DESIGN_V6: "1", APP_V4: "1", CALLS_OPEN: "1", JOBS: "1", TEACH_SCREENS: "1", FILTERS_OPEN: "1", CALLS_PANEL: "", TODAY_V5: "1" } });
+const app = await startApp({ build: !process.argv.includes("--no-build"), log: "tap-timing", env: { DESIGN_V6: "1", APP_V4: "1", CALLS_OPEN: "1", JOBS: "1", TEACH_SCREENS: "1", FILTERS_OPEN: "1", CALLS_PANEL: "", TODAY_V5: "1", ...(process.env.TAP_PRODUCTION ? PRODUCTION_FLAGS : {}) } });
 const browser = await chromium.launch({ executablePath: process.env.VISUAL_CHROME || undefined });
 const cookie = sessionCookieValue();
 usePack(PACKS[0]);
@@ -82,7 +84,7 @@ try {
       await page.waitForFunction(() => window.__t.done !== null, null, { timeout: 60_000 }).catch(() => null);
       const t = await page.evaluate(() => window.__t);
       if (process.env.TAP_TRACE && run === 0) {
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(Number(process.env.TAP_TRACE_MS || 2500)); // (the parts that stream later ask for their reads after the page is drawn)
         console.log(`-- ${name}: API reads of the server after the tap (ms after the tap; the stand-in answers after STAND_IN_DELAY_MS)`);
         for (const [at, what] of app.trace.slice(before)) console.log(`   ${String(at - tTap).padStart(5)}  ${what.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "<id>")}`);
       }
