@@ -47,6 +47,36 @@ export function startStandIn({ port, certPath, keyPath, delayMs = 0, trace = nul
     }
     if (!url.pathname.startsWith("/v1/")) return send(404, { error: { code: "not_found", message: "stand-in: not an API path" } });
     if (!PUBLIC_API_PATHS.has(url.pathname) && !/^Bearer .+/.test(req.headers.authorization ?? "")) return send(401, { error: { code: "unauthorized", message: "stand-in: no token" } });
+    // the API's two "many reads in one request" routes (C1; lib/api/bootstrap.ts, lib/api/today-summary.ts): the production web asks for them (BOOTSTRAP=1, TODAY_SUMMARY_SCREENS=1), so a lane that wants the production's reads switches those on and this answers them from the fixtures below,
+    // each part being the body of its own route. A route the fixtures do not have is left out (the page then asks it on its own, as it does for an API without the section).
+    const combined = /^\/v1\/tenants\/([0-9a-fA-F-]{36})\/(bootstrap|today\/summary)$/.exec(url.pathname);
+    if (combined && req.method === "GET") {
+      const own = (path, query) => {
+        const u = new URL(`https://stand-in.invalid/v1/tenants/${combined[1]}${path}${query ? `?${query}` : ""}`);
+        for (const [pattern, answer] of API_ROUTES) {
+          const m = pattern.exec(u.pathname);
+          if (m) return typeof answer === "function" ? answer({ url: u, match: m }) : answer;
+        }
+        return undefined;
+      };
+      const wait = Number(process.env.STAND_IN_SUMMARY_MS || 325);
+      const parts = {};
+      if (combined[2] === "bootstrap") {
+        for (const [path, name] of Object.entries({ "": "tenant", "/pack": "pack", "/modules": "modules", "/billing/access": "billing_access", "/billing/usage": "billing_usage", "/billing/entitlements": "billing_entitlements", "/ai-usage": "ai_usage", "/workspace/profile": "workspace_profile", "/lead-finder/availability": "lead_finder_availability", "/me/profile": "me_profile", "/today": "today", "/agents/status": "agents_status" })) {
+          const body = own(path, "");
+          if (body !== undefined && !(body && typeof body === "object" && "__status" in body)) parts[name] = { ok: true, data: body };
+        }
+        return void setTimeout(() => send(200, { parts, generated_at: "2026-10-14T05:00:00Z" }), wait);
+      }
+      const skip = new Set((url.searchParams.get("skip") ?? "").split(",").filter(Boolean));
+      const SECTIONS = { today: ["/today", ""], agents_status: ["/agents/status", ""], visits_today: ["/visits/today", ""], ai_usage_week: ["/ai-usage/week", ""], outbox_settings: ["/outbox/settings", ""], quotes: ["/quotes", "limit=50"], price_asks: ["/price-asks", "limit=20&open=true"], lead_finder_prospects: ["/prospects", "limit=5&status=needs_owner"], lead_finder_stats: ["/prospects/stats", ""], example_data: ["/example-data", ""], outbox_approvals: ["/outbox/approvals", "limit=100"], call_requests: ["/call-requests", "limit=100&status=requested"] };
+      for (const [name, [path, query]] of Object.entries(SECTIONS)) {
+        if (skip.has(name)) continue;
+        const body = own(path, query);
+        if (body !== undefined && !(body && typeof body === "object" && "__status" in body)) parts[name] = { state: "ok", data: body };
+      }
+      return void setTimeout(() => send(200, { as_of: "2026-10-14T05:00:00Z", sections: parts }), wait);
+    }
     for (const [method, pattern, handler] of extraRoutes) {
       const m = req.method === method ? pattern.exec(url.pathname) : null;
       // a handler that answers `false` passes the request on to the fixtures (a screenshot run that changes one answer only for one business type)

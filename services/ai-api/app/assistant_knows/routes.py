@@ -61,6 +61,7 @@ def knows(ctx: OwnerAdmin, runtime: RuntimeDep) -> KnowsOut:
         lambda: _training(runtime, ctx),
         lambda: _profile(runtime, ctx),
         lambda: _pack_id(runtime, ctx),
+        stop_if_first_fails=True,   # a refused fact pack answers at once; the other three would only be thrown away
     )
     try:
         raw = fact_o.value()

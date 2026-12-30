@@ -20,7 +20,7 @@ import Link from "next/link";
 
 import { approveChatMessageAction, markReadAction, refreshThreadAction, rejectChatMessageAction, replyAction } from "../actions";
 import { BRAND_NAME } from "@/design/brand";
-import { ChatsV6Page } from "../chats-v6-data";
+import { ChatsV6Page, startChatsV6Reads } from "../chats-v6-data";
 import { leadTitle } from "@/lib/lead-desk/leads";
 import { quietButton } from "@/components/v2/quiet-button";
 
@@ -38,6 +38,9 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/app
   const user = await requireUser();
   const { tenantId, leadId } = await params;
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(leadId)) notFound();
+  // the list of chats beside the open one is asked for NOW, next to the workspace (job fast-taps)
+  const query = await searchParams;
+  const early = designV6() ? startChatsV6Reads({ token: user.accessToken, tenantId, searchParams: query }) : undefined;
   let tenant;
   try {
     tenant = await fetchTenant(user.accessToken, tenantId);
@@ -51,7 +54,7 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/app
   const t = appT(lang);
   const back = { href: `/app/tenants/${tenantId}/chats`, label: t("wa.chats.title") };
   if (!(WRITERS as readonly string[]).includes(tenant.role)) return <NotShownV2 tenantId={tenantId} tenantName={tenant.name} title={t("wa.chats.title")} message={t("wa.chats.viewer")} />;
-  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, userId: user.id, leadId, searchParams: await searchParams }); // design system v6: the chat opens in the middle column of the Chats page
+  if (designV6()) return await ChatsV6Page({ token: user.accessToken, tenantId, role: tenant.role, userId: user.id, leadId, searchParams: query, early }); // design system v6: the chat opens in the middle column of the Chats page
   let thread, settings;
   try {
     [thread, settings] = await Promise.all([settle(() => getThread(user.accessToken, tenantId, leadId)), settle(() => getOutboxSettings(user.accessToken, tenantId))]);

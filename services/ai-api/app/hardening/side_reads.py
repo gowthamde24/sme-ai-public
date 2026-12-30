@@ -62,12 +62,27 @@ def _in_pool(ctx: contextvars.Context, fn: Callable[[], T]) -> Outcome[T]:
         _INSIDE.active = False
 
 
-def together(*reads: Callable[[], Any]) -> list[Outcome[Any]]:
-    """Run the reads at the same time; their outcomes in the same order. One read (or none) runs inline: there is nothing to overlap."""
+class NotWaitedFor(Exception):
+    """The outcome of a read nobody waited for: the deciding first read had already failed (`together(..., stop_if_first_fails=True)`)."""
+
+
+def together(*reads: Callable[[], Any], stop_if_first_fails: bool = False) -> list[Outcome[Any]]:
+    """Run the reads at the same time; their outcomes in the same order. One read (or none) runs inline: there is nothing to overlap.
+    `stop_if_first_fails`: the first read decides the answer (a refusal ends the request); when it fails, the reads the pool has not started are dropped and nobody waits for the others: their
+    outcomes are NotWaitedFor, and the caller answers with the first read's failure at once."""
     if len(reads) <= 1 or getattr(_INSIDE, "active", False):
-        return [_run(fn) for fn in reads]
+        out: list[Outcome[Any]] = []
+        for fn in reads:
+            out.append(_run(fn))
+            if stop_if_first_fails and not out[0].ok:
+                return out + [Outcome(error=NotWaitedFor()) for _ in reads[len(out):]]
+        return out
     futures: list[Future[Outcome[Any]]] = [_POOL.submit(_in_pool, contextvars.copy_context(), fn) for fn in reads[1:]]
     first = _run(reads[0])   # the calling thread does one of them itself: one thread fewer from the pool
+    if stop_if_first_fails and not first.ok:
+        for future in futures:
+            future.cancel()   # not started: dropped; already running: finishes on its own, its answer is not used
+        return [first, *(Outcome[Any](error=NotWaitedFor()) for _ in futures)]
     # every read the pool has not started yet (it is busy with other pages) is taken back and run here, BEFORE waiting for the ones that run: a busy pool can make a page no slower than reading one
     # after another (review of #1867)
     done: dict[int, Outcome[Any]] = {i: _run(fn) for i, (fn, future) in enumerate(zip(reads[1:], futures, strict=True)) if future.cancel()}

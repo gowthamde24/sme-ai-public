@@ -395,3 +395,19 @@ def test_a_second_asker_waits_about_two_seconds_for_a_slow_first_one_then_asks_i
     results["second"] = time.monotonic() - started
     t.join()
     assert fast.sent == 1 and request_memo.WAIT_FOR_FIRST_S - 0.3 < results["second"] < request_memo.WAIT_FOR_FIRST_S + 2.5, results   # well under the slow first asker's 6 s
+
+
+def test_when_the_deciding_first_read_fails_nobody_waits_for_the_others() -> None:
+    hold = threading.Event()
+
+    def refused() -> None:
+        raise PermissionError("refused")
+
+    started = time.monotonic()
+    got = side_reads.together(refused, lambda: hold.wait(5), lambda: hold.wait(5), stop_if_first_fails=True)
+    took = time.monotonic() - started
+    hold.set()
+    assert took < 1.0 and isinstance(got[0].error, PermissionError)
+    assert all(isinstance(o.error, side_reads.NotWaitedFor) for o in got[1:])
+    ok = side_reads.together(lambda: 1, lambda: 2, stop_if_first_fails=True)
+    assert [o.value() for o in ok] == [1, 2], "a first read that succeeds changes nothing"
