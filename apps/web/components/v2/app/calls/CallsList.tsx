@@ -1,5 +1,5 @@
 import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
-import Link from "next/link";
+import { IntentLink as Link } from "../NavGroups"; // (a list: nothing is prefetched by itself, a pointer or a finger on a row asks for that page)
 
 import type { CallRow } from "@/lib/api/calls";
 import { callCategoryKey } from "@/lib/calls/category-word";

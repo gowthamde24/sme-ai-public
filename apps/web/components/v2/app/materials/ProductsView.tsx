@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "../NavGroups"; // (a list: nothing is prefetched by itself, a pointer or a finger on a row asks for that page)
 
 import type { MaterialItemSummary } from "@/lib/api/materials";
 
