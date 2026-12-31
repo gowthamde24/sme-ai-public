@@ -29,7 +29,8 @@ import { listTemplates } from "@/lib/api/whatsapp";
 import { clock } from "@/lib/clock";
 import { hasModule } from "@/lib/packs/has";
 import { LAUNCH_LANGS, withKept } from "@/lib/languages";
-import { designV6, offerScreens, schoolMessagesScreens } from "@/lib/screens/flag";
+import { designV6, offerScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 import { CampaignsV6 } from "@/components/v2/app/campaigns/CampaignsV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { wordsFor } from "@/i18n/app-words";
@@ -47,7 +48,7 @@ const PAGE = 50;
 const MAX_CURSOR = 400;
 const ANNOUNCE_KINDS: readonly string[] = ["event", "exam", "holiday", "ptm", "info"];
 /** With "Messages to parents" on, the fee reminder is made on the same screens (and stays under that menu row). */
-const MESSAGE_FORM_KINDS = (): readonly string[] => (schoolMessagesScreens() !== "off" ? [...ANNOUNCE_KINDS, "fee_due"] : ANNOUNCE_KINDS);
+const MESSAGE_FORM_KINDS = (on: boolean): readonly string[] => (on ? [...ANNOUNCE_KINDS, "fee_due"] : ANNOUNCE_KINDS);
 
 const money = (kind: string) => kind === "payment_due" || kind === "fee_due";
 
@@ -132,7 +133,8 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
   const { accessToken, tenantId, pack } = ctx;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
-  const kinds = kindsFor(pack?.modules ?? [], schoolMessagesScreens() !== "off").filter((k) => !ctx.announcements || MESSAGE_FORM_KINDS().includes(k));
+  const messagesOn = hasModule(pack, "programmes") && (await schoolMessagesEnabled(ctx.accessToken, ctx.tenantId));
+  const kinds = kindsFor(pack?.modules ?? [], messagesOn).filter((k) => !ctx.announcements || MESSAGE_FORM_KINDS(messagesOn).includes(k));
   if (kinds.length === 0) notFound();
   let campaign = null;
   if (ctx.campaignId) {
@@ -213,7 +215,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
   }
   // ONE address for a message to parents (a school): under Messages to parents, with its own back link and title; any other campaign stays under Campaigns
   if (hasModule(pack, "programmes")) {
-    const notice = MESSAGE_FORM_KINDS().includes(campaign.kind);
+    const notice = MESSAGE_FORM_KINDS(await schoolMessagesEnabled(accessToken, tenantId)).includes(campaign.kind);
     const query = [["tab", pick(raw.tab)], ["after", pick(raw.after)], ["saved", pick(raw.saved)], ["back", pick(raw.back)]].filter(([, v]) => typeof v === "string" && /^[a-z0-9]+$/i.test(v)).map(([k, v]) => `${k}=${v}`).join("&");
     if (section === "campaigns" && notice) redirect(`${base}/announcements/${campaignId}${query ? `?${query}` : ""}`);
     if (section === "announcements" && !notice) redirect(`${base}/campaigns/${campaignId}${query ? `?${query}` : ""}`);

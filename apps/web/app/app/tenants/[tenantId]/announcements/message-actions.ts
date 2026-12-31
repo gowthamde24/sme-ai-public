@@ -12,7 +12,7 @@ import { addRecipientsFromLedger, clearRecipients, getCampaign, putCampaign } fr
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes, listStudents, putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
-import { schoolMessagesScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { campaignStateAction } from "../campaigns/actions";
 import { campaignRefusalOf } from "../campaigns/campaign-refusals";
@@ -30,7 +30,7 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
   const user = await requireUser();
   const lang = await getLang();
   const t = appT(lang);
-  if (schoolMessagesScreens() === "off" || !isCanonicalUuid(tenantId) || !isCanonicalUuid(campaignId) || !KINDS.includes(input?.kind)) return { ok: false, error: t("camp.err.invalid") };
+  if (!isCanonicalUuid(tenantId) || !(await schoolMessagesEnabled(user.accessToken, tenantId)) || !isCanonicalUuid(campaignId) || !KINDS.includes(input?.kind)) return { ok: false, error: t("camp.err.invalid") };
   const fields = input.fields as Fields;
   const problems = check(input.kind, fields, indiaClock().day);
   const bad = Object.keys(problems)[0] as keyof Fields | undefined;

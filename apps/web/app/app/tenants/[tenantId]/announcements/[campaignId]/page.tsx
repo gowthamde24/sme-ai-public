@@ -9,7 +9,7 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { getCampaign, getResults, listRecipients, listSimulations } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { hasModule } from "@/lib/packs/has";
-import { schoolMessagesScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { CampaignPage } from "../../campaigns/pages";
 import { campaignContext } from "../../campaigns/prelude";
@@ -28,7 +28,7 @@ export default async function MessageRoute({ params, searchParams }: PageProps<"
   const got = await campaignContext(tenantId);
   if (!got.ok) return got.page;
   if (!hasModule(got.ctx.pack, "programmes")) notFound();
-  if (schoolMessagesScreens() === "off") return CampaignPage({ ...got.ctx, campaignId, raw: await searchParams, section: "announcements" });
+  if (!(await schoolMessagesEnabled(got.ctx.accessToken, tenantId))) return CampaignPage({ ...got.ctx, campaignId, raw: await searchParams, section: "announcements" });
   if (!isCanonicalUuid(campaignId)) notFound();
   const { accessToken, tenant } = got.ctx;
   let campaign;

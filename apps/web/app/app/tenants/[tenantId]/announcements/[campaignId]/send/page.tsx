@@ -13,7 +13,7 @@ import { getCampaign, getPreview } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
-import { schoolMessagesReal, schoolMessagesScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { approveCampaignAction } from "../../../campaigns/actions";
 import { campaignContext } from "../../../campaigns/prelude";
@@ -26,9 +26,10 @@ const KINDS: readonly string[] = ["exam", "event", "holiday", "ptm", "info", "fe
 export default async function SendMessageRoute({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/announcements/[campaignId]/send">) {
   const { tenantId, campaignId } = await params;
   const warnName = (await searchParams).warn === "name";
-  if (schoolMessagesScreens() === "off" || !isCanonicalUuid(campaignId)) notFound();
+  if (!isCanonicalUuid(campaignId)) notFound();
   const got = await campaignContext(tenantId);
   if (!got.ok) return got.page;
+  if (!(await schoolMessagesEnabled(got.ctx.accessToken, tenantId))) notFound();
   if (!hasModule(got.ctx.pack, "programmes")) notFound();
   const { accessToken, tenant } = got.ctx;
   let campaign;
@@ -70,7 +71,7 @@ export default async function SendMessageRoute({ params, searchParams }: PagePro
         toClass={to.kind === "class" ? to.name : ""}
         toUnknown={to.kind === "unknown"}
         warnName={warnName}
-        realOff={access?.demo === false && !schoolMessagesReal()}
+        realOff={access?.demo === false}
         sendingOn={preview.sending_on}
         canSend={tenant.role === "owner"}
         approve={approveCampaignAction.bind(null, tenantId)}

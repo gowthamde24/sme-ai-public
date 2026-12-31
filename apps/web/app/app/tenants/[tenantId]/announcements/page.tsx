@@ -9,7 +9,8 @@ import { getBillingAccess } from "@/lib/api/billing-access";
 import { listCampaigns } from "@/lib/api/campaigns";
 import { ApiAuthError } from "@/lib/api/client";
 import { hasModule } from "@/lib/packs/has";
-import { marksScreens, schoolMessagesReal, schoolMessagesScreens } from "@/lib/screens/flag";
+import { marksScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { CampaignsListPage } from "../campaigns/pages";
 import { campaignContext } from "../campaigns/prelude";
@@ -25,7 +26,7 @@ export default async function AnnouncementsRoute({ params, searchParams }: PageP
   if (!got.ok) return got.page;
   if (!hasModule(got.ctx.pack, "programmes")) notFound();
   // "Messages to parents" (SCHOOL_MESSAGES_SCREENS): one way in for every kind of message; the list below is its older list
-  if (schoolMessagesScreens() !== "off") {
+  if (await schoolMessagesEnabled(got.ctx.accessToken, tenantId)) {
     const lang = await getLang();
     const { accessToken, tenantId, tenant, pack } = got.ctx;
     const words = wordsFor(lang, ["msg.", "camp.kind.", "camp.status."]);
@@ -34,7 +35,7 @@ export default async function AnnouncementsRoute({ params, searchParams }: PageP
     const campaigns = await listCampaigns(accessToken, tenantId, {}).then((p) => p.items).catch((error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : null));
     return (
       <main className={pageMain} lang={lang}>
-        <MessagesHub title={words["msg.title"] ?? "Messages to parents"} base={`/app/tenants/${tenantId}`} words={{ ...words, "vi.lang.code": lang }} tiles={messageTiles(`/app/tenants/${tenantId}`, pack?.modules ?? [], { marks: admin && marksScreens() !== "off" })} campaigns={campaigns} canMake={tenant.role !== "viewer"} realOff={access?.demo === false && !schoolMessagesReal()} />
+        <MessagesHub title={words["msg.title"] ?? "Messages to parents"} base={`/app/tenants/${tenantId}`} words={{ ...words, "vi.lang.code": lang }} tiles={messageTiles(`/app/tenants/${tenantId}`, pack?.modules ?? [], { marks: admin && marksScreens() !== "off" })} campaigns={campaigns} canMake={tenant.role !== "viewer"} realOff={access?.demo === false} />
       </main>
     );
   }
