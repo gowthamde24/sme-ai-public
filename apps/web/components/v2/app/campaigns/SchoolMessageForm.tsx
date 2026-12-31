@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -97,7 +96,7 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
 
   return (
     <form onSubmit={submit} noValidate data-screen="school-message" className="flex flex-col gap-5">
-      <p><Link href={`${base}/announcements`} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">{t("msg.title")}</Link></p>
+      {/* (the way back, "Messages to parents", is the app's own button at the top of this page) */}
       <h1 className="font-display text-[26px] font-semibold leading-[1.15] md:text-4xl md:leading-[1.1]">{t(`msf.title.${kind}`)}</h1>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="flex flex-col gap-6">

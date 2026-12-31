@@ -30,7 +30,6 @@ describe("the simple message form", () => {
     for (const l of ["Which exam", "First day", "Last day", "Where the timetable is (if you want)"]) expect(screen.getByLabelText(l)).toBeInTheDocument();
     for (const id of ["msf-place", "msf-teacher", "msf-link"]) expect(document.getElementById(id), id).toBeNull(); // (not the questions of an exam)
     expect(screen.getByRole("heading", { name: "2. Who gets it?" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Messages to parents" })).toHaveAttribute("href", "/app/tenants/t1/announcements");
     expect(document.body.textContent).not.toMatch(/campaign|template|steps|highest amount|due date/i);
   });
   it("the message appears as the parent reads it, as soon as the questions are answered (with the school's name)", () => {
