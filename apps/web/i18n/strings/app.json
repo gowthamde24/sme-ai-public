@@ -188036,5 +188036,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "emp.err.mfa_required": {
+  "en": "Enter your authenticator code first: sign in again with the code, then press the button again.",
+  "te": "ముందు మీ authenticator కోడ్ ఇవ్వండి: కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, బటన్ మళ్లీ నొక్కండి.",
+  "hi": "पहले अपना authenticator कोड दीजिए: कोड से फिर साइन इन कीजिए, फिर बटन दोबारा दबाइए।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ authenticator ಕೋಡ್ ಕೊಡಿ: ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

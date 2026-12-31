@@ -9,6 +9,11 @@ describe("an employee's words that ask for a code, an ID, bank details or threat
     expect(refusalOf(new ApiRequestError(422, "instructions_not_allowed", "x"))).toEqual({ ok: false, error: "instructions_not_allowed" });
     expect(refusalOf(new ApiRequestError(422, "validation_error", "x"))).toEqual({ ok: false, error: "validation_error" });
   });
+  it("the missing second factor (code mfa_required, reason second_factor) is its own refusal, never 'forbidden'", () => {
+    expect(refusalOf(new ApiRequestError(403, "mfa_required", "x", "second_factor"))).toEqual({ ok: false, error: "mfa_required" });
+    expect(refusalOf(new ApiRequestError(403, "mfa_required", "x"))).toEqual({ ok: false, error: "mfa_required" });
+    expect(refusalOf(new ApiRequestError(403, "forbidden", "x"))).toEqual({ ok: false, error: "forbidden" });
+  });
 });
 
 describe("assignEmployee (POST /assign)", () => {
