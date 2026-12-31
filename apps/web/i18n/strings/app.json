@@ -188003,5 +188003,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "msf.c.class.unknown": {
+  "en": "The class can't be shown. Press Change and choose it again.",
+  "te": "క్లాస్ చూపించలేకపోతున్నాం. Change నొక్కి మళ్లీ ఎంచుకోండి.",
+  "hi": "क्लास दिखाई नहीं जा सकती। Change दबाकर फिर से चुनिए।",
+  "kn": "ಕ್ಲಾಸ್ ತೋರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. Change ಒತ್ತಿ ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

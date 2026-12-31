@@ -15,7 +15,7 @@ const dict = app as unknown as Record<string, Record<string, string>>;
 const WORDS: Record<string, string> = { ...Object.fromEntries(Object.entries(dict).filter(([k]) => /^(msf\.|msg\.|camp\.|today\.err\.)/.test(k)).map(([k, v]) => [k, v.en])), "vi.lang.code": "en" };
 const SAVED = [{ day: "2027-01-02", time: "10:00", past: false }, { day: "2027-01-04", time: "09:00", past: false }];
 const draw = (over: Partial<React.ComponentProps<typeof MessageConfirm>> = {}) =>
-  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" warnName={false} realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
+  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" toUnknown={false} warnName={false} realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
 afterEach(() => { cleanup(); push.mockClear(); refresh.mockClear(); sessionStorage.clear(); });
 
 describe("the page before a message goes", () => {
@@ -110,6 +110,12 @@ describe("the page before a message goes", () => {
     expect(document.querySelector("[data-part=real-off]")).toHaveTextContent("not switched on for real businesses yet");
     expect(document.querySelector("[data-part=sending-off]")).toBeNull(); // ('the messages will wait' is untrue for a real business here)
     expect(document.body.textContent).not.toMatch(/will wait/);
+  });
+  it("a saved audience that cannot be shown says so and Send waits (never 'The whole school' by guess)", () => {
+    draw({ toUnknown: true });
+    expect(document.querySelector("[data-part=to]")).toHaveTextContent("The class can't be shown. Press Change and choose it again.");
+    expect(document.querySelector("[data-part=to]")).not.toHaveTextContent("The whole school");
+    expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
   });
   it("no second back link on this page (the app's own back button is the one)", () => {
     draw();

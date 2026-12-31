@@ -16,7 +16,7 @@ const dayWords = (lang: string, d: string) => dayText(lang, Number(d.slice(0, 4)
  * The one page before a message goes (31 Dec 2026): how many parents get it, when, and the message exactly as they read it, then "Send to N parents" (a demo business: "Try it, nothing is really sent"). Only the Owner sends (the API asks for the second code); everyone else reads it.
  * "Change" opens the form again with the answers kept in this browser. Anything that stands in the way is said in plain words and the button waits.
  */
-export function MessageConfirm({ base, words, campaignId, kind, lang, parents, bodies, saved, today, times, sha, issues, demo, sendingOn, toClass, warnName, realOff, canSend, approve }: { base: string; words: TodayWords; campaignId: string; kind: MessageKind; lang: string; parents: number; bodies: readonly string[]; saved: readonly { day: string; time: string; past: boolean }[]; today: string; times: readonly string[]; sha: string; issues: readonly string[]; demo: boolean; /** the class it goes to, read from what was saved ("" = the whole school) */ toClass: string; /** a word of the typed text is a first name of that class (a warning) */ warnName: boolean; /** a real business and sending to real parents is not available yet */ realOff: boolean; /** the API's own answer: real sending is switched on (preview.sending_on) */ sendingOn: boolean; canSend: boolean; approve: Approve }) {
+export function MessageConfirm({ base, words, campaignId, kind, lang, parents, bodies, saved, today, times, sha, issues, demo, sendingOn, toClass, toUnknown, warnName, realOff, canSend, approve }: { base: string; words: TodayWords; campaignId: string; kind: MessageKind; lang: string; parents: number; bodies: readonly string[]; saved: readonly { day: string; time: string; past: boolean }[]; today: string; times: readonly string[]; sha: string; issues: readonly string[]; demo: boolean; /** the class it goes to, read from what was saved ("" = the whole school) */ toClass: string; /** the saved audience cannot be shown (nothing saved, or a class that is not in the list any more): Send waits */ toUnknown: boolean; /** a word of the typed text is a first name of that class (a warning) */ warnName: boolean; /** a real business and sending to real parents is not available yet */ realOff: boolean; /** the API's own answer: real sending is switched on (preview.sending_on) */ sendingOn: boolean; canSend: boolean; approve: Approve }) {
   const router = useRouter();
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   const [busy, setBusy] = React.useState(false);
@@ -45,7 +45,7 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   })();
   const once = kind === "fee_due" ? (times.length > 1 ? t("msf.c.once.fee") : "") : open.length > 1 ? t("msf.c.once", { day: dayWords(lang, open[1].day) }) : "";
   const to = kind === "fee_due" ? t("msf.who.fee.short") : toClass ? toClass : t("msf.who.all");
-  const blocked = issues.length > 0 || parents === 0 || (kind !== "fee_due" && !first);
+  const blocked = issues.length > 0 || parents === 0 || toUnknown || (kind !== "fee_due" && !first);
   const send = async () => {
     setBusy(true);
     setError(null);
@@ -64,7 +64,7 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
         <p className="m-0 text-lg font-semibold" data-part="parents">{t("msf.c.parents", { n: parents })}</p>
         {kept && kept.skipped > 0 ? <p className="m-0 text-base text-muted" data-part="skipped">{t("msf.c.skipped", { n: kept.skipped })}</p> : null}
         {kind === "fee_due" ? <p className="m-0 text-base text-muted" data-part="fee-note">{t("msf.c.fee.note")}</p> : null}
-        <p className="m-0 text-base" data-part="to"><span className="font-semibold">{t("msf.c.to")}: </span>{to}</p>
+        <p className="m-0 text-base" data-part="to"><span className="font-semibold">{t("msf.c.to")}: </span>{toUnknown ? t("msf.c.class.unknown") : to}</p>
         <p className="m-0 text-base" data-part="when"><span className="font-semibold">{t("msf.c.when")}: </span>{goes}{once ? ` ${once}` : ""}</p>
       </section>
       <section aria-labelledby="mc-text" className="flex flex-col gap-2">

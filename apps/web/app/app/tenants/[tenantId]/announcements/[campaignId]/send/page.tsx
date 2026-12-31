@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
+import { audienceTo } from "@/components/v2/app/campaigns/audience-to";
 import { MessageConfirm } from "@/components/v2/app/campaigns/MessageConfirm";
 import { addDays, clock12, indiaClock, type MessageKind } from "@/components/v2/app/campaigns/school-message";
 import { pageMain } from "@/components/v2/app/ui";
@@ -46,10 +47,9 @@ export default async function SendMessageRoute({ params, searchParams }: PagePro
   const nowIst = indiaClock();
   const anchor = preview.first_due;
   const saved = campaign.kind === "fee_due" || !anchor ? [] : campaign.steps.map((s) => ({ day: addDays(anchor, s.offset_days), time: s.time })).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).map((s) => ({ ...s, past: s.day < nowIst.day || (s.day === nowIst.day && Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)) <= nowIst.minutes) }));
-  // WHO gets it is read from what was SAVED (the class is the last part of the saved name, matched against the school's own class list), never from the browser that filled in the form
-  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch(() => []);
-  const classes = programmes.flatMap((p) => [p.name, ...p.groups.map((g) => `${p.name} ${g.label}`)]).sort((a, b) => b.length - a.length);
-  const className = classes.find((c) => campaign.name.endsWith(`, ${c}`)) ?? "";
+  // WHO gets it is read from what was SAVED (the campaign's own audience, by id, against the school's class list), never from the browser or the name
+  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch(() => null);
+  const to = campaign.kind === "fee_due" ? ({ kind: "all" } as const) : audienceTo(campaign.audience_filter, programmes ?? []);
   const bodies = [...new Set(preview.samples.map((s) => s.body))].slice(0, 3);
   return (
     <main className={pageMain} lang={lang}>
@@ -67,7 +67,8 @@ export default async function SendMessageRoute({ params, searchParams }: PagePro
         sha={preview.samples_sha256}
         issues={preview.issues.map((i) => preview.issue_text[i] ?? i)}
         demo={access?.demo === true}
-        toClass={className}
+        toClass={to.kind === "class" ? to.name : ""}
+        toUnknown={to.kind === "unknown"}
         warnName={warnName}
         realOff={access?.demo === false && !schoolMessagesReal()}
         sendingOn={preview.sending_on}
