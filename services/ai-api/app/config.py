@@ -808,6 +808,7 @@ class Settings(BaseSettings):
     voicelink_renewals: str = "off"
     voicelink_renew_max_inr: float = 1000.0                # the most one renewal payment may cost in all (rupees)  # noqa: E501
     voicelink_renew_wallet_floor_inr: float = 500.0        # the renewal must leave at least this in our VoiceLink wallet  # noqa: E501
+    voicelink_renew_month_max_inr: float = 0.0             # all renewal payments of one month (India) together; 0 = none is paid (the owner's yes sets it)  # noqa: E501
     voicelink_channel_supply: bool = False
     voicelink_channel_min_free: int = 2                    # buy when fewer free channels than this are left  # noqa: E501
     voicelink_channel_monthly_max: int = 3                 # at most this many channels bought by the job in one calendar month  # noqa: E501

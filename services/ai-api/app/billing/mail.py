@@ -287,3 +287,77 @@ class TrialReminders:
 
     def _send(self, name: str, day: int, language: str, tenant: uuid.UUID, address: str) -> bool:
         return self._sender.send(compose_trial(name, day, address, language, str(tenant)))
+
+
+# ---------------------------------------------------------------------------------------------------------------- number renewal notices (31 Dec 2026, part 3)
+NUMBER_KINDS = ("due_7d", "due_2d", "grace", "held", "release_3d", "release_1d", "stopped")
+
+
+def compose_number(kind: str, business: str, last4: str, date: str, price_paise: int, to: str, language: str = "en", key: str = "") -> Email:
+    """One renewal notice: the number's last four digits, the date that matters for this kind, the monthly price. No customer data."""
+    texts = _texts()["number"]
+    lang = mail_language(language)
+    price = f"₹{price_paise // 100:,}" if price_paise % 100 == 0 else f"₹{price_paise / 100:,.2f}"
+    values = {"business": business, "last4": last4, "date": date, "price": price}
+    lines = [_fill(line, **values) for line in texts["lines"][kind][lang]]
+    signoff = _texts()["signoff"][lang]
+    return Email(to=to, subject=_fill(texts["subject"][kind][lang], **values), body="\n\n".join([*lines, signoff]) + "\n", html=to_html(lines, signoff), idempotency_key=key)
+
+
+class NumberNoticeRepository(Protocol):
+    def number_notices_due(self, token: str, limit: int) -> list[dict[str, Any]]: ...
+    def number_notice_mark(self, token: str, number_id: uuid.UUID, kind: str, for_until: str) -> None: ...
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]: ...
+
+
+class PostgrestNumberNoticeRepository:
+    def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
+        self._rpc = RpcClient(rest_url, anon_key, client=client)
+
+    def close(self) -> None:
+        self._rpc.close()
+
+    def number_notices_due(self, token: str, limit: int) -> list[dict[str, Any]]:
+        return self._rpc.array(token, "scheduler_number_notices_due", {"p_limit": limit})
+
+    def number_notice_mark(self, token: str, number_id: uuid.UUID, kind: str, for_until: str) -> None:
+        self._rpc.object(token, "scheduler_number_notice_mark", {"p_number_id": str(number_id), "p_kind": kind, "p_for_until": for_until})
+
+    def mail_failed(self, token: str, kind: str, tenant_id: uuid.UUID, ref: uuid.UUID, sent: int) -> dict[str, Any]:
+        return self._rpc.object(token, "scheduler_mail_failed", {"p_kind": kind, "p_tenant_id": str(tenant_id), "p_ref": str(ref), "p_sent": sent})
+
+
+class NumberNotices:
+    """One pass of the worker: the renewal notices that are due (7 and 2 days before, held, 3 days and 1 day before a release, the stop confirmation), sent to the
+    Owners and marked like the other mails (a failed send is not marked; it waits and retries). The database says nothing is due while rent is off."""
+
+    def __init__(self, repository: NumberNoticeRepository, sender: EmailSender, *, limit: int = 50) -> None:
+        self._repo, self._sender, self._limit = repository, sender, limit
+
+    def run(self, token: str) -> int:
+        sent = 0
+        for item in self._repo.number_notices_due(token, self._limit):
+            try:
+                tenant = uuid.UUID(str(item["tenant_id"]))
+                number_id = uuid.UUID(str(item["phone_number_id"]))
+                kind = str(item["kind"])
+                if kind not in NUMBER_KINDS:
+                    raise ValueError("unexpected notice kind")
+                for_until = str(item["for_until"])
+                date = str((item.get("release_on") if kind in ("held", "release_3d", "release_1d") else item.get("grace_until_on") if kind == "grace" else item.get("paid_until_on")) or "")
+                last4 = str(item.get("last4") or "")
+                price = int(item.get("price_paise") or 0)
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or not re.fullmatch(r"\d{4}", last4):
+                    raise ValueError("unexpected notice values")
+                name = str(item.get("tenant_name") or "your workspace")
+                language = str(item.get("language") or "en")
+            except (KeyError, ValueError, TypeError):
+                logger.error("number notices: an unexpected item was skipped")
+                continue
+            send = partial(self._send, kind, name, last4, date, price, language, f"num-{number_id}-{kind}-{for_until}")
+            if mail_owners(self._repo, token, "mail_number", tenant, item, send, partial(self._repo.number_notice_mark, token, number_id, kind, for_until)):
+                sent += 1
+        return sent
+
+    def _send(self, kind: str, name: str, last4: str, date: str, price: int, language: str, key: str, address: str) -> bool:
+        return self._sender.send(compose_number(kind, name, last4, date, price, address, language, f"{key}-{address}"[:200]))

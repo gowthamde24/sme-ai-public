@@ -18,7 +18,7 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from app.extra_lines.channel import ChannelProvider, ChannelRefused
 from app.rpc_base import RpcClient
@@ -91,6 +91,12 @@ class LinesRepository(Protocol):
     def renew(self, token: str, limit: int) -> dict[str, Any]: ...
 
 
+class RenewNowRepository(Protocol):
+    """(number renewal part 4b) a repository that can take a line's month now (the PostgREST one; older fakes need not)."""
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID) -> dict[str, Any]: ...
+
+
 class PostgrestLinesRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: Any = None, server_token: Callable[[], str] | None = None, from_request: bool = False) -> None:
         self._rpc = RpcClient(rest_url, anon_key, {"SM954": _Paused, "SM955": _AtLimit, "SM956": _NoNumber, "SM957": _NotEnough, "SM958": _NotFound, "SM959": _ServerFull}, client=client)
@@ -122,6 +128,9 @@ class PostgrestLinesRepository:
 
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool) -> dict[str, Any]:
         return self._rpc.object(token, "extra_line_cancel", {"p_tenant_id": str(tenant_id), "p_id": str(line_id), "p_cancel": cancel})
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "extra_line_renew_now", {"p_tenant_id": str(tenant_id), "p_id": str(line_id)})
 
     def renew(self, token: str, limit: int) -> dict[str, Any]:
         return self._rpc.object(token, "extra_lines_renew", {"p_limit": limit})
@@ -213,6 +222,12 @@ class ExtraLinesService:
     def cancel(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID, cancel: bool = True) -> dict[str, Any]:
         row = self._repo.cancel(token, tenant_id, line_id, cancel)
         self._changed(tenant_id)
+        return row
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, line_id: uuid.UUID) -> dict[str, Any]:
+        """Takes the line's month now from the credits (the database decides: grace or paused works again, an early month, or nothing when paid well ahead)."""
+        row = cast(RenewNowRepository, self._repo).renew_now(token, tenant_id, line_id)
+        self._changed(tenant_id)   # a paused line resuming changes the channels the shop should have
         return row
 
     def renew(self, token: str, limit: int = 50) -> int:

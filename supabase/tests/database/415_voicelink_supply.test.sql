@@ -32,8 +32,9 @@ select is(pg_temp.val('outsider', 'select public.scheduler_channel_buy_note(0)::
 
 -- D. the VoiceLink-side alerts: raised by the scheduler account only, one row per kind and day, closed words, shown to the staff
 select is(pg_temp.val('a_owner', $q$select public.scheduler_voicelink_alert_raise('wallet_short_3d', 'VoiceLink wallet', 'The VoiceLink wallet would not cover what expires within 3 days.', 'over')::text$q$), 'ERR:42501', 'D1: a workspace Owner cannot raise one');
-select is(has_function_privilege('anon', 'public.scheduler_voicelink_alert_raise(text, text, text, text)', 'execute'), false, 'D2: nor a stranger');
+select is(has_function_privilege('anon', 'public.scheduler_voicelink_alert_raise(text, text, text, text, integer, text[])', 'execute'), false, 'D2: nor a stranger');
 select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_alert_raise('wallet_short_3d', 'VoiceLink wallet', 'The VoiceLink wallet would not cover what expires within 3 days.', 'over')::text$q$), 'true', 'D3: the worker raises one');
+select pg_temp.val('outsider', $q$select public.scheduler_voicelink_alert_mailed('wallet_short_3d')::text$q$);   -- (998899 review 3: an alert not mailed yet is told again)
 select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_alert_raise('wallet_short_3d', 'VoiceLink wallet', 'A second try the same day.', 'over')::text$q$), 'false', 'D4: the same kind the same day is not raised twice');
 select is((select count(*) from ops.voicelink_alerts where kind = 'wallet_short_3d'), 1::bigint, 'D5: one row');
 select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_alert_raise('anything_goes', 'Title here', 'Some detail here.', 'warn')::text$q$), 'ERR:23514', 'D6: only the closed words are accepted (the table refuses others)');
@@ -66,7 +67,7 @@ select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_clai
 insert into ops.voicelink_slots (kind, slot_start) values ('channels', now() - interval '3 days');
 select pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 15)::text$q$);
 select is((select count(*) from ops.voicelink_slots where slot_start < now() - interval '2 days'), 0::bigint, 'F6: rows older than two days are removed');
-select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('renewals', 15)::text$q$), 'ERR:22023', 'F7: only the known kind');
+select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('anything', 15)::text$q$), 'ERR:22023', 'F7: only the known kind');
 select is(pg_temp.val('outsider', $q$select public.scheduler_voicelink_slot_claim('channels', 0)::text$q$), 'ERR:22023', 'F8: minutes 1 to 1440');
 select is(has_table_privilege('authenticated', 'ops.voicelink_slots', 'select'), false, 'F9: the table is closed to every client role');
 

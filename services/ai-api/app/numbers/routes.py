@@ -5,6 +5,8 @@
   GET  /v1/tenants/{t}/numbers/available   numbers for sale: ?type=mobile|landline&prefix=98&page=1 (Owner or Admin); 409 numbers_unavailable with a `reason` when the picker is off for this workspace
   PUT  /v1/tenants/{t}/numbers/stock-alert   {type: "mobile", enabled}: "tell me when mobile numbers are available" (Owner or Admin); GET /numbers carries `stock_alerts: {mobile}`
   POST /v1/tenants/{t}/numbers/claim       {number}: buys it (OUR money), connects it, attaches it with calls OFF (Owner + second factor)
+  POST /v1/tenants/{t}/numbers/{id}/renewal   {renew}: stops or keeps the automatic monthly renewal (Owner + second factor; number renewal part 4)
+  POST /v1/tenants/{t}/numbers/{id}/renew-now : takes the month now from the credits, a held number works again at once (Owner + second factor)
 NOTE: no `from __future__ import annotations` here (request objects are attached at registration time)."""
 
 import logging
@@ -19,7 +21,7 @@ from pydantic import BaseModel, ConfigDict
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.errors import ApiError
 from app.hardening import side_reads
-from app.numbers.service import NumberService, PickerBlocked, display
+from app.numbers.service import NumberService, PickerBlocked, RenewalRefused, display
 from app.tenancy.models import Role
 
 log = logging.getLogger(__name__)
@@ -49,6 +51,14 @@ class NumberOut(BaseModel):
     label: str | None = None
     takes_real_calls: bool | None = False   # the number is READY for calls: TELEPHONY_MODE=live, its calls on, the business not waiting for KYC (app/numbers/service.real_calls); null = KYC not readable for this role. It does NOT say calls are answered: low credit can still stop answering, which is its own line (GET /billing/balance low/owed); never word it as "calls are answered" (planner, 23 Dec 2026)
     takes_real_calls_reason: Literal["not_live", "kyc_pending", "calls_off"] | None = None   # why not, when takes_real_calls is false
+    # (number renewal part 2) only for a number with a monthly rent row: what the web's renewal card reads (lib/phone-picker/renewal.ts)
+    lifecycle: Literal["active", "ending", "held"] | None = None
+    renewal: Literal["on", "off"] | None = None
+    renews_on: str | None = None
+    ends_on: str | None = None
+    rent_text: str | None = None
+    rent_state: Literal["active", "due_soon", "grace", "held", "released"] | None = None   # (number renewal) only with a rent row; `state` stays the calls' state
+    release_on: str | None = None
 
 
 class StockAlertsOut(BaseModel):
@@ -56,9 +66,20 @@ class StockAlertsOut(BaseModel):
     mobile: bool = False
 
 
+class NumberLimitOut(BaseModel):
+    """(number renewal part 2) how many numbers the workspace may hold and whether one more can be added now; only for the Owner or an Admin."""
+
+    model_config = ConfigDict(extra="forbid")
+    max_numbers: int
+    count: int
+    can_add: bool
+    reason: str | None = None
+
+
 class NumbersOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     numbers: list[NumberOut]
+    limit: NumberLimitOut | None = None
     stock_alerts: StockAlertsOut | None = None   # null when it cannot be read: the screen then shows no tick
     # audit 22 Dec (item 12), display only (app/pricing/rent_outlook.py): the next rent, when it falls due (India, YYYY-MM-DD) and what the balance lacks for it; null / 0 when no number renews on a known
     # date, the workspace is billing-exempt, or the balance cannot be read
@@ -119,7 +140,19 @@ def my_numbers(ctx: AnyMember, runtime: RuntimeDep) -> NumbersOut:
     alerts_o, rows_o, money_o = side_reads.together(lambda: _stock_tick(reader, ctx), lambda: reader.numbers(ctx.principal.token, ctx.tenant.id), lambda: _rent_money(runtime, ctx))
     alerts = alerts_o.value()
     rows = rows_o.value()
-    return NumbersOut(numbers=[NumberOut(**n) for n in rows], stock_alerts=alerts, **_rent_line(rows, money_o.value()))
+    return NumbersOut(numbers=[NumberOut(**n) for n in rows], stock_alerts=alerts, limit=_limit(reader, ctx, rows), **_rent_line(rows, money_o.value()))
+
+
+def _limit(reader: Any, ctx: TenantContext, rows: list[dict[str, Any]]) -> NumberLimitOut | None:
+    """The number limit for the renewal card (Owner or Admin): the database's own claim rule (app.number_claim_reason: 1 number before a paid plan, 5 with one)."""
+    if ctx.role not in (Role.OWNER, Role.ADMIN) or not hasattr(reader, "claim_check"):
+        return None
+    try:
+        reason = reader.claim_check(ctx.principal.token, ctx.tenant.id)
+    except Exception:  # noqa: BLE001 - the limit is extra; the numbers answer stands without it
+        return None
+    count = sum(1 for n in rows if n.get("id"))
+    return NumberLimitOut(max_numbers=count if reason == "already_has_number" else 5, count=count, can_add=reason is None, reason=reason)
 
 
 def _stock_tick(reader: Any, ctx: TenantContext) -> StockAlertsOut | None:
@@ -164,6 +197,66 @@ class StockAlertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["mobile"] = "mobile"
     enabled: bool
+
+
+class RenewalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    renew: bool
+
+
+class PlannedOut(BaseModel):
+    """One number's renewal, the shape the web reads (lib/phone-picker/renewal.ts, parsePlanned)."""
+
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    number: str
+    type: Literal["mobile", "landline"]
+    lifecycle: Literal["active", "ending", "held"]
+    renewal: Literal["on", "off"]
+    renews_on: str | None = None
+    ends_on: str | None = None
+    rent_paise: int
+    rent_text: str
+    paid_until: datetime
+    rent_state: Literal["active", "due_soon", "grace", "held", "released"]   # the renewal state; `state` elsewhere is the number's calls
+    release_on: str | None = None   # India date: held (the last day of the month at least 7 days after the hold) or stopped (the paid-until day)
+
+
+RENEWAL_WORDS = {
+    "held": "Add credits first: a number that is waiting for credits cannot stop renewing.",
+    "no_rent": "This number has no monthly renewal yet.",
+    "credits_short": "Add credits to renew this number now.",
+    "released": "This number is no longer yours: it was released or its time has run out.",
+}
+
+
+def _renewal_error(exc: RenewalRefused) -> ApiError:
+    if exc.reason == "credits_short":
+        extra: dict[str, Any] = {"reason": "credits_short", "fields": ["credits"]}
+        if exc.short_paise is not None:
+            extra["add_paise"] = exc.short_paise
+        return ApiError(402, "credits_needed", RENEWAL_WORDS["credits_short"], extra=extra)
+    return ApiError(409, "renewal_refused", RENEWAL_WORDS.get(exc.reason, RENEWAL_WORDS["no_rent"]), extra={"reason": exc.reason, "fields": [exc.reason]})
+
+
+def _renewer(runtime: Runtime) -> Any:
+    return getattr(runtime, "number_listing", None) or _service(runtime)
+
+
+@router.post("/{number_id}/renewal", response_model=PlannedOut)
+def set_renewal(number_id: uuid.UUID, ctx: OwnerStrong, runtime: RuntimeDep, body: RenewalIn) -> PlannedOut:
+    try:
+        return PlannedOut.model_validate(_renewer(runtime).renewal_set(ctx.principal.token, ctx.tenant.id, number_id, body.renew))
+    except RenewalRefused as exc:
+        raise _renewal_error(exc) from None
+
+
+@router.post("/{number_id}/renew-now", response_model=PlannedOut)
+def renew_now(number_id: uuid.UUID, ctx: OwnerStrong, runtime: RuntimeDep) -> PlannedOut:
+    try:
+        return PlannedOut.model_validate(_renewer(runtime).renew_now(ctx.principal.token, ctx.tenant.id, number_id))
+    except RenewalRefused as exc:
+        raise _renewal_error(exc) from None
 
 
 @router.put("/stock-alert", response_model=StockAlertsOut)

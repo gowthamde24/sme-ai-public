@@ -523,6 +523,7 @@ export const API_ERROR_CODES = [
   "refund_unconfirmed",
   "reminder_not_ready",
   "reminder_state",
+  "renewal_refused",
   "replay",
   "reports_unavailable",
   "requirement_confirmed",

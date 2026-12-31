@@ -106,6 +106,15 @@ def cancel(ctx: OwnerStrong, runtime: RuntimeDep, line_id: uuid.UUID) -> LineOut
         raise _blocked(exc) from None
 
 
+@router.post("/{line_id}/renew-now", response_model=LineOut)
+def renew_now(ctx: OwnerStrong, runtime: RuntimeDep, line_id: uuid.UUID) -> LineOut:
+    """(number renewal part 4b) the line's month now from the credits: a line waiting for credits works again; paid well ahead, nothing is taken."""
+    try:
+        return _line(_service(runtime).renew_now(ctx.principal.token, ctx.tenant.id, line_id))
+    except LinesBlocked as exc:
+        raise _blocked(exc) from None
+
+
 @router.post("/{line_id}/keep", response_model=LineOut)
 def keep(ctx: OwnerStrong, runtime: RuntimeDep, line_id: uuid.UUID) -> LineOut:
     try:
