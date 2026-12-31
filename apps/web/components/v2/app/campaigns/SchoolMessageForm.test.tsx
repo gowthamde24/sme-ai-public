@@ -39,7 +39,7 @@ describe("the simple message form", () => {
     fireEvent.change(screen.getByLabelText("Which exam"), { target: { value: "Term 2" } });
     fireEvent.change(screen.getByLabelText("First day"), { target: { value: "2027-01-05" } });
     fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "2027-01-16" } });
-    expect(document.querySelector("[data-part=bubble]")).toHaveTextContent("Hello, Term 2 exams start on 5 January. The last exam is on 16 January. All the best! – Vidya Public School");
+    expect(document.querySelector("[data-part=msg-bubble]")).toHaveTextContent("Hello, Term 2 exams start on 5 January. The last exam is on 16 January. All the best! – Vidya Public School");
   });
   it("every field has its own id, so each label opens its own field (an event's Time and the Time it goes are different)", () => {
     render(<SchoolMessageForm base="/app/tenants/t1" words={{ ...WORDS, "msf.title.event": "New event message", "msf.f.time": "Time of the event" }} kind="event" programmes={PROGRAMMES} school="S" lang="en" campaignId="c1" action={vi.fn() as never} />);
@@ -61,7 +61,7 @@ describe("the simple message form", () => {
     expect(document.querySelector("[data-part=who-fee]")).toHaveTextContent("The parents who still owe a fee.");
     expect(screen.queryByLabelText("Which exam")).toBeNull();
     expect(screen.queryByRole("heading", { name: "1. What do you want to tell?" })).toBeNull();
-    expect(document.querySelector("[data-part=bubble]")).toHaveTextContent("Please pay at the school office or by UPI");
+    expect(document.querySelector("[data-part=msg-bubble]")).toHaveTextContent("Please pay at the school office or by UPI");
   });
   it("the information: a counter, and a short link is refused in plain words", () => {
     draw("info");

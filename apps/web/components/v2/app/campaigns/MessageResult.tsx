@@ -34,7 +34,7 @@ export function MessageResult({ base, words, campaign, results, simulations, who
       </section>
       <section aria-labelledby="mr-text" className="flex flex-col gap-2">
         <h2 id="mr-text" className="font-display text-lg font-bold">{t("msf.r.texts")}</h2>
-        <div data-part="bubble" className="max-w-xl rounded-2xl rounded-tl-sm bg-green-bg p-4 text-base leading-relaxed text-ink [overflow-wrap:anywhere]">{bubble(campaign.message_text, school)}</div>
+        <div data-part="msg-bubble" className="max-w-xl rounded-2xl rounded-tl-sm bg-green-bg p-4 text-base leading-relaxed text-ink [overflow-wrap:anywhere]">{bubble(campaign.message_text, school)}</div>
       </section>
       {who.length > 0 ? (
         <section aria-labelledby="mr-who" className="flex flex-col gap-2">

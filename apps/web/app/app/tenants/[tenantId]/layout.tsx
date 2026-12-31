@@ -37,7 +37,7 @@ import { finderInMenu, menuPack } from "@/lib/lead-finder/in-menu";
 import { audienceModules, isChatCardWord, type Audience } from "@/lib/lead-finder/types";
 import { requireUser } from "@/lib/auth/session";
 import { mark, timed } from "@/lib/observe/server-timing";
-import { assistantWorkScreens, browserVoice, dictationEverywhere, guidedDemo, pronunciationScreens, taskScreens } from "@/lib/screens/flag";
+import { assistantWorkScreens, browserVoice, dictationEverywhere, guidedDemo, pronunciationScreens, schoolMessagesScreens, taskScreens } from "@/lib/screens/flag";
 import { readIsDemo } from "./today-read";
 import { routesFor } from "@/lib/guided-demo/script";
 import { GuidedDemo } from "@/components/v2/app/guided-demo/LazyGuidedDemo";
@@ -107,7 +107,8 @@ export default async function TenantLayout({ children, params }: LayoutProps<"/a
     rawPath = null;
   }
   const backPath = rawPath && rawPath.startsWith(`/app/tenants/${tenantId}`) ? rawPath.slice(`/app/tenants/${tenantId}`.length) || "/" : null;
-  const backWords = wordsFor(lang, ["bk."]);
+  // a school's way back to the announcements page says "Messages to parents" while those screens are on (the page is the hub then)
+  const backWords = { ...wordsFor(lang, ["bk."]), ...(schoolMessagesScreens() !== "off" && data.pack?.modules.includes("programmes") ? { "bk.n.announcements": t("msg.title") } : {}) };
   const turnOn = canTurnOn ? turnOnAssistantAction.bind(null, tenantId) : null;
   const askWords = Object.fromEntries(ASK_WORD_KEYS.map((k) => [k, t(k)]));
   // the suggestion chips of the screens, in the person's language and for the business type (`ask.chip.quotes@programmes`)

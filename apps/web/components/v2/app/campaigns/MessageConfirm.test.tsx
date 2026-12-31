@@ -24,7 +24,7 @@ describe("the page before a message goes", () => {
     draw({ approve });
     expect(screen.getByText("31 parents get this message.")).toBeInTheDocument();
     expect(document.querySelector("[data-part=when]")).toHaveTextContent("10:15 am");
-    expect(document.querySelector("[data-part=bubble]")).toHaveTextContent("Term 2 exams start on 5 January");
+    expect(document.querySelector("[data-part=msg-bubble]")).toHaveTextContent("Term 2 exams start on 5 January");
     fireEvent.click(screen.getByRole("button", { name: "Send to 31 parents" }));
     await waitFor(() => expect(approve).toHaveBeenCalledWith("c1", "a".repeat(64)));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/app/tenants/t1/announcements/c1"));
@@ -63,7 +63,7 @@ describe("the page before a message goes", () => {
     const who = [{ id: "r1", contact_name: "Meena's parent", due_date: "2027-01-05" }] as never;
     render(<MessageResult base="/app/tenants/t1" words={WORDS} campaign={campaign} results={results} simulations={sims} who={who} school="Vidya Public School" />);
     expect(screen.getByRole("heading", { name: "Simulated, nothing was sent" })).toBeInTheDocument();
-    expect(document.querySelector("[data-screen=message-result] [data-part=bubble]")).toHaveTextContent("– Vidya Public School");
+    expect(document.querySelector("[data-screen=message-result] [data-part=msg-bubble]")).toHaveTextContent("– Vidya Public School");
     expect(screen.getAllByText("Meena's parent").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Messages to parents" })).toHaveAttribute("href", "/app/tenants/t1/announcements");
     expect(screen.queryByRole("link", { name: /Overview|People|Check and approve/ })).toBeNull();
