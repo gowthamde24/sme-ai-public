@@ -44,7 +44,6 @@ import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPla
 import { statementInWords } from "@/lib/credits/statement-words";
 import { siteLaunched } from "@/lib/launch/launch";
 import { readBalance } from "@/lib/balance/source";
-import { NumberRenewals } from "@/components/v2/app/credits/NumberRenewals";
 import { readPlan } from "@/lib/phone-picker/renewal";
 import { renewalAction, renewNowAction } from "../phone-number/picker-actions";
 
@@ -139,6 +138,8 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       // "Your numbers" with Renew now and Stop renewing (NUMBER_RENEW_NOW, the Owner): the renewal part of the numbers answer, read only when the screens are on
       overview && owns && numberRenewNow() !== "off" ? readPlan(user.accessToken, tenantId).catch(auth) : null,
     ]);
+    // the renewal card is its own chunk, loaded only while NUMBER_RENEW_NOW is on (it is not in the first load of Billing when the flag is off)
+    const NumberRenewals = numbersPlan ? (await import("@/components/v2/app/credits/NumberRenewals")).NumberRenewals : null;
     return (
       <>
       <CreditsPage
@@ -160,7 +161,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         business={business}
         pricing={pricing}
         planBalance={planBalance}
-        numbers={numbersPlan ? <NumberRenewals words={wordsFor(lang, ["ren."])} locale={lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : lang === "kn" ? "kn-IN" : "en-IN"} numbers={numbersPlan.numbers} renew={renewalAction.bind(null, tenantId)} renewNow={renewNowAction.bind(null, tenantId)} /> : null}
+        numbers={numbersPlan && NumberRenewals ? <NumberRenewals words={wordsFor(lang, ["ren."])} locale={lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : lang === "kn" ? "kn-IN" : "en-IN"} numbers={numbersPlan.numbers} renew={renewalAction.bind(null, tenantId)} renewNow={renewNowAction.bind(null, tenantId)} /> : null}
         replies={replies ? (add) => <ReplyPriceCard price={replies} words={wordsFor(lang, ["rp."], ["ar.title"])} lang={lang} add={add} /> : null}
         aiLimit={<AiLimit ai={ai} words={wordsFor(lang, ["us."])} lang={lang} />}
         planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId), first: createFirstPlanOrderAction.bind(null, tenantId), start: startPlanAction.bind(null, tenantId) }}

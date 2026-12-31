@@ -117,6 +117,8 @@ describe("a list-price quote looks as it did before manual-price quotes", () => 
     if (process.env.UPDATE_GOLDEN === "1") writeFileSync(GOLDEN, JSON.stringify(got, null, 1) + "\n");
     const expected = JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, string>;
     expect(Object.keys(got).sort()).toEqual(Object.keys(expected).sort());
-    for (const name of Object.keys(expected)) expect(got[name], name).toBe(expected[name]);
+    // (A `>` inside an attribute value may be written `>` or `&gt;`: both are the same page, and the HTML writer of parse5 8.1 / entities 9 chose `&gt;` (lock file, 31 Dec 2026). Only that spelling is made equal; every word, class and amount must match.)
+    const same = (html: string) => html.replaceAll("&gt;", ">");
+    for (const name of Object.keys(expected)) expect(same(got[name]), name).toBe(same(expected[name]));
   });
 });
