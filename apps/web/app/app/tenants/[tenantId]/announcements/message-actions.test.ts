@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMPTY, indiaClock, type Fields } from "@/components/v2/app/campaigns/school-message";
+import { EMPTY, indiaClock, type Fields, type When } from "@/components/v2/app/campaigns/school-message";
 import { ApiRequestError } from "@/lib/api/client";
 import { CAMPAIGN, CAMPAIGN_JSON } from "@/lib/api/campaigns-fixtures";
 import { parseCampaign } from "@/lib/api/campaigns";
@@ -107,7 +107,7 @@ describe("Check and send makes the message on the server, from the answers", () 
     expect(api.clear).not.toHaveBeenCalled();
   });
   it("days that cannot be: an event that was yesterday, 31 February, a day after the event, a day that has gone by: each refused with its own words, nothing made", async () => {
-    const ask = (fields: Fields, when = NOW) => prepareMessageAction(T, CAMPAIGN, { kind: "event", fields, when, audience: { mode: "all", programmeId: "", groupId: "" } });
+    const ask = (fields: Fields, when: When = NOW) => prepareMessageAction(T, CAMPAIGN, { kind: "event", fields, when, audience: { mode: "all", programmeId: "", groupId: "" } });
     const EV = F({ title: "Annual day", first: "2027-01-10", time: "10:00" });
     expect(await ask(F({ ...EV, first: "2026-12-30" }))).toMatchObject({ ok: false, field: "first", problem: "past" });
     expect(await ask(F({ ...EV, first: "2027-02-31" }))).toMatchObject({ ok: false, field: "first", problem: "day" });
