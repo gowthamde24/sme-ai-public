@@ -27,8 +27,8 @@ POLITE = frozenset({"please", "pls", "plz", "plss", "kindly", "pl", "dayachesi",
 BARE_MENTIONS = frozenset({"dont send", "do not send", "mat bhejo", "मत भेजो", "pampakandi", "పంపకండి", "ಕಳಿಸಬೇಡಿ"})
 # a stop word inside a longer message: the customer is NOT stopped, but no automatic reply goes to that message and the chat waits for a person
 CORE = frozenset({"stop", "stopp", "unsubscribe", "optout", "ఆపండి", "ఆపేయండి", "నిలిపివేయండి", "స్టాప్", "ನಿಲ್ಲಿಸಿ", "ಸ್ಟಾಪ್", "स्टॉप", "aapandi", "apandi", "nillisi"})
-NOT_BEFORE = frozenset({"bus", "non", "dont", "one", "no", "full", "pit", "బస్", "बस", "ಬಸ್"})   # bus stop, non-stop, don't stop, one stop shop, full stop
-NOT_AFTER = frozenset({"by", "shop", "over", "point", "daggara", "లో", "दगर"})   # stop by tomorrow, stop over, stop daggara
+NOT_BEFORE = frozenset({"bus", "metro", "nearest", "non", "dont", "one", "full", "pit", "బస్", "बस", "ಬಸ್"})   # bus stop, non-stop, don't stop, one stop shop, full stop
+NOT_AFTER = frozenset({"by", "shop", "over", "point", "near", "daggara", "లో", "దగ్గర", "दगर"})   # stop by tomorrow, stop over, stop daggara
 MAX_CLEAN = 60
 
 

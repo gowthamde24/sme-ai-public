@@ -86,3 +86,11 @@ def test_the_whole_text_only() -> None:
     for text in ["please stop by tomorrow", "stop 2", "Stop promotions", "dont stop",
                  "బస్సు ఆపండి ఎక్కడ"]:
         assert not is_optout(text), text
+
+
+def test_no_stop_is_held_and_a_place_is_not() -> None:
+    """Recheck of 31 Dec 2026: "No, stop!" asks to stop (a person looks); a metro stop or a stop nearby is a place."""
+    for text in ("No, stop!", "no stop", "I said no. Stop.", "stop my appointment", "Please stop sending me these offers every day"):
+        assert mentions_opt_out(text) and not is_optout(text), text
+    for text in ("non-stop", "bus stop daggara", "is the metro stop near you?", "స్టాప్ దగ్గర ఉన్నా", "stop by tomorrow", "don't send blue, send red"):
+        assert not mentions_opt_out(text) and not is_optout(text), text
