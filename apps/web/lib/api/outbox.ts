@@ -38,6 +38,8 @@ export const OUTBOX_REASONS = [
   "campaign_approved", "not_confirmed",
   // why an automatic price reply waits (C1 #1854, docs/contracts/price-replies.md): a price the reply may not tell, or facts that changed; each needs a person's look
   "gst_not_said", "gst_unclear", "two_prices", "name_silenced", "wholesale", "other_unit", "changed",
+  // a test business sends nothing (`demo`); the customer may want no more messages (`maybe_stop`, 31 Dec 2026; its "Stop messages" button waits for an API route that stops a customer: none exists yet)
+  "demo", "maybe_stop",
 ] as const;
 /** `other` = a reason word this screen does not know yet (a newer API): that ONE message is shown with a neutral sentence; a list is never refused for it (review of #1719, 23 Dec). */
 export type OutboxReason = (typeof OUTBOX_REASONS)[number] | "other";

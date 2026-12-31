@@ -187596,5 +187596,49 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "outbox.blocked.demo": {
+  "en": "Not sent: this is a test business.",
+  "te": "పంపలేదు: ఇది టెస్ట్ బిజినెస్.",
+  "hi": "भेजा नहीं गया: यह टेस्ट बिज़नेस है।",
+  "kn": "ಕಳುಹಿಸಿಲ್ಲ: ಇದು ಟೆಸ್ಟ್ ಬಿಸಿನೆಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.demo": {
+  "en": "A test business: nothing is really sent",
+  "te": "టెస్ట్ బిజినెస్: నిజంగా ఏదీ పంపరు",
+  "hi": "टेस्ट बिज़नेस: सच में कुछ नहीं भेजा जाता",
+  "kn": "ಟೆಸ್ಟ್ ಬಿಸಿನೆಸ್: ನಿಜವಾಗಿ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.maybe_stop": {
+  "en": "Not sent: the customer may want no more messages.",
+  "te": "పంపలేదు: కస్టమర్ ఇక మెసేజ్‌లు వద్దనుకోవచ్చు.",
+  "hi": "भेजा नहीं गया: कस्टमर शायद और मैसेज नहीं चाहते।",
+  "kn": "ಕಳುಹಿಸಿಲ್ಲ: ಗ್ರಾಹಕರು ಇನ್ನು ಮೆಸೇಜ್ ಬೇಡ ಎನ್ನಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.maybe_stop": {
+  "en": "The customer may want no more messages",
+  "te": "కస్టమర్ ఇక మెసేజ్‌లు వద్దనుకోవచ్చు",
+  "hi": "कस्टमर शायद और मैसेज नहीं चाहते",
+  "kn": "ಗ್ರಾಹಕರು ಇನ್ನು ಮೆಸೇಜ್ ಬೇಡ ಎನ್ನಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
