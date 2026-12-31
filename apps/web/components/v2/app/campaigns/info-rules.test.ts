@@ -41,5 +41,12 @@ describe("a text that seems to name one child is only a warning", () => {
     expect(mentionsChildName("Bring a notebook", ["Meena"])).toBe(false);
     expect(mentionsChildName("Meenakshi hall", ["Meena"])).toBe(false); // (a bigger word)
     expect(mentionsChildName("రవి ని పంపండి", ["రవి"])).toBe(true);
+    // endings in Telugu and Kannada are the same name; the word for Sunday is not
+    expect(mentionsChildName("రవికి ఈ మెసేజ్", ["రవి"])).toBe(true);
+    expect(mentionsChildName("రవిని పంపండి", ["రవి"])).toBe(true);
+    expect(mentionsChildName("ರವಿಗೆ ಹೇಳಿ", ["ರವಿ"])).toBe(true);
+    expect(mentionsChildName("ರವಿಯನ್ನು ಕರೆಯಿರಿ", ["ರವಿ"])).toBe(false); // (a stem change we do not guess)
+    expect(mentionsChildName("రవివారం సెలవు", ["రవి"])).toBe(false);
+    expect(mentionsChildName("ರವಿವಾರ ರಜೆ", ["ರವಿ"])).toBe(false);
   });
 });
