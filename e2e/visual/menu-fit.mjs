@@ -1,6 +1,6 @@
 // Does the side menu fit a low laptop screen? Measures, per business type and screen size, whether the menu's own scroll is needed and where Billing and Settings sit (30 Dec 2026).
 //   node e2e/visual/menu-fit.mjs [--css FILE] [--out DIR]   (uses the last visual build; VISUAL_CHROME = a Chrome to drive)
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -19,7 +19,9 @@ try {
   await fetch(`${WEB_URL}/app/tenants/${TENANT}`, { headers: { cookie: `sme_consent=1.a0; sb-127-auth-token=${sessionCookieValue()}` }, redirect: "manual", signal: AbortSignal.timeout(240000) }).catch(() => null); // (warm-up: the first page of a fresh server is slow on a busy machine)
   const browser = await chromium.launch({ executablePath: process.env.VISUAL_CHROME || undefined });
   const cookie = sessionCookieValue();
-  for (const pack of PACKS) {
+  const only = arg("only") ? arg("only").split(",") : null;
+  const lines = [];
+  for (const pack of PACKS.filter((p) => !only || only.includes(p.short))) {
     usePack(pack);
     for (const [w, h] of SIZES) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, ignoreHTTPSErrors: true, colorScheme: "light", timezoneId: "Asia/Kolkata", bypassCSP: !!css });
@@ -39,6 +41,8 @@ try {
         return { scrolls: nav.scrollHeight - nav.clientHeight, navH: nav.clientHeight, billingBottom: by("v6-billing") ? Math.round(by("v6-billing").bottom) : null, settingsBottom: by("v6-settings") ? Math.round(by("v6-settings").bottom) : null, minRow: Math.min(...heights), rows: rows.length, cssMin: rows[0] ? getComputedStyle(rows[0]).minHeight : null, vh: innerHeight };
       });
       console.log(`${pack.short.padEnd(7)} ${w}x${h}`, JSON.stringify(m));
+      lines.push(`${pack.short} ${w}x${h} ${JSON.stringify(m)}`);
+      if (OUT) writeFileSync(path.join(OUT, "fit.txt"), `${lines.join("\n")}\n`);
       if (OUT) await page.screenshot({ path: path.join(OUT, `${pack.short}-${w}x${h}.png`) });
       await ctx.close();
     }

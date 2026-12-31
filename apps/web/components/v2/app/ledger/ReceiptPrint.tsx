@@ -7,6 +7,7 @@ import { formatRupees, rupeesInWords } from "@/lib/money";
 import { CopyButton } from "../print/CopyButton";
 import { PrintButton } from "../print/PrintButton";
 import { say, type TodayWords } from "../today/today-words";
+import { eduDay } from "../education/day";
 
 /**
  * A receipt for a payment, as a page to print or save as PDF (jobs CO, CS): the business, the receipt number (one series per business per financial year), the date, who paid, how much (also in words), the method, what it
@@ -28,7 +29,7 @@ export function ReceiptPrint({ receipt, words, prefix, extra = [], copyText }: {
         </div>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 text-base">
           <dt className="font-semibold">{say(words, "due.receipt.no")}</dt><dd data-receipt-no>{r.receipt_no}</dd>
-          <dt className="font-semibold">{say(words, "due.s.received")}</dt><dd>{r.received_on}</dd>
+          <dt className="font-semibold">{say(words, "due.s.received")}</dt><dd>{eduDay(words, r.received_on)}</dd>
         </dl>
       </header>
       {r.voided ? <p className="rounded border border-red-text px-3 py-1 text-center text-lg font-bold uppercase tracking-wide">{say(words, "due.receipt.voided")}</p> : null}

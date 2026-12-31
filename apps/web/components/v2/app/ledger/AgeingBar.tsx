@@ -1,4 +1,4 @@
-import { formatRupees } from "@/lib/money";
+import { formatRupeesShort } from "@/lib/money";
 
 import { say, type TodayWords } from "../today/today-words";
 import { BUCKETS, share, type Bucket } from "./ledger-logic";
@@ -20,7 +20,7 @@ export function AgeingBar({ ageing, words }: { ageing: Record<Bucket, number>; w
         {BUCKETS.map((b) => (
           <div key={b}>
             <dt className="text-muted">{say(words, `due.ageing.${b}`)}</dt>
-            <dd className="font-semibold tabular-nums">{formatRupees(ageing[b])}</dd>
+            <dd className="font-semibold tabular-nums">{formatRupeesShort(ageing[b])}</dd>
           </div>
         ))}
       </dl>

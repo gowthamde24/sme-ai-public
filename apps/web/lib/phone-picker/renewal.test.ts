@@ -42,3 +42,33 @@ describe("renewing numbers (C1's Release D contract)", () => {
     expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/numbers/stock-alert`, "tok", { method: "PUT", body: JSON.stringify({ type: "mobile", enabled: true }) });
   });
 });
+
+describe("the renewal states and Renew now (C1's docs/contracts/number-renewal.md, 31 Dec 2026)", () => {
+  it("reads state, paid_until and release_on; a state we do not know (today's call words) is null, never a failure", async () => {
+    const { parsePlanned } = await import("./renewal");
+    const ok = parsePlanned({ ...ROW, rent_state: "held", lifecycle: "held", paid_until: "2027-01-14", release_on: "2027-01-31" });
+    expect(ok).toMatchObject({ lifecycle: "held", state: "held", paidUntil: "2027-01-14", releaseOn: "2027-01-31" });
+    expect(parsePlanned({ ...ROW, state: "calls_on" })).toMatchObject({ state: null, paidUntil: null, releaseOn: null }); // (`state` keeps today's call words: never read as the renewal state)
+    expect(parsePlanned({ ...ROW, state: "held" })?.state).toBeNull();
+    expect(parsePlanned({ ...ROW, rent_state: "due_soon", paid_until: "soon" })).toMatchObject({ state: "due_soon", paidUntil: null });
+  });
+  it("renew now: POST .../renew-now; credits short, a held or released number and the second factor are said; off or unset asks nothing", async () => {
+    const { renewNow } = await import("./renewal");
+    vi.stubEnv("NUMBER_RENEWAL", "1");
+    vi.stubEnv("NUMBER_RENEW_NOW", "");
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "down" });
+    expect(request).not.toHaveBeenCalled();
+    vi.stubEnv("NUMBER_RENEW_NOW", "1");
+    request.mockResolvedValueOnce({ ...ROW, lifecycle: "active", rent_state: "active", paid_until: "2027-02-14" });
+    const done = await renewNow("tok", T, ID);
+    expect(done.ok && done.number.paidUntil).toBe("2027-02-14");
+    expect(request).toHaveBeenCalledWith(`/v1/tenants/${T}/numbers/${ID}/renew-now`, "tok", { method: "POST", body: "{}" });
+    request.mockRejectedValueOnce(new ApiRequestError(402, "credits_needed", "x", "credits_short"));
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "credits" });
+    request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "held"));
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "held" });
+    request.mockRejectedValueOnce(new ApiRequestError(403, "step_up_required", "x"));
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "step_up" });
+    vi.unstubAllEnvs();
+  });
+});

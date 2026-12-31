@@ -7,6 +7,7 @@ import { Pill } from "../parts";
 import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { field, label, okLine, primary, quiet, secondary } from "../visits/styles";
+import { eduDay } from "./day";
 
 export const STAGE_ORDER = ["enquiry", "campus_visit", "application", "admitted", "lost"] as const;
 
@@ -70,7 +71,7 @@ export function AdmissionsBoard({ title = null, base, words, role, admissions, p
                         <Link href={`${base}/admissions/${a.id}`} className="flex min-h-11 flex-col gap-1 rounded-xl border border-line bg-surface p-3 hover:bg-surface-2" data-admission={a.id}>
                           <span className="font-semibold [overflow-wrap:anywhere]">{a.contact_name ?? say(words, "edu.adm.unknown")}</span>
                           <span className="text-sm text-muted">{[a.programme_name, say(words, `edu.source.${a.source}`)].filter(Boolean).join(" · ")}</span>
-                          {a.next_visit ? <Pill tone="info">{say(words, "edu.adm.nextvisit", { date: a.next_visit.slice(0, 10) })}</Pill> : null}
+                          {a.next_visit ? <Pill tone="info">{say(words, "edu.adm.nextvisit", { date: eduDay(words, a.next_visit) })}</Pill> : null}
                           {a.stage === "lost" && a.lost_reason ? <span className="text-sm text-muted">{say(words, `edu.lost.${a.lost_reason}`)}</span> : null}
                         </Link>
                       </li>

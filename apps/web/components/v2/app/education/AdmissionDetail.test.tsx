@@ -36,7 +36,7 @@ describe("moving an enquiry forward", () => {
   it("shows every stage reached with its day", () => {
     show();
     const items = screen.getAllByRole("listitem");
-    expect(items.map((i) => i.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("2026-10-08"), expect.stringContaining("2026-10-10")]));
+    expect(items.map((i) => i.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("8 Oct 2026"), expect.stringContaining("10 Oct 2026")]));
   });
 });
 

@@ -22,7 +22,7 @@ const KYC = (over: Partial<KycStatus> = {}): KycStatus => ({ state: "verified", 
 const api = vi.hoisted(() => ({
   role: "owner", numbers: [] as unknown[], rent: null as unknown, unread: false, kyc: null as unknown, total: 1, inUse: 0, extra: null as unknown, people: [] as unknown[], answered: null as unknown, paused: false, phoneState: "ready" as string | undefined, plan: null as unknown, history: {} as unknown,
   kycReads: [] as number[],
-  refresh: vi.fn(), poll: vi.fn(async () => null as unknown), answeredBy: vi.fn(), renew: vi.fn(async () => ({ ok: false, error: "held" })), add: vi.fn(async () => ({ ok: true })), wa: null as unknown,
+  refresh: vi.fn(), poll: vi.fn(async () => null as unknown), answeredBy: vi.fn(), renew: vi.fn(async () => ({ ok: false, error: "held" })), renewNow: vi.fn(async () => ({ ok: false, error: "credits" })), add: vi.fn(async () => ({ ok: true })), wa: null as unknown,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: api.refresh, push: vi.fn(), replace: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams(), redirect: vi.fn(), notFound: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", email: "owner@example.test", accessToken: "t" }) }));
@@ -46,7 +46,7 @@ vi.mock("@/lib/phone-picker/renewal", async (orig) => ({ ...(await orig<typeof i
 vi.mock("@/lib/phone-picker/history", async (orig) => ({ ...(await orig<typeof import("@/lib/phone-picker/history")>()), readHistories: async () => api.history }));
 vi.mock("../employees/actions", () => ({ answeredByAction: async (_t: string, ...a: unknown[]) => api.answeredBy(...a), loadLinesAction: async () => ({ ok: true, data: api.answered }) }));
 vi.mock("./lines-actions", () => ({ addLineAction: async (_t: string, ...a: unknown[]) => (api.add as (...x: unknown[]) => unknown)(...a), cancelLineAction: vi.fn(), keepLineAction: vi.fn() }));
-vi.mock("./picker-actions", () => ({ claimNumberAction: vi.fn(), ownNumberAction: async () => api.poll(), searchNumbersAction: async () => ({ ok: true, numbers: [], page: 1, more: false }), releaseNumberAction: vi.fn(), renewalAction: async (_t: string, ...a: unknown[]) => (api.renew as (...x: unknown[]) => unknown)(...a), stockAlertAction: vi.fn() }));
+vi.mock("./picker-actions", () => ({ claimNumberAction: vi.fn(), ownNumberAction: async () => api.poll(), searchNumbersAction: async () => ({ ok: true, numbers: [], page: 1, more: false }), releaseNumberAction: vi.fn(), renewalAction: async (_t: string, ...a: unknown[]) => (api.renew as (...x: unknown[]) => unknown)(...a), renewNowAction: async (_t: string, ...a: unknown[]) => (api.renewNow as (...x: unknown[]) => unknown)(...a), stockAlertAction: vi.fn() }));
 vi.mock("./kyc-actions", () => Object.fromEntries(["buyNumberAction", "kycAadhaarAction", "kycDetailsAction", "kycGstAction", "kycPanAction", "kycCancelAction", "kycPinAction", "kycStartAction", "kycStatusAction", "kycSubmitAction", "searchAvailableAction"].map((k) => [k, vi.fn(async () => null)])));
 vi.mock("@/components/v2/app/phone/LazyPhonePicker", async () => ({ PhonePicker: (await import("@/components/v2/app/phone/PhonePicker")).PhonePicker }));
 vi.mock("@/components/v2/app/phone/LazyPhoneBuy", () => ({ PhoneBuy: () => <div data-part="phone-buy" /> }));
@@ -292,6 +292,36 @@ describe("renewal and history (the API's own part)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep this number" }));
     await waitFor(() => expect(api.renew).toHaveBeenCalledWith(P().id, true));
     expect(screen.getByRole("link", { name: "Add another number" })).toBeInTheDocument();
+  });
+  it("a healthy shop is offered another number too (no limit of one number), while the API says one more may be added", async () => {
+    Object.assign(api, { plan: plan({}, true), history: { [P().id]: HISTORY } });
+    const root = await draw();
+    expect(screen.getByRole("link", { name: "Add another number" })).toBeInTheDocument();
+    expect(root.querySelector('[data-part="add-number"]')).not.toBeNull();
+    cleanup();
+    Object.assign(api, { plan: plan({}, false) });
+    expect((await draw()).querySelector('[data-part="add-number"]')).toBeNull(); // the API says no more may be added
+  });
+  it("Renew now (NUMBER_RENEW_NOW): only for a number that is due soon, in grace or held; credits short says so in words; with the flag off there is no button", async () => {
+    vi.stubEnv("NUMBER_RENEW_NOW", "1");
+    Object.assign(api, { plan: plan({ state: "due_soon" } as Partial<PlannedNumber>), history: { [P().id]: HISTORY } });
+    await draw();
+    fireEvent.click(screen.getByRole("button", { name: "Renew now" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your credits are too low. Add credits first, then renew.");
+    expect(api.renewNow).toHaveBeenCalledWith(P().id);
+    cleanup();
+    Object.assign(api, { plan: plan({ state: "active" } as Partial<PlannedNumber>) });
+    expect((await draw()).querySelector('[data-part="renew-now"]')).toBeNull();
+    cleanup();
+    Object.assign(api, { plan: plan({ lifecycle: "held", state: "held", releaseOn: "2027-01-31" } as Partial<PlannedNumber>) });
+    const held = await draw();
+    expect(held.querySelector('[data-part="renew-now"]')).not.toBeNull();
+    expect(held).toHaveTextContent("It still answers calls until 31 January 2027; add credits before then to keep it.");
+    cleanup();
+    vi.stubEnv("NUMBER_RENEW_NOW", "");
+    Object.assign(api, { plan: plan({ state: "due_soon" } as Partial<PlannedNumber>) });
+    expect((await draw()).querySelector('[data-part="renew-now"]')).toBeNull();
+    vi.unstubAllEnvs();
   });
   it("on hold or in the days of grace: Payment needed; released: Stopped", async () => {
     Object.assign(api, { plan: plan({ lifecycle: "held" }) });

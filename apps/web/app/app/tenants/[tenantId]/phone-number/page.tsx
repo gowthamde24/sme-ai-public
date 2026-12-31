@@ -23,7 +23,7 @@ import { answeredByAction, loadLinesAction } from "../employees/actions";
 import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 import { readPhoneLines } from "@/lib/phone-lines/source";
 import { tiles } from "@/lib/phone-lines/types";
-import { callsPanel, employeeCopyScreens, extraLines, kycPerClient, phonePicker, numberRelease } from "@/lib/screens/flag";
+import { callsPanel, employeeCopyScreens, extraLines, kycPerClient, phonePicker, numberRelease, numberRenewNow } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 import { PhoneNumberSimple } from "@/components/v2/app/phone/PhoneNumberSimple";
 import { WhatsappNumberRow } from "@/components/v2/app/phone/WhatsappNumberRow";
@@ -49,7 +49,7 @@ import type { ReactNode } from "react";
 import { readHistories } from "@/lib/phone-picker/history";
 import { readPlan } from "@/lib/phone-picker/renewal";
 import { addLineAction, cancelLineAction, keepLineAction } from "./lines-actions";
-import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction, renewalAction, stockAlertAction } from "./picker-actions";
+import { claimNumberAction, ownNumberAction, searchNumbersAction, releaseNumberAction, renewalAction, renewNowAction, stockAlertAction } from "./picker-actions";
 import { buyNumberAction, kycAadhaarAction, kycDetailsAction, kycGstAction, kycPanAction, kycCancelAction, kycPinAction, kycStartAction, kycStatusAction, kycSubmitAction, searchAvailableAction } from "./kyc-actions";
 import { quietButton } from "@/components/v2/quiet-button";
 
@@ -333,8 +333,8 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
     }
     const isOwner = tenant.role === "owner";
     const planned = plan?.numbers ?? [];
-    // with the renewal part of the API a further number is offered only during the overlap (one number is ending) and while the API says one more may be added
-    const mayAdd = planned.length > 0 ? isOwner && plan?.canAdd === true && planned.some((n) => n.lifecycle === "ending") : canAdd;
+    // a further number is offered to the Owner whenever the API says one more may be added (owner, 18 Dec 2026: there is no limit of one number; 31 Dec: not only while a number is ending)
+    const mayAdd = planned.length > 0 ? isOwner && plan?.canAdd === true : canAdd;
     return (
       <main className={pageMain} lang={lang}>
         <PageTop title={await menuTitle("phone", lang, user.accessToken, tenantId)} sub={t(subOf(all, answers))} action={inProgress(all) ? refresh : null} />
@@ -348,6 +348,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               rent,
               history,
               renew: isOwner ? renewalAction.bind(null, tenantId) : null,
+              renewNow: isOwner && numberRenewNow() !== "off" ? renewNowAction.bind(null, tenantId) : null,
               // NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back; the move is for the business's first number, so it is on that card
               release: isOwner && numberRelease() !== "off" ? { number: own.number, act: releaseNumberAction.bind(null, tenantId) } : null,
               poll: pickerActions.poll,

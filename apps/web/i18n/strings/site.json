@@ -5951,17 +5951,6 @@
    "kn": "reviewed"
   }
  },
- "v3.ind.education.4": {
-  "en": "Marks sent to parents from your file, never written by the AI",
-  "te": "మీ ఫైల్ నుంచి తల్లిదండ్రులకు మార్కులు, AI రాయదు",
-  "hi": "आपकी फ़ाइल से अभिभावकों को अंक, AI कभी नहीं लिखती",
-  "kn": "ನಿಮ್ಮ ಫೈಲ್‌ನಿಂದ ಪೋಷಕರಿಗೆ ಅಂಕಗಳು, ಎಐ ಎಂದೂ ಬರೆಯುವುದಿಲ್ಲ",
-  "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
-  }
- },
  "v3.others.t": {
   "en": "Any other business with leads",
   "te": "లీడ్స్ ఉన్న ఏ ఇతర వ్యాపారమైనా",
