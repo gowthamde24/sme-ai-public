@@ -55,7 +55,7 @@ export function MessagesHub({ title, base, words, tiles, campaigns, canMake, rea
             {mine.map((c) => (
               <li key={c.id}>
                 <Link href={`${base}/announcements/${c.id}`} data-message={c.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 hover:bg-surface-2">
-                  <span className="min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{c.name}</span> <span className="text-sm text-muted">{say(words, `camp.kind.${c.kind}`)} · {eduDay(words, c.created_at)}</span></span>
+                  <span className="min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{c.name}</span> <span className="text-sm text-muted">{say(words, `camp.kind.${c.kind}`)} · {say(words, "msg.parents", { n: c.recipients })} · {eduDay(words, c.created_at)}</span></span>
                   <Pill tone={TONE[c.status] ?? "neutral"}>{say(words, `camp.status.${c.status}`)}</Pill>
                 </Link>
               </li>

@@ -1,19 +1,45 @@
-import { notFound } from "next/navigation";
+import { randomUUID } from "node:crypto";
 
+import { notFound, redirect } from "next/navigation";
+
+import { SchoolMessageForm } from "@/components/v2/app/campaigns/SchoolMessageForm";
+import type { MessageKind } from "@/components/v2/app/campaigns/school-message";
+import { pageMain } from "@/components/v2/app/ui";
+import { BRAND_NAME } from "@/design/brand";
+import { wordsFor } from "@/i18n/app-words";
+import { getLang } from "@/i18n/get-lang";
+import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
+import { schoolMessagesScreens } from "@/lib/screens/flag";
 
 import { CampaignFormPage } from "../../campaigns/pages";
 import { campaignContext } from "../../campaigns/prelude";
-import { BRAND_NAME } from "@/design/brand";
+import { prepareMessageAction } from "../message-actions";
 
-export const metadata = { title: `New announcement · ${BRAND_NAME}` };
+export const metadata = { title: `New message · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
 
-/** /app/tenants/[tenantId]/announcements/new: write an announcement (an event, an exam or a holiday) and then choose who it is for (job CS). The page makes the campaign's id, so pressing Save twice is a retry. */
+const KINDS: readonly string[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
+
+/**
+ * /app/tenants/[tenantId]/announcements/new: with "Messages to parents" on (SCHOOL_MESSAGES_SCREENS) a SIMPLE form for the kind chosen on the hub (`?kind=`): only its questions, who, when, and the message as a parent reads it (31 Dec 2026). Without the flag, the
+ * older announcement form, as before. The page makes the campaign's id, so pressing "Check and send" twice is a retry.
+ */
 export default async function NewAnnouncementRoute({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/announcements/new">) {
   const { tenantId } = await params;
   const got = await campaignContext(tenantId);
   if (!got.ok) return got.page;
   if (!hasModule(got.ctx.pack, "programmes")) notFound();
-  return CampaignFormPage({ ...got.ctx, campaignId: null, announcements: true, initialKind: (await searchParams).kind });
+  const raw = await searchParams;
+  if (schoolMessagesScreens() === "off") return CampaignFormPage({ ...got.ctx, campaignId: null, announcements: true, initialKind: raw.kind });
+  const kind = typeof raw.kind === "string" && KINDS.includes(raw.kind) ? (raw.kind as MessageKind) : null;
+  if (!kind || (kind === "fee_due" && !hasModule(got.ctx.pack, "fees"))) redirect(`/app/tenants/${tenantId}/announcements`);
+  const lang = await getLang();
+  const programmes = await listProgrammes(got.ctx.accessToken, tenantId).catch(() => []);
+  const words = wordsFor(lang, ["msf.", "msg.title", "msg.back"], ["today.err.generic", "camp.err.invalid"]);
+  return (
+    <main className={pageMain} lang={lang}>
+      <SchoolMessageForm base={`/app/tenants/${tenantId}`} words={words} kind={kind} programmes={programmes} school={got.ctx.tenant.name ?? ""} lang={lang as "en"} campaignId={randomUUID()} action={prepareMessageAction.bind(null, tenantId)} fromId={typeof raw.from === "string" ? raw.from : null} />
+    </main>
+  );
 }

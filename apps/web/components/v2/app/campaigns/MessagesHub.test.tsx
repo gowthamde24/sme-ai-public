@@ -7,10 +7,10 @@ import { messageTiles } from "./messages-model";
 const WORDS: Record<string, string> = {
   "msg.sub": "Choose what.", "msg.steps": "1 What", "msg.what": "What do you want to tell?", "msg.mine": "Your messages", "msg.mine.none": "Nothing yet.", "msg.mine.na": "Could not be read.", "msg.real.off": "Not on for real businesses.",
   "msg.kind.exam": "Exam dates", "msg.kind.exam.h": "When the exams are.", "msg.kind.ptm": "Parent meeting", "msg.kind.ptm.h": "Date and place.", "msg.kind.marks": "Marks", "msg.kind.marks.h": "From your file.",
-  "camp.kind.exam": "Exam", "camp.status.draft": "Draft", "camp.status.done": "Done", "vi.lang.code": "en",
+  "camp.kind.exam": "Exam", "camp.status.draft": "Draft", "camp.status.done": "Done", "vi.lang.code": "en", "msg.parents": "{n} parents",
 };
 const tiles = messageTiles("/app/tenants/t1", ["programmes"], { marks: true }).filter((t) => ["exam", "ptm", "marks"].includes(t.kind));
-const camp = (id: string, kind: string, status: string, name: string) => ({ id, name, kind, status, created_at: "2026-12-29T10:00:00Z" }) as never;
+const camp = (id: string, kind: string, status: string, name: string) => ({ id, name, kind, status, recipients: 31, created_at: "2026-12-29T10:00:00Z" }) as never;
 
 import { CampaignHub } from "./CampaignHub";
 
@@ -43,6 +43,7 @@ describe("Messages to parents", () => {
     expect(row).toHaveAttribute("href", "/app/tenants/t1/announcements/c1"); // (a message opens under Messages to parents, not under Campaigns)
     expect(within(row).getByText("Draft")).toBeInTheDocument();
     expect(row).toHaveTextContent("29 Dec 2026");
+    expect(row).toHaveTextContent("31 parents"); // (how many parents, beside the kind and the day)
     expect(screen.queryByText("A sale")).toBeNull(); // an offer is not a message to parents
   });
   it("a viewer sees the kinds but cannot open them; a list that could not be read says so; a real business sees the note", () => {
