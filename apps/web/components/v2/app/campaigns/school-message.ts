@@ -39,7 +39,7 @@ const REQUIRED: Record<MessageKind, readonly (keyof Fields)[]> = { exam: ["title
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SHORTENERS = ["bit.ly", "tinyurl.com", "goo.gl", "t.co", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "ow.ly", "buff.ly", "tiny.cc", "rebrand.ly", "lnkd.in"];
-export type Problem = "required" | "day" | "resume" | "past" | "braces" | "marks" | "time" | "order" | "too_long" | "link_https" | "link_short" | "link_bad" | "link_in_text";
+export type Problem = "required" | "day" | "resume" | "past" | "late" | "braces" | "marks" | "time" | "order" | "too_long" | "link_https" | "link_short" | "link_bad" | "link_in_text";
 export type Problems = Partial<Record<keyof Fields, Problem>>;
 
 /** A real calendar day: 2027-02-31 is not one. */
@@ -56,7 +56,7 @@ export function check(kind: MessageKind, f: Fields, today?: string): Problems {
   // every free field, on the server too: no marks (they have their own screen) and no {{ }} (it would be read as one of our own blanks)
   for (const k of ["title", "place", "teacher", "note"] as const) {
     if (out[k]) continue;
-    if (hasBraces(f[k]) || /[{}]/.test(f[k])) out[k] = "braces";
+    if (hasBraces(f[k])) out[k] = "braces";
     else if (mentionsMarks(f[k])) out[k] = "marks";
   }
   // a day that has gone by (India today): an event or meeting that was yesterday, an exam or holiday that is over
@@ -70,7 +70,8 @@ export function check(kind: MessageKind, f: Fields, today?: string): Problems {
     if (f.note.length > INFO_MAX) out.note = "too_long";
     else if (/https?:\/\/|www\./i.test(f.note)) out.note = "link_in_text";
     const link = f.link.trim();
-    if (link !== "") {
+    if (hasBraces(link)) out.link = "braces";
+    else if (link !== "") {
       try {
         const u = new URL(link);
         if (/^http:\/\//i.test(link) || u.protocol !== "https:") out.link = "link_https";
@@ -221,13 +222,17 @@ export function plan(kind: MessageKind, f: Fields, when: When, nowIst: { day: st
 /**
  * What is wrong with WHEN, in words the person can fix: "past" (the chosen day and time have gone by), "after" (it would go after the day it is about: an event on the 10th cannot be told on the 11th). Null = fine. A fee reminder counts from each parent's own due day: nothing to check.
  */
-export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | null {
+export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | "late" | null {
   if (kind === "fee_due") return null;
   const p = plan(kind, f, when, nowIst);
   if (!p) return null;
   const [h, m] = p.firstTime.split(":").map(Number);
   if (when.mode === "day" && (p.firstDay < nowIst.day || (p.firstDay === nowIst.day && h * 60 + m <= nowIst.minutes))) return "past";
-  if (f.first !== "" && p.firstDay > f.first) return "after";
+  // the day it is about: an exam or holiday runs to its LAST day (one that has started is still fine while its last day is ahead); the others are about their one day
+  const lastDay = kind === "exam" || kind === "holiday" ? f.last || f.first : f.first;
+  if (lastDay !== "" && p.firstDay > lastDay) return "after";
+  // an event or meeting on the first day itself: the message must go BEFORE it starts (messages wait for 9 am: 'now' at 21:00 for 08:00 tomorrow would go at 9 am, after the start)
+  if ((kind === "event" || kind === "ptm") && f.first !== "" && p.firstDay === f.first && TIME.test(f.time) && p.firstTime >= f.time) return "late";
   return null;
 }
 

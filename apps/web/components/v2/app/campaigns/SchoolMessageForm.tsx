@@ -10,7 +10,7 @@ import { say, type TodayWords } from "../today/today-words";
 import { errorLine, label, primary } from "../visits/styles";
 import { EMPTY, INFO_MAX, QUESTIONS, bubble, check, clock12, compose, indiaClock, plan, whenProblem, type Fields, type Lang, type MessageKind, type Problem, type Problems, type When } from "./school-message";
 
-type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className?: string } | { ok: false; error: string; field?: keyof Fields; problem?: Problem };
+type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className?: string; warn?: "name" } | { ok: false; error: string; field?: keyof Fields; problem?: Problem };
 export type PrepareAction = (campaignId: string, input: { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } }) => Promise<Prepared>;
 export const LANG_NAMES: Record<Lang, string> = { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
 const REMIND_KINDS: readonly MessageKind[] = ["exam", "event", "ptm", "fee_due"];
@@ -92,7 +92,7 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
     } catch {
       // (a browser that keeps nothing: the confirm page still works)
     }
-    router.push(`${base}/announcements/${out.campaignId}/send`);
+    router.push(`${base}/announcements/${out.campaignId}/send${out.warn ? "?warn=name" : ""}`);
   };
   const bad = (k: keyof Fields) => (errors[k] ? <p role="alert" className={errorLine}>{t(`msf.err.${errors[k]}`)}</p> : null);
 
