@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const getLang = vi.fn(async () => "en");
 vi.mock("@/i18n/get-lang", () => ({ getLang: () => getLang() }));
 const reqHeaders = new Map<string, string>();
-vi.mock("next/headers", () => ({ headers: async () => ({ get: (n: string) => reqHeaders.get(n) ?? null }), cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/headers", () => ({ headers: async () => ({ get: (n: string) => reqHeaders.get(n) ?? null }), cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => undefined }) })); // (the Supabase client the page builds reads getAll after the test has finished: without it that late read was an unhandled rejection that made the whole suite exit 1)
 
 import NotFound from "./not-found";
 
