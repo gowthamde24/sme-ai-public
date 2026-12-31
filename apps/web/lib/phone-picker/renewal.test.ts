@@ -5,7 +5,7 @@ vi.mock("@/lib/api/client", async (orig) => ({ ...(await orig<typeof import("@/l
 
 import { ApiRequestError } from "@/lib/api/client";
 
-import { parsePlan, readPlan, setRenewal, setStockAlert } from "./renewal";
+import { parsePlan, parsePlanned, readPlan, setRenewal, setStockAlert } from "./renewal";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const ID = "33333333-3333-4333-8333-333333333333";
@@ -92,5 +92,28 @@ describe("what the API sends for a number (31 Dec 2026)", () => {
     request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "no_rent"));
     expect(await setRenewal("tok", T, ID, false)).toEqual({ ok: false, error: "no_rent" });
     vi.unstubAllEnvs();
+  });
+});
+
+describe("C1's real contract (docs/contracts/number-renewal.md, c1/renewal be2a123f; 31 Dec 2026)", () => {
+  // exactly what services/ai-api app/numbers/service.renewal_plan adds to a NumberOut row of GET /numbers: the key is `rent_state` (never `state`), `paid_until` is a moment, `rent_text` has " a month"
+  const LIST_ROW = { id: ID, number: "+914071234567", display: "040 7123 4567", type: "landline", state: "calls_on", monthly_price_paise: 49900, paid_until: "2027-01-14T18:30:00+00:00", renews: true, lifecycle: "held", renewal: "on", renews_on: null, rent_text: "₹499 a month", rent_state: "held", release_on: "2027-01-31" };
+  it("the list row: rent_state (not state), release_on, paid_until as a moment read as the India day, the price without ' a month'", () => {
+    const n = parsePlanned(LIST_ROW);
+    expect(n).toMatchObject({ lifecycle: "held", state: "held", releaseOn: "2027-01-31", rentText: "₹499", paidUntil: "2027-01-15" }); // 18:30 UTC is already 15 January in India
+    expect(parsePlanned({ ...LIST_ROW, state: "held", rent_state: undefined })?.state).toBeNull(); // `state` is the number's calls: never read as the renewal state
+    for (const s of ["active", "due_soon", "grace", "held", "released"]) expect(parsePlanned({ ...LIST_ROW, rent_state: s })?.state, s).toBe(s);
+    expect(parsePlanned({ ...LIST_ROW, rent_state: "paid" })?.state).toBeNull();
+  });
+  it("the answer of POST renewal and renew-now (PlannedOut): rent_paise, rent_text, paid_until as a moment, rent_state, release_on", () => {
+    const ans = { id: ID, number: "+914071234567", type: "landline", lifecycle: "ending", renewal: "off", renews_on: null, ends_on: "2027-01-14", rent_paise: 49900, rent_text: "₹499 a month", paid_until: "2027-01-14T04:00:00Z", rent_state: "due_soon", release_on: "2027-01-14" };
+    expect(parsePlanned(ans)).toMatchObject({ lifecycle: "ending", renewal: "off", endsOn: "2027-01-14", rentText: "₹499", paidUntil: "2027-01-14", state: "due_soon", releaseOn: "2027-01-14" });
+    expect(parsePlanned({ ...ans, rent_paise: 29950, rent_text: "₹299.50 a month" })?.rentText).toBe("₹299.50");
+    expect(parsePlanned({ ...ans, rent_paise: undefined, rent_text: "₹499 a month" })?.rentText).toBe("₹499");
+    expect(parsePlanned({ ...ans, paid_until: "tomorrow" })?.paidUntil).toBeNull();
+  });
+  it("a list without a rent row reads as no renewal card (no lifecycle), and the page's limit/stock keys still parse", () => {
+    expect(parsePlanned({ id: ID, number: "+914071234567", display: "x", type: "mobile", state: "calls_on" })).toBeNull();
+    expect(parsePlan({ numbers: [LIST_ROW], limit: { max_numbers: 5, count: 1, can_add: true, reason: null }, stock_alerts: { mobile: false }, next_rent_paise: 49900, next_rent_due_on: "2027-01-15", rent_shortfall_paise: 0, rent_overdue: false })).toMatchObject({ canAdd: true, max: 5 });
   });
 });

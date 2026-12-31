@@ -24,6 +24,22 @@ export type RenewNowResult = { ok: true; number: PlannedNumber } | { ok: false; 
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
+/** `paid_until` comes as a moment ("2027-01-18T04:00:00+00:00", C1's numbers list and PlannedOut), the others as India days: the India calendar day of that moment (a late evening in UTC is already the next day in India). */
+const indiaDay = (v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  if (DAY.test(v)) return v;
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(v)) return null;
+  const t = new Date(v);
+  return Number.isNaN(t.getTime()) ? null : t.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+};
+/** The price alone: C1's `rent_text` reads "₹499 a month" (the words around it are ours), so prefer the number of paise when the answer has one, else cut the " a month". */
+const priceOf = (x: Record<string, unknown>): string => {
+  for (const k of ["rent_paise", "monthly_price_paise"] as const) {
+    const v = x[k];
+    if (Number.isInteger(v) && (v as number) > 0 && (v as number) < 100_000_000) return formatRupeesShort(v as number);
+  }
+  return typeof x.rent_text === "string" && x.rent_text.length <= 30 ? x.rent_text.replace(/\s+a month\s*$/i, "") : "";
+};
 
 export function parsePlanned(row: unknown): PlannedNumber | null {
   if (typeof row !== "object" || row === null) return null;
@@ -31,7 +47,7 @@ export function parsePlanned(row: unknown): PlannedNumber | null {
   const lifecycle = LIFECYCLES.find((l) => l === x.lifecycle);
   const type = NUMBER_TYPES.find((t) => t === x.type);
   if (!lifecycle || !type || typeof x.id !== "string" || !isCanonicalUuid(x.id) || typeof x.number !== "string" || x.number.length > 20) return null;
-  return { id: x.id, number: x.number, display: displayNumber(x.number), type, lifecycle, renewal: x.renewal === "off" || x.renewal === "stopped" ? "off" : "on", renewsOn: day(x.renews_on), endsOn: day(x.ends_on), rentText: typeof x.rent_text === "string" && x.rent_text.length <= 20 ? x.rent_text : Number.isInteger(x.rent_paise) && (x.rent_paise as number) > 0 && (x.rent_paise as number) < 100_000_000 ? formatRupeesShort(x.rent_paise as number) : "", state: NUMBER_STATES.find((v) => v === x.rent_state) ?? null, /* the key is `rent_state`: `state` keeps today's call words (calls_on, getting_ready ...) */ paidUntil: day(x.paid_until), releaseOn: day(x.release_on) };
+  return { id: x.id, number: x.number, display: displayNumber(x.number), type, lifecycle, renewal: x.renewal === "off" || x.renewal === "stopped" ? "off" : "on", renewsOn: day(x.renews_on), endsOn: day(x.ends_on), rentText: priceOf(x), state: NUMBER_STATES.find((v) => v === x.rent_state) ?? null, /* the key is `rent_state`: `state` keeps today's call words (calls_on, getting_ready ...) */ paidUntil: indiaDay(x.paid_until), releaseOn: day(x.release_on) };
 }
 
 /** The renewal part of the numbers answer, or null when the API does not have it yet (no `limit`). */
