@@ -621,6 +621,7 @@ GET /v1/tenants/{tenant_id}/extra-lines
 POST /v1/tenants/{tenant_id}/extra-lines
 POST /v1/tenants/{tenant_id}/extra-lines/{line_id:uuid}/cancel
 POST /v1/tenants/{tenant_id}/extra-lines/{line_id:uuid}/keep
+POST /v1/tenants/{tenant_id}/extra-lines/{line_id:uuid}/renew-now
 GET /v1/tenants/{tenant_id}/first-run
 GET /v1/tenants/{tenant_id}/followup-drafts
 GET /v1/tenants/{tenant_id}/followup-drafts/{draft_id}
@@ -900,6 +901,8 @@ PUT /v1/tenants/{tenant_id}/numbers/stock-alert
 GET /v1/tenants/{tenant_id}/numbers/usage-ack
 POST /v1/tenants/{tenant_id}/numbers/usage-ack
 GET /v1/tenants/{tenant_id}/numbers/{number_id:uuid}/history
+POST /v1/tenants/{tenant_id}/numbers/{number_id:uuid}/renew-now
+POST /v1/tenants/{tenant_id}/numbers/{number_id:uuid}/renewal
 GET /v1/tenants/{tenant_id}/opportunities
 POST /v1/tenants/{tenant_id}/opportunities
 GET /v1/tenants/{tenant_id}/opportunities/{row_id}

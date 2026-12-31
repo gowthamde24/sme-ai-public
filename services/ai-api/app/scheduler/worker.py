@@ -31,8 +31,10 @@ from app.billing.call_charge import CallCharger
 from app.billing.mail import (
     BillingReminders,
     EmailSender,
+    NumberNotices,
     PendingReminders,
     PostgrestBillingMailRepository,
+    PostgrestNumberNoticeRepository,
     TrialReminders,
     build_sender,
 )
@@ -143,6 +145,7 @@ class Worker:
         billing_clocks: BillingService | None = None,
         billing_pending_mail: PendingReminders | None = None,
         billing_trial_mail: TrialReminders | None = None,
+        number_notice_mail: NumberNotices | None = None,
         receipt_mail: ReceiptMails | None = None,
         dpdp_jobs: DpdpJobs | None = None,
         outreach: OutreachRunner | None = None,
@@ -210,6 +213,7 @@ class Worker:
         self._billing_pending_mail = billing_pending_mail
         # job RESEND: the reminders on day 11 and day 13 of the trial
         self._billing_trial_mail = billing_trial_mail
+        self._number_notice_mail = number_notice_mail
         self._receipt_mail = receipt_mail
         # job DQ (DPDP): the e-mails of the public privacy doors, the lapse warnings and erasures, the purge of old logs
         self._dpdp_jobs = dpdp_jobs
@@ -418,6 +422,13 @@ class Worker:
             raise
         except Exception as exc:
             logger.error("billing reminders crashed: %s", exc.__class__.__name__)
+        if self._number_notice_mail is not None:   # number renewal notices (31 Dec 2026): nothing is due while rent is off (the database says so)
+            try:
+                self._number_notice_mail.run(token)
+            except TokenRejected:
+                raise
+            except Exception as exc:
+                logger.error("number notices crashed: %s", exc.__class__.__name__)
 
     def _dpdp(self, token: str) -> None:
         if self._dpdp_jobs is None:
@@ -879,6 +890,7 @@ def build_worker(settings: Settings) -> Worker:
         billing_mail=BillingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         billing_pending_mail=PendingReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         billing_trial_mail=TrialReminders(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
+        number_notice_mail=NumberNotices(PostgrestNumberNoticeRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check)),
         receipt_mail=ReceiptMails(PostgrestBillingMailRepository(config.rest_url, config.anon_key), _billing_sender(settings, block_check), settings.public_web_base_url, support_email=settings.mail_reply_to) if settings.receipt_email else None,
         billing_clocks=BillingService(PostgrestBillingRepository(config.rest_url, config.anon_key), _billing_provider(settings)),
         dpdp_jobs=build_dpdp_jobs(settings, config.rest_url, config.anon_key, _billing_sender(settings, block_check)),

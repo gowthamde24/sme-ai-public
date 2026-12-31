@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (666)
+## Codes (667)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -539,6 +539,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `refund_unconfirmed` | 502 | credits |  |  | (the sentence varies: show `message`) |
 | `reminder_not_ready` | 422 | recurring |  | reason | The reminder is not ready to be made. |
 | `reminder_state` | 409 | recurring |  |  | The reminder is not in a state that allows this. |
+| `renewal_refused` | 409 | numbers |  | fields, reason | (the sentence varies: show `message`) |
 | `replay` | 409 | lead_sources |  | reason | This call was already received or is too old. |
 | `reports_unavailable` | 503 | reports |  |  | Reports are not available right now. |
 | `requirement_confirmed` | 409 | main |  |  | This enquiry already has a confirmed requirement. Discard it first. |

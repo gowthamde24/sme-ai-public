@@ -31,6 +31,8 @@ class Renewable:
     auto_renew: bool | None        # None = VoiceLink did not say
     cost_inr: float                # what renewing it costs from our wallet (never shown to a customer)
     last4: str = ""                # a number's last four digits for a log line; never more
+    number: str = ""               # the whole business number (+91…) for the customer check in the database; never logged
+    new_expiry: date | None = None # the end after a renewal, as VoiceLink says (written down right after a payment)
 
 
 @dataclass(frozen=True)
@@ -93,7 +95,7 @@ def renewable_items(api: VoicelinkApi) -> list[Renewable]:
             if purchase_id is None:
                 continue
             digits = "".join(c for c in str(row.get("did_number") or "") if c.isdigit())
-            out.append(Renewable(kind=kind, purchase_id=purchase_id, expiry=parse_date(row.get("old_expiry")), auto_renew=_flag(row.get("auto_renew")), cost_inr=_money(row.get("renewal_cost")), last4=digits[-4:]))
+            out.append(Renewable(kind=kind, purchase_id=purchase_id, expiry=parse_date(row.get("old_expiry")), auto_renew=_flag(row.get("auto_renew")), cost_inr=_money(row.get("renewal_cost")), new_expiry=parse_date(row.get("new_expiry")), number=("+91" + digits[-10:]) if len(digits) >= 10 else "", last4=digits[-4:]))
     return out
 
 

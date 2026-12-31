@@ -11,7 +11,9 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Any, Protocol
+from datetime import datetime
+from typing import Any, Protocol, cast
+from zoneinfo import ZoneInfo
 
 from app.numbers.buyer import TYPES, BuyerSettings, PickerRefused, buy
 from app.rpc_base import RpcClient
@@ -19,6 +21,7 @@ from app.telephony.voicelink_api import VoicelinkApi, VoicelinkError
 from app.tenancy.repository import Forbidden, RepositoryError
 
 log = logging.getLogger("app.numbers.service")
+INDIA = ZoneInfo("Asia/Kolkata")
 PAGE = 20
 
 
@@ -31,6 +34,36 @@ class PickerBlocked(RepositoryError):
         super().__init__(reason or self.reason)
         if reason and type(self) is PickerBlocked:   # the classes below keep their own word: RpcClient hands them the SQL code ("SM934"), which is no word for the screen
             self.reason = reason
+
+
+class RenewalRefused(RepositoryError):
+    """Stop / keep / renew now refused (number renewal part 4). `reason`: held (a number waiting for credits cannot stop renewing), no_rent (rent not on for it),
+    credits_short (Renew now: `short_paise` is what the credits lack)."""
+
+    reason = "no_rent"
+    carries_detail = True
+    detail: str | None = None
+
+    @property
+    def short_paise(self) -> int | None:
+        d = self.detail or ""
+        return int(d[6:]) if d.startswith("short_") and d[6:].isdigit() else None
+
+
+class RenewalHeld(RenewalRefused):
+    reason = "held"
+
+
+class RenewalNoRent(RenewalRefused):
+    reason = "no_rent"
+
+
+class RenewalCreditsShort(RenewalRefused):
+    reason = "credits_short"
+
+
+class RenewalReleased(RenewalRefused):
+    reason = "released"
 
 
 class NotOnPlan(PickerBlocked):
@@ -68,11 +101,19 @@ class NumberRepository(Protocol):
     def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]: ...
 
 
+class RenewalRepository(Protocol):
+    """The customer's renewal buttons (number renewal part 4): a repository that has them (the PostgREST one does; older fakes need not)."""
+
+    def renewal_set(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID, renew: bool) -> dict[str, Any]: ...
+    def renew_now(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]: ...
+
+
 class PostgrestNumberRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: Any = None, server_token: Callable[[], str] | None = None, from_request: bool = False) -> None:
         self._server_token = server_token
         self._from_request = from_request
-        self._rpc = RpcClient(rest_url, anon_key, {"SM931": NotOnPlan, "SM932": AlreadyHasNumber, "SM933": Paused, "SM934": DailyLimit, "SM935": NumberTaken, "SM936": CreditsNeeded}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM931": NotOnPlan, "SM932": AlreadyHasNumber, "SM933": Paused, "SM934": DailyLimit, "SM935": NumberTaken, "SM936": CreditsNeeded,
+                                                     "SM976": RenewalHeld, "SM977": RenewalNoRent, "SM978": RenewalCreditsShort, "SM979": RenewalReleased}, client=client)
 
     def check(self, token: str, tenant_id: uuid.UUID) -> str | None:
         out = self._rpc.call(token, "number_claim_check", {"p_tenant_id": str(tenant_id)})
@@ -101,6 +142,12 @@ class PostgrestNumberRepository:
 
     def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
         return self._rpc.object(token, "number_stock_alert_set", {"p_tenant_id": str(tenant_id), "p_kind": kind, "p_enabled": enabled})
+
+    def renewal_set(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID, renew: bool) -> dict[str, Any]:
+        return self._rpc.object(token, "number_renewal_set", {"p_tenant_id": str(tenant_id), "p_number_id": str(number_id), "p_renew": renew})
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        return self._rpc.object(token, "number_renew_now", {"p_tenant_id": str(tenant_id), "p_number_id": str(number_id)})
 
     def listing(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         out = self._rpc.call(token, "numbers_list", {"p_tenant_id": str(tenant_id)})
@@ -135,7 +182,34 @@ def list_numbers(repo: NumberRepository, kyc: Any, token: str, tenant_id: uuid.U
     for r in rows:
         takes, why = real_calls(live=live, state=r.get("state"), pending=pending, kyc_known=kyc_known)
         out.append({"id": r.get("id"), "number": r["number"], "display": display(str(r["number"])), "type": r.get("kind") or "mobile", "state": "kyc_pending" if pending else r.get("state"), "ready_hint": r.get("ready_hint"), "monthly_price_paise": r.get("monthly_price_paise"), "paid_until": r.get("paid_until"), "renews": r.get("renews", True) is not False, "label": r.get("label"),
-                    "takes_real_calls": takes, "takes_real_calls_reason": why})
+                    "takes_real_calls": takes, "takes_real_calls_reason": why, **renewal_plan(r)})
+    return out
+
+
+def renewal_plan(row: dict[str, Any]) -> dict[str, Any]:
+    """(number renewal part 2) the keys the web's renewal card reads, only for a number with a rent row (paid_until known): lifecycle active | ending | held,
+    renewal on | off, renews_on / ends_on (India dates), rent_text. `rent_status` comes from the database (998902); without it (an older database) it counts as active."""
+    paid_until = row.get("paid_until")
+    if not paid_until or not row.get("id"):
+        return {}
+    try:
+        day = datetime.fromisoformat(str(paid_until)).astimezone(INDIA).date().isoformat()
+    except ValueError:
+        return {}
+    renews = row.get("renews", True) is not False
+    held = row.get("rent_status") == "held"
+    price = row.get("monthly_price_paise")
+    out: dict[str, Any] = {"lifecycle": "held" if held else ("active" if renews else "ending"), "renewal": "on" if renews else "off"}
+    if renews and not held:
+        out["renews_on"] = day
+    if not renews:
+        out["ends_on"] = day
+    if isinstance(price, int) and not isinstance(price, bool):
+        out["rent_text"] = f"₹{price // 100:,} a month" if price % 100 == 0 else f"₹{price / 100:,.2f} a month"
+    if row.get("rent_state") in ("active", "due_soon", "grace", "held", "released"):
+        out["rent_state"] = row["rent_state"]   # computed by the database (998902)
+    if isinstance(row.get("release_on"), str):
+        out["release_on"] = row["release_on"]
     return out
 
 
@@ -179,6 +253,16 @@ class NumberListing:
     def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
         return self._repo.stock_alert_set(token, tenant_id, kind, enabled)
 
+    def renewal_set(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID, renew: bool) -> dict[str, Any]:
+        return cast(RenewalRepository, self._repo).renewal_set(token, tenant_id, number_id, renew)
+
+    def claim_check(self, token: str, tenant_id: uuid.UUID) -> str | None:
+        """Why another number cannot be added now (null: it can). Owner or Admin only (the database refuses others)."""
+        return self._repo.check(token, tenant_id)
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        return cast(RenewalRepository, self._repo).renew_now(token, tenant_id, number_id)
+
 
 @dataclass(frozen=True)
 class Offer:
@@ -221,6 +305,16 @@ class NumberService:
 
     def stock_alert_set(self, token: str, tenant_id: uuid.UUID, kind: str, enabled: bool) -> dict[str, Any]:
         return self._repo.stock_alert_set(token, tenant_id, kind, enabled)
+
+    def renewal_set(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID, renew: bool) -> dict[str, Any]:
+        return cast(RenewalRepository, self._repo).renewal_set(token, tenant_id, number_id, renew)
+
+    def claim_check(self, token: str, tenant_id: uuid.UUID) -> str | None:
+        """Why another number cannot be added now (null: it can). Owner or Admin only (the database refuses others)."""
+        return self._repo.check(token, tenant_id)
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        return cast(RenewalRepository, self._repo).renew_now(token, tenant_id, number_id)
 
     def available(self, token: str, tenant_id: uuid.UUID, kind: str, prefix: str, page: int = 1) -> tuple[list[Offer], bool]:
         reason = self._repo.check(token, tenant_id)

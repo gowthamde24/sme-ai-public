@@ -146,5 +146,166 @@
         ]
       }
     }
+  },
+  "number": {
+    "$comment": "Number renewal notices (31 Dec 2026, part 3). {business} workspace name, {last4} the number's last four digits, {date} India date, {price} e.g. ₹499. Telugu and Hindi are drafts, not read by a native speaker.",
+    "subject": {
+      "due_7d": {
+        "en": "Your number ending {last4} renews on {date}",
+        "te": "{last4}తో ముగిసే మీ నంబర్ {date}న రిన్యూ అవుతుంది",
+        "hi": "{last4} पर ख़त्म होने वाला आपका नंबर {date} को रिन्यू होगा"
+      },
+      "due_2d": {
+        "en": "Your number ending {last4} renews on {date}: check your credits",
+        "te": "{last4}తో ముగిసే మీ నంబర్ {date}న రిన్యూ అవుతుంది: మీ క్రెడిట్స్ చూడండి",
+        "hi": "{last4} पर ख़त्म होने वाला आपका नंबर {date} को रिन्यू होगा: अपने क्रेडिट देखें"
+      },
+      "held": {
+        "en": "Your number ending {last4} will be released on {date}",
+        "te": "{last4}తో ముగిసే మీ నంబర్ {date}న వదిలేస్తాం",
+        "hi": "{last4} पर ख़त्म होने वाला आपका नंबर {date} को छोड़ दिया जाएगा"
+      },
+      "release_3d": {
+        "en": "3 days left: your number ending {last4}",
+        "te": "3 రోజులే ఉన్నాయి: {last4}తో ముగిసే మీ నంబర్",
+        "hi": "3 दिन बाकी: {last4} पर ख़त्म होने वाला आपका नंबर"
+      },
+      "release_1d": {
+        "en": "Last warning: your number ending {last4} is released tomorrow",
+        "te": "చివరి హెచ్చరిక: {last4}తో ముగిసే మీ నంబర్ రేపు వదిలేస్తాం",
+        "hi": "आख़िरी चेतावनी: {last4} पर ख़त्म होने वाला आपका नंबर कल छोड़ दिया जाएगा"
+      },
+      "stopped": {
+        "en": "Renewal stopped: your number ending {last4}",
+        "te": "రిన్యూ ఆపేశారు: {last4}తో ముగిసే మీ నంబర్",
+        "hi": "रिन्यू बंद: {last4} पर ख़त्म होने वाला आपका नंबर"
+      },
+      "grace": {
+        "en": "Add credits: your number ending {last4} could not be renewed",
+        "te": "క్రెడిట్స్ వేయండి: {last4}తో ముగిసే మీ నంబర్ రిన్యూ కాలేదు",
+        "hi": "क्रेडिट डालें: {last4} पर ख़त्म होने वाला आपका नंबर रिन्यू नहीं हो पाया"
+      }
+    },
+    "lines": {
+      "due_7d": {
+        "en": [
+          "Workspace: {business}",
+          "Your phone number ending {last4} renews on {date}. {price} for the month is taken from your credits.",
+          "To check your credits, open Billing in the app."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "{last4}తో ముగిసే మీ ఫోన్ నంబర్ {date}న రిన్యూ అవుతుంది. నెలకి {price} మీ క్రెడిట్స్ నుంచి తీసుకుంటాం.",
+          "క్రెడిట్స్ చూడడానికి, యాప్‌లో Billing తెరవండి."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "{last4} पर ख़त्म होने वाला आपका फ़ोन नंबर {date} को रिन्यू होगा। महीने के {price} आपके क्रेडिट से कटेंगे।",
+          "क्रेडिट देखने के लिए, ऐप में Billing खोलें।"
+        ]
+      },
+      "due_2d": {
+        "en": [
+          "Workspace: {business}",
+          "Your phone number ending {last4} renews on {date}. {price} for the month is taken from your credits. If your credits are short, add credits before then.",
+          "Open Billing in the app."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "{last4}తో ముగిసే మీ ఫోన్ నంబర్ {date}న రిన్యూ అవుతుంది. నెలకి {price} మీ క్రెడిట్స్ నుంచి తీసుకుంటాం. క్రెడిట్స్ తక్కువ ఉంటే, ఆలోపు క్రెడిట్స్ వేయండి.",
+          "యాప్‌లో Billing తెరవండి."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "{last4} पर ख़त्म होने वाला आपका फ़ोन नंबर {date} को रिन्यू होगा। महीने के {price} आपके क्रेडिट से कटेंगे। क्रेडिट कम हों, तो उससे पहले क्रेडिट डालें।",
+          "ऐप में Billing खोलें।"
+        ]
+      },
+      "held": {
+        "en": [
+          "Workspace: {business}",
+          "The monthly {price} for your phone number ending {last4} could not be taken: there are not enough credits.",
+          "The number stays yours until {date}. If it is still not paid by then, it is released and may not be available again.",
+          "Add credits in Billing to keep it."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "{last4}తో ముగిసే మీ ఫోన్ నంబర్‌కి నెల {price} తీసుకోలేకపోయాం: క్రెడిట్స్ సరిపోలేదు.",
+          "{date} వరకు ఆ నంబర్ మీదే. అప్పటికీ పే చేయకపోతే, ఆ నంబర్ వదిలేస్తాం, మళ్ళీ దొరకకపోవచ్చు.",
+          "దాన్ని ఉంచుకోవడానికి Billingలో క్రెడిట్స్ వేయండి."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "{last4} पर ख़त्म होने वाले आपके फ़ोन नंबर के महीने के {price} नहीं कट पाए: क्रेडिट काफ़ी नहीं हैं।",
+          "{date} तक नंबर आपका ही है। तब तक भी पैसे न आएँ, तो नंबर छोड़ दिया जाएगा और हो सकता है फिर न मिले।",
+          "इसे रखने के लिए Billing में क्रेडिट डालें।"
+        ]
+      },
+      "release_3d": {
+        "en": [
+          "Workspace: {business}",
+          "Your phone number ending {last4} is released on {date} unless you add {price} in Billing."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "{price} Billingలో వేయకపోతే, {last4}తో ముగిసే మీ ఫోన్ నంబర్ {date}న వదిలేస్తాం."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "Billing में {price} नहीं डाले, तो {last4} पर ख़त्म होने वाला आपका फ़ोन नंबर {date} को छोड़ दिया जाएगा।"
+        ]
+      },
+      "release_1d": {
+        "en": [
+          "Workspace: {business}",
+          "Last warning: your phone number ending {last4} is released tomorrow, {date}, and may not be available again.",
+          "Add {price} in Billing today to keep it."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "చివరి హెచ్చరిక: {last4}తో ముగిసే మీ ఫోన్ నంబర్ రేపు, {date}న వదిలేస్తాం, మళ్ళీ దొరకకపోవచ్చు.",
+          "దాన్ని ఉంచుకోవడానికి ఈరోజే Billingలో {price} వేయండి."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "आख़िरी चेतावनी: {last4} पर ख़त्म होने वाला आपका फ़ोन नंबर कल, {date} को छोड़ दिया जाएगा, और हो सकता है फिर न मिले।",
+          "इसे रखने के लिए आज ही Billing में {price} डालें।"
+        ]
+      },
+      "stopped": {
+        "en": [
+          "Workspace: {business}",
+          "You stopped renewing your phone number ending {last4}. It works until {date} and is then released. Nothing more is taken for it.",
+          "Changed your mind? Open Billing in the app before then."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "{last4}తో ముగిసే మీ ఫోన్ నంబర్ రిన్యూ అవ్వడం మీరు ఆపేశారు. {date} వరకు అది పని చేస్తుంది, తర్వాత వదిలేస్తాం. దానికి ఇంకేమీ తీసుకోం.",
+          "మనసు మార్చుకున్నారా? ఆలోపు యాప్‌లో Billing తెరవండి."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "आपने {last4} पर ख़त्म होने वाले अपने फ़ोन नंबर का रिन्यू होना बंद किया है। यह {date} तक चलेगा, फिर छोड़ दिया जाएगा। इसके लिए और कुछ नहीं कटेगा।",
+          "मन बदल गया? उससे पहले ऐप में Billing खोलें।"
+        ]
+      },
+      "grace": {
+        "en": [
+          "Workspace: {business}",
+          "The monthly {price} for your phone number ending {last4} could not be taken: there are not enough credits.",
+          "Add credits before {date} so it keeps working. Open Billing in the app."
+        ],
+        "te": [
+          "వర్క్‌స్పేస్: {business}",
+          "{last4}తో ముగిసే మీ ఫోన్ నంబర్‌కి నెల {price} తీసుకోలేకపోయాం: క్రెడిట్స్ సరిపోలేదు.",
+          "అది పని చేస్తూ ఉండాలంటే {date} లోపు క్రెడిట్స్ వేయండి. యాప్‌లో Billing తెరవండి."
+        ],
+        "hi": [
+          "वर्कस्पेस: {business}",
+          "{last4} पर ख़त्म होने वाले आपके फ़ोन नंबर के महीने के {price} नहीं कट पाए: क्रेडिट काफ़ी नहीं हैं।",
+          "यह चलता रहे, इसके लिए {date} से पहले क्रेडिट डालें। ऐप में Billing खोलें।"
+        ]
+      }
+    }
   }
 }

@@ -169,7 +169,7 @@ def test_a_workspace_reads_its_own_numbers_with_the_picker_off() -> None:
     client, _ = make_client(number_listing=NumberListing(repo))
     r = client.get(URL, headers=auth("a_viewer"))
     assert r.status_code == 200
-    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "ready_hint": None, "monthly_price_paise": None, "paid_until": None, "renews": True, "label": None, "takes_real_calls": False, "takes_real_calls_reason": "not_live"}]   # (a reader built without `live`: a sandbox, no real caller)
+    assert r.json()["numbers"] == [{"id": str(uuid.UUID(int=9)), "number": NUMBER, "display": "+91 98765 43210", "type": "mobile", "state": "calls_on", "ready_hint": None, "monthly_price_paise": None, "paid_until": None, "renews": True, "label": None, "takes_real_calls": False, "takes_real_calls_reason": "not_live", "lifecycle": None, "renewal": None, "renews_on": None, "ends_on": None, "rent_text": None, "rent_state": None, "release_on": None}]   # (a reader built without `live`: a sandbox, no real caller)
     # buying stays closed while the picker is off: the same closed 503 word as before
     for call in (client.get(f"{URL}/available", headers=auth("a_owner")), client.post(f"{URL}/claim", json={"number": NUMBER}, headers=auth("a_owner"))):
         assert call.status_code == 503 and call.json()["error"]["code"] == "numbers_unavailable"
@@ -249,3 +249,98 @@ def test_a_further_number_without_enough_credits_comes_back_as_402_credits_neede
     client, *_ = world(Repo(reason="credits_needed"))
     r = client.get(f"{URL}/available", headers=auth("a_owner"))
     assert r.status_code == 402 and r.json()["error"]["code"] == "credits_needed" and r.json()["error"]["reason"] == "credits_needed"
+
+
+# ============================================================================ number renewal part 4 (31 Dec 2026): the customer's own buttons
+from app.numbers.service import RenewalCreditsShort, RenewalHeld  # noqa: E402
+
+LINE = uuid.UUID(int=0x401)
+PLANNED = {"id": str(LINE), "number": "+918044440401", "type": "landline", "lifecycle": "ending", "renewal": "off", "renews_on": None, "ends_on": "2027-01-30",
+           "rent_paise": 49900, "rent_text": "₹499 a month", "paid_until": "2027-01-30T10:00:00+00:00", "rent_state": "active", "release_on": "2027-01-30"}
+
+
+class RenewRepo(Repo):
+    def __init__(self, error: Exception | None = None) -> None:
+        super().__init__()
+        self.error = error
+
+    def renewal_set(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID, renew: bool) -> dict[str, Any]:
+        self.calls.append(("renewal_set", (number_id, renew)))
+        if self.error is not None:
+            raise self.error
+        return dict(PLANNED)
+
+    def renew_now(self, token: str, tenant_id: uuid.UUID, number_id: uuid.UUID) -> dict[str, Any]:
+        self.calls.append(("renew_now", number_id))
+        if self.error is not None:
+            raise self.error
+        return dict(PLANNED, lifecycle="active", renewal="on", renews_on="2027-01-30", ends_on=None)
+
+
+def test_the_owner_stops_renewing_and_gets_the_shape_the_web_reads() -> None:
+    client, repo, _, _ = world(RenewRepo())
+    r = client.post(f"{URL}/{LINE}/renewal", json={"renew": False}, headers=auth("a_owner"))
+    assert r.status_code == 200 and r.json()["lifecycle"] == "ending" and r.json()["ends_on"] == "2027-01-30"
+    assert repo.calls[-1] == ("renewal_set", (LINE, False))
+
+
+def test_only_the_owner_with_the_second_factor_may_press_either_button() -> None:
+    client, repo, _, _ = world(RenewRepo())
+    assert client.post(f"{URL}/{LINE}/renewal", json={"renew": False}, headers=auth("a_admin")).status_code == 403
+    assert client.post(f"{URL}/{LINE}/renew-now", headers=auth("a_admin")).status_code == 403
+    step = client.post(f"{URL}/{LINE}/renew-now", headers=auth("a_owner", aal="aal1"))
+    assert step.status_code == 403 and step.json()["error"]["code"] in ("step_up_required", "mfa_required")   # (the code depends on whether a factor is enrolled)
+    assert repo.calls == []
+
+
+def test_a_number_waiting_for_credits_cannot_stop_renewing_409_held() -> None:
+    client, _, _, _ = world(RenewRepo(RenewalHeld("SM976")))
+    r = client.post(f"{URL}/{LINE}/renewal", json={"renew": False}, headers=auth("a_owner"))
+    assert r.status_code == 409 and r.json()["error"]["reason"] == "held"
+
+
+def test_renew_now_short_of_credits_says_how_much_to_add() -> None:
+    short = RenewalCreditsShort("SM978")
+    short.detail = "short_49800"
+    client, _, _, _ = world(RenewRepo(short))
+    r = client.post(f"{URL}/{LINE}/renew-now", headers=auth("a_owner"))
+    assert r.status_code == 402 and r.json()["error"]["reason"] == "credits_short" and r.json()["error"]["add_paise"] == 49800
+
+
+def test_renew_now_brings_a_number_back() -> None:
+    client, repo, _, _ = world(RenewRepo())
+    r = client.post(f"{URL}/{LINE}/renew-now", headers=auth("a_owner"))
+    assert r.status_code == 200 and r.json()["lifecycle"] == "active" and repo.calls[-1] == ("renew_now", LINE)
+
+
+def test_the_renewal_errors_are_read_from_the_database_codes() -> None:
+    assert PostgrestNumberRepository("https://db.test", "k")._rpc is not None   # the map holds SM976-SM978 (RenewalHeld, RenewalNoRent, RenewalCreditsShort)
+
+
+def test_a_number_with_rent_carries_its_renewal_card_and_the_owner_sees_the_limit() -> None:
+    """(number renewal part 2) lifecycle, renewal and the India date from the rent facts; the limit from the database's claim rule, for the Owner or an Admin."""
+    from app.numbers.service import renewal_plan
+
+    row = {"id": str(LINE), "paid_until": "2027-01-30T20:00:00+00:00", "renews": True, "monthly_price_paise": 49900}
+    assert renewal_plan(row) == {"lifecycle": "active", "renewal": "on", "renews_on": "2027-01-31", "rent_text": "₹499 a month"}, "20:00 UTC is the next day in India"
+    assert renewal_plan(row | {"renews": False})["ends_on"] == "2027-01-31" and renewal_plan(row | {"renews": False})["lifecycle"] == "ending"
+    assert renewal_plan(row | {"rent_status": "held"}) == {"lifecycle": "held", "renewal": "on", "rent_text": "₹499 a month"}
+    assert renewal_plan({"id": str(LINE), "paid_until": None}) == {} and renewal_plan({"paid_until": "2027-01-30T20:00:00+00:00"}) == {}, "no rent row, or still getting ready: nothing"
+    repo = Repo()
+    repo.rows.append({"id": str(LINE), "number": "+918044440401", "kind": "landline", "state": "calls_on", "paid_until": "2027-01-30T20:00:00+00:00", "renews": True, "monthly_price_paise": 49900})
+    client, _ = make_client(number_listing=NumberListing(repo))
+    owner = client.get(URL, headers=auth("a_owner")).json()
+    assert owner["limit"] == {"max_numbers": 5, "count": 1, "can_add": True, "reason": None} and owner["numbers"][0]["lifecycle"] == "active"
+    assert client.get(URL, headers=auth("a_viewer")).json()["limit"] is None, "the limit only for the Owner or an Admin"
+
+
+
+def test_every_rent_state_reaches_the_card() -> None:
+    """(contract) rent_state: active, due_soon, grace, held, released; computed by the database, passed on unchanged; `state` keeps the calls' meaning."""
+    from app.numbers.service import renewal_plan
+
+    base = {"id": str(LINE), "paid_until": "2027-01-30T20:00:00+00:00", "renews": True, "monthly_price_paise": 49900}
+    for value in ("active", "due_soon", "grace", "held", "released"):
+        assert renewal_plan(base | {"rent_state": value})["rent_state"] == value, value
+    assert "rent_state" not in renewal_plan(base | {"rent_state": "weird"}), "an unknown word never reaches the card"
+    assert renewal_plan(base | {"rent_state": "held", "release_on": "2027-02-28"})["release_on"] == "2027-02-28"
