@@ -36,7 +36,7 @@ begin
   if p_mode = 'all' and not coalesce((select s.number_release_enabled from ops.line_settings s), false) then
     raise exception 'release notices need the release part on' using errcode = '22023';
   end if;
-  update ops.line_settings set number_notices = p_mode, updated_at = now();
+  update ops.line_settings set number_notices = p_mode, updated_at = now() where only_row;
 end $$;
 revoke all on function app.operator_set_number_notices(text) from public, anon, authenticated, service_role;
 

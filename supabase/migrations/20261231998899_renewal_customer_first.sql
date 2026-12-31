@@ -550,6 +550,22 @@ begin
 end
 $patch$;
 
+-- the shop's activity log shows this staff action with the word it already knows for a number's renewal (test 417 D2); a rollback leaves it, like the allowed audit word above
+create or replace function app.support_action_word(p_action text) returns text language sql immutable set search_path = '' as
+$$
+  select case p_action
+           when 'access' then 'view' when 'read' then 'view'
+           when 'pause' then 'pause' when 'resume' then 'resume'
+           when 'credit' then 'credit' when 'debit' then 'debit' when 'credit_note' then 'credit_note' when 'resend_invoice' then 'resend_invoice'
+           when 'unmask' then 'unmask'
+           when 'number_state' then 'number_state' when 'kyc_reset' then 'kyc_reset' when 'number_renewal' then 'number_renewal' when 'voicelink_renewal' then 'number_renewal' when 'dnc_add' then 'dnc_add'
+           when 'staff_pause' then 'staff_pause' when 'call_hangup' then 'call_hangup' when 'key_revoke' then 'key_revoke' when 'calendar_revoke' then 'calendar_revoke'
+           when 'sessions_end' then 'sessions_end' when 'plan_cancel' then 'plan_cancel' when 'deletion_cancel' then 'deletion_cancel' when 'member_remove' then 'member_remove'
+           when 'owner_change' then 'owner_change' when 'profile_fix' then 'profile_fix' when 'stock_told' then 'stock_told' when 'number_release' then 'number_release'
+           when 'pack_fix' then 'pack_fix'
+           else 'change' end
+$$;
+
 -- F: staff close an unclear renewal after checking it in VoiceLink: 'paid' (it went through) or 'not_paid' (the row goes; a later pass may try again)
 create function public.admin_voicelink_renewal_resolve(p_purchase_id bigint, p_kind text, p_expiry date, p_result text, p_reason_code text, p_reason_text text, p_confirm text) returns jsonb
 language plpgsql security definer set search_path = '' as
