@@ -31,7 +31,7 @@ function refused(error: unknown): CalReply {
   if (error instanceof ApiAuthError) redirect("/login");
   if (error instanceof ApiContractError) return { ok: false, error: "down" };
   if (error instanceof ApiRequestError) {
-    const word = error.reason ?? error.code;
+    const word = error.code === "mfa_required" ? "mfa_required" : (error.reason ?? error.code);
     if (CODES[word]) return { ok: false, error: CODES[word] };
     if (error.status === 403) return { ok: false, error: "forbidden" };
     if (error.status === 429) return { ok: false, error: "try_later" };
