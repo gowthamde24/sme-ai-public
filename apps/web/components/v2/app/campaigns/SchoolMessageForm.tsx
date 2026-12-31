@@ -9,7 +9,7 @@ import type { ProgrammeOut } from "@contracts/education";
 import { dayText } from "../date-words";
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, label, primary } from "../visits/styles";
-import { EMPTY, INFO_MAX, QUESTIONS, bubble, check, clock12, compose, plan, type Fields, type Lang, type MessageKind, type Problems, type When } from "./school-message";
+import { EMPTY, INFO_MAX, QUESTIONS, bubble, check, clock12, compose, indiaClock, plan, type Fields, type Lang, type MessageKind, type Problems, type When } from "./school-message";
 
 type Prepared = { ok: true; campaignId: string; added: number; skipped: number } | { ok: false; error: string; field?: keyof Fields };
 export type PrepareAction = (campaignId: string, input: { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } }) => Promise<Prepared>;
@@ -17,12 +17,6 @@ export const LANG_NAMES: Record<Lang, string> = { en: "English", te: "తెల�
 const REMIND_KINDS: readonly MessageKind[] = ["exam", "event", "ptm", "fee_due"];
 const box = "w-full min-h-11 rounded-md border border-line bg-surface px-3 text-base";
 
-/** India today and the minutes since midnight, read in the browser (the schedule sentence is about the person's own clock). */
-function indiaNow(): { day: string; minutes: number } {
-  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-  const g = (t: string) => p.find((x) => x.type === t)?.value ?? "0";
-  return { day: `${g("year")}-${g("month")}-${g("day")}`, minutes: Number(g("hour")) * 60 + Number(g("minute")) };
-}
 const dayWords = (lang: string, d: string) => dayText(lang, Number(d.slice(0, 4)), Number(d.slice(5, 7)), Number(d.slice(8, 10)), { month: "long", year: true });
 
 /**
@@ -41,7 +35,7 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
   const [now, setNow] = React.useState<{ day: string; minutes: number } | null>(null);
   // (the clock is read in the browser after the first paint, so the server and the browser draw the same first page)
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  React.useEffect(() => setNow(indiaNow()), []);
+  React.useEffect(() => setNow(indiaClock()), []);
   React.useEffect(() => {
     if (!fromId) return;
     try {

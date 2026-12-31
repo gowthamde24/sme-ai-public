@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { addDays, check, compose, nameOf, plan, type Fields, type MessageKind, type When } from "@/components/v2/app/campaigns/school-message";
+import { addDays, check, compose, indiaClock, nameOf, plan, type Fields, type MessageKind, type When } from "@/components/v2/app/campaigns/school-message";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
@@ -19,13 +19,6 @@ const KINDS: readonly MessageKind[] = ["exam", "event", "holiday", "ptm", "info"
 type Failed = { ok: false; error: string; field?: keyof Fields };
 export type PrepareInput = { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } };
 export type Prepared = { ok: true; campaignId: string; added: number; skipped: number } | Failed;
-
-/** The India clock now: the day (YYYY-MM-DD) and the minutes since midnight. */
-export function nowInIndia(now: Date = new Date()): { day: string; minutes: number } {
-  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const g = (t: string) => p.find((x) => x.type === t)?.value ?? "0";
-  return { day: `${g("year")}-${g("month")}-${g("day")}`, minutes: Number(g("hour")) * 60 + Number(g("minute")) };
-}
 
 /**
  * "Check and send" of the simple message form (31 Dec 2026): the campaign is made HERE from the answers, with the same functions the form drew the bubble with (the browser's own text is never used): its name, its words in the school's language (C1's fixed texts), its steps from
@@ -55,7 +48,7 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
       className = group ? `${prog.name} ${group.label}` : prog.name;
       target = group ? { scope: "group", groupId: group.id } : { scope: "programme", programmeId: prog.id };
     }
-    const p = plan(input.kind, fields, input.when, nowInIndia());
+    const p = plan(input.kind, fields, input.when, indiaClock());
     if (!p) return { ok: false, error: t("msf.f.err"), field: "first" };
     const text = compose(input.kind, fields, lang as "en" | "te" | "hi" | "kn", className);
     const name = nameOf(input.kind, fields, className, t(`msg.kind.${input.kind}` as "msg.title"));
@@ -64,7 +57,7 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
     let skipped = 0;
     if (input.kind === "fee_due") {
       // the parents who still owe: every open fee, each counted from its own due day
-      const today = nowInIndia().day;
+      const today = indiaClock().day;
       const out = await addRecipientsFromLedger(user.accessToken, tenantId, saved.campaign.id, { due_from: addDays(today, -365), due_to: addDays(today, 365), party: "student" });
       added = out.added;
       skipped = out.skipped.length;

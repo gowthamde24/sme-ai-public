@@ -193,3 +193,10 @@ export function plan(kind: MessageKind, f: Fields, when: When, nowIst: { day: st
   if (steps.some((s) => s.offset_days < -60 || s.offset_days > 180)) return null;
   return { anchor, steps, firstDay: sendDay, firstTime: time, tomorrow, reminderDay };
 }
+
+/** The India clock now: today's day (YYYY-MM-DD) and the minutes since midnight (the same on the server and in the browser). */
+export function indiaClock(now: Date = new Date()): { day: string; minutes: number } {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const g = (t: string) => p.find((x) => x.type === t)?.value ?? "0";
+  return { day: `${g("year")}-${g("month")}-${g("day")}`, minutes: Number(g("hour")) * 60 + Number(g("minute")) };
+}

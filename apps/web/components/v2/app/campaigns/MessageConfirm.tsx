@@ -7,7 +7,7 @@ import * as React from "react";
 import { dayText } from "../date-words";
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, primary } from "../visits/styles";
-import { clock12, plan, type Fields, type MessageKind, type When } from "./school-message";
+import { clock12, indiaClock, plan, type Fields, type MessageKind, type When } from "./school-message";
 
 type Approve = (campaignId: string, samplesSha256: string) => Promise<{ ok: true } | { ok: false; error: string; mfa?: boolean }>;
 const dayWords = (lang: string, d: string) => dayText(lang, Number(d.slice(0, 4)), Number(d.slice(5, 7)), Number(d.slice(8, 10)), { month: "long", year: true });
@@ -34,10 +34,9 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   const goes = (() => {
     if (kind === "fee_due") return t("msf.goes.fee", { time: times[times.length - 1] ?? "" });
     if (kept) {
-      const now = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-      const g = (x: string) => now.find((p) => p.type === x)?.value ?? "0";
-      const today = `${g("year")}-${g("month")}-${g("day")}`;
-      const p = plan(kind, kept.fields, kept.when, { day: today, minutes: Number(g("hour")) * 60 + Number(g("minute")) });
+      const now = indiaClock();
+      const today = now.day;
+      const p = plan(kind, kept.fields, kept.when, now);
       if (p) return p.firstDay === today ? t("msf.goes.today", { time: clock12(p.firstTime) }) : p.tomorrow ? t("msf.goes.tomorrow", { time: clock12(p.firstTime) }) : t("msf.goes.day", { day: dayWords(lang, p.firstDay), time: clock12(p.firstTime) });
     }
     return times.map((x) => x).join(", ");

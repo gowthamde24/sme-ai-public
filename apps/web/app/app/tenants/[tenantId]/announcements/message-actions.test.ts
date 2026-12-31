@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMPTY, type Fields } from "@/components/v2/app/campaigns/school-message";
+import { EMPTY, indiaClock, type Fields } from "@/components/v2/app/campaigns/school-message";
 import { ApiRequestError } from "@/lib/api/client";
 import { CAMPAIGN, CAMPAIGN_JSON } from "@/lib/api/campaigns-fixtures";
 import { parseCampaign } from "@/lib/api/campaigns";
@@ -13,7 +13,7 @@ vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
 vi.mock("@/lib/api/campaigns", async (orig) => ({ ...(await orig<typeof import("@/lib/api/campaigns")>()), putCampaign: (...a: unknown[]) => api.put(...a), addRecipientsFromLedger: (...a: unknown[]) => api.ledger(...a) }));
 vi.mock("@/lib/api/education", async (orig) => ({ ...(await orig<typeof import("@/lib/api/education")>()), listProgrammes: (...a: unknown[]) => api.programmes(...a), putAnnouncementAudience: (...a: unknown[]) => api.audience(...a) }));
 
-import { nowInIndia, prepareMessageAction } from "./message-actions";
+import { prepareMessageAction } from "./message-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const P5 = "bb000000-0000-4000-8000-000000000005";
@@ -75,6 +75,6 @@ describe("Check and send makes the message on the server, from the answers", () 
     expect(out).toMatchObject({ ok: false, error: expect.stringContaining("not switched on") });
   });
   it("the India clock: 31 Dec 20:30 UTC is 1 Jan 02:00 in India", () => {
-    expect(nowInIndia(new Date("2026-12-31T20:30:00Z"))).toEqual({ day: "2027-01-01", minutes: 120 });
+    expect(indiaClock(new Date("2026-12-31T20:30:00Z"))).toEqual({ day: "2027-01-01", minutes: 120 });
   });
 });
