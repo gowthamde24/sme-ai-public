@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import type { PendingRowOut, ProgrammeOut } from "@contracts/education";
 
-import { formatRupees } from "@/lib/money";
+import { formatRupeesShort } from "@/lib/money";
 
 import { Pill } from "../parts";
 import { say, type TodayWords } from "../today/today-words";
@@ -43,12 +43,12 @@ export function PendingList({ base, words, rows, programmes, programme, more }: 
               <Link href={`${base}/fees/students/${r.student_id}`} className={`${card} min-h-11 hover:bg-surface-2`} data-pending={r.student_id}>
                 <span className="flex flex-wrap items-start justify-between gap-2">
                   <span className="min-w-0 font-display text-lg font-bold [overflow-wrap:anywhere]">{r.display_name ?? say(words, "edu.stu.erased")}</span>
-                  <span className="font-display text-xl font-bold tabular-nums">{formatRupees(r.pending_paise)}</span>
+                  <span className="font-display text-xl font-bold tabular-nums">{formatRupeesShort(r.pending_paise)}</span>
                 </span>
                 <span className="text-sm text-muted">{[r.programme_name, r.group_label].filter(Boolean).join(" · ")}</span>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                   {r.contact_name ? <span>{say(words, "edu.stu.guardian", { name: r.contact_name })}</span> : null}
-                  <span>{say(words, "edu.pending.due", { amount: formatRupees(r.due_paise) })}</span>
+                  <span>{say(words, "edu.pending.due", { amount: formatRupeesShort(r.due_paise) })}</span>
                   {r.overdue_days > 0 ? <Pill tone="amber">{say(words, "due.days.late", { n: r.overdue_days })}</Pill> : null}
                 </span>
               </Link>

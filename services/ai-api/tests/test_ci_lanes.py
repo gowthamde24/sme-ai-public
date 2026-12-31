@@ -102,7 +102,7 @@ def test_a_push_to_main_runs_the_lanes_its_own_change_can_affect(tmp_path: Path)
     assert (web["unit"], web["integration"], web["pgtap"], web["webtests"]) == ("false", "false", "false", "true")
     db = lanes(tmp_path / "db", ["supabase/migrations/20261231999999_x.sql"], event="push", push_base=True)
     assert (db["unit"], db["integration"], db["pgtap"]) == ("true", "true", "true")
-    assert "schedule:" in WORKFLOW and "workflow_dispatch:" in WORKFLOW, "the full run every night and by hand"
+    assert "schedule:" not in WORKFLOW and "workflow_dispatch:" in WORKFLOW, "31 Dec 2026: no nightly run (private minutes); the full run by hand"
 
 
 def test_a_draft_runs_only_the_light_checks_and_marking_it_ready_runs_everything(tmp_path: Path) -> None:

@@ -54,7 +54,7 @@ Amount (₹)
 <text label="Amount (₹)" inputmode=decimal autocomplete=off value=7000>
 [button type=button: Remove row 4]
 [button type=button: Add a row]
-Total : ₹62,000.00
+Total : ₹62,000
 legend: Late fee
 A rule only. Nothing is added to a parent's account by looking at it or by the clock: a person posts the late fees.
 {role=radiogroup label="Late fee"}

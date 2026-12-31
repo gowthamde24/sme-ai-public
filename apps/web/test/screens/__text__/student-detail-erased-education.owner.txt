@@ -8,7 +8,7 @@ Class 5 (synthetic)
 Section, year or batch
 B
 Joined on (optional)
-2026-06-10
+10 Jun 2026
 Parent or guardian
 Ravi Kumar (synthetic)
 Only this is kept about a student. There is no place for a date of birth, a photograph, an address, an identity number, health, marks or notes.

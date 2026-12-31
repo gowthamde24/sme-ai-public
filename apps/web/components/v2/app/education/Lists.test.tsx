@@ -53,14 +53,14 @@ describe("pending fees", () => {
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/defaulter|overdue list|bad debt/);
     expect(screen.getByRole("heading", { name: "Fees pending" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Kiran \(synthetic\)/ })[0]).toHaveAttribute("href", `${BASE}/fees/students/${F.STUDENT2}`);
-    expect(screen.getByText("₹9,000.00")).toBeInTheDocument();
+    expect(screen.getByText("₹9,000")).toBeInTheDocument();
   });
 });
 
 describe("fee plans", () => {
   it("lists plans with the total and how many hold each", () => {
     render(<FeePlansView base={BASE} words={WORDS} role="owner" plans={parseFeePlanList(F.PLAN_LIST_JSON)} programmes={programmes} />);
-    expect(screen.getByRole("link", { name: /Class 5 fees 2026-27/ })).toHaveTextContent("₹62,000.00");
+    expect(screen.getByRole("link", { name: /Class 5 fees 2026-27/ })).toHaveTextContent("₹62,000");
     expect(screen.getByText(/31 students hold it/)).toBeInTheDocument();
   });
   it("a plan that is held cannot be changed, only copied", () => {
@@ -81,9 +81,10 @@ describe("the fees dashboard", () => {
   const today = parseReport(F.TODAY_REPORT_JSON);
   it("shows the report's own numbers in words of ours", () => {
     render(<FeesDashboard base={BASE} words={WORDS} role="owner" collection={collection} today={today} plans={2} lateFees={null} postLateFees={noop} />);
-    expect(document.querySelector("[data-kpi=due_paise]")).toHaveTextContent("₹5,80,000.00");
+    expect(document.querySelector("[data-kpi=due_paise]")).toHaveTextContent("₹5,80,000");
     expect(document.querySelector("[data-kpi=collection_pct]")).toHaveTextContent("87.2%");
-    expect(screen.getByText("₹37,000.00")).toBeInTheDocument();
+    expect(document.querySelector("[data-part=window]")?.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/); // the window is written as days, never as 2026-06-01
+    expect(screen.getByText("₹37,000")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/_paise|_pct/);
     expect(document.body.textContent?.toLowerCase()).not.toContain("defaulter");
   });

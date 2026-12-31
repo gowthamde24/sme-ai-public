@@ -258,6 +258,7 @@ insert into public.assistant_messages (id, tenant_id, conversation_id, seq, role
   (tests.rid('f_voice'), tests.tid('a'), tests.rid('a_conv'), 13, 'user', 'spoken words', tests.uid('a_owner'), tests.rid('f_vrun'), pg_temp.base() - interval '50 days');
 update public.assistant_reply_drafts set created_at = pg_temp.base() - interval '120 days' where id = tests.rid('a_reply_draft');
 -- an old enquiry, scheduler rows and audit rows
+set constraints all immediate;   -- 998895: enquiries carry a deferred trigger; an ALTER TABLE cannot run with its events pending
 alter table public.enquiries disable trigger user;
 update public.enquiries set received_at = pg_temp.base() - interval '200 days', created_at = pg_temp.base() - interval '200 days' where id = tests.rid('a_enquiry');
 alter table public.enquiries enable trigger user;

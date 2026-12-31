@@ -103,14 +103,15 @@ class DbContactSource:
         return out
 
     def by_segment(self, segment: str, days: int | None, limit: int) -> list[Person]:
-        params = {"select": "id,contact_id,status,created_at", "archived_at": "is.null", "contact_id": "not.is.null", "status": "neq.disqualified", "order": "created_at.desc", "limit": str(limit)}
+        # 998895: a person only on a campaign list (audience_only) is not one of "the leads" ("call all new leads", count_leads)
+        params = {"select": "id,contact_id,status,created_at", "archived_at": "is.null", "audience_only": "is.false", "contact_id": "not.is.null", "status": "neq.disqualified", "order": "lead_at.desc", "limit": str(limit)}
         now = datetime.now(UTC)
         if segment == "new_leads":
             params["status"] = "eq.new"
         elif segment == "recent_leads":
-            params["created_at"] = "gte." + (now - timedelta(days=days or RECENT_DAYS)).isoformat()
+            params["lead_at"] = "gte." + (now - timedelta(days=days or RECENT_DAYS)).isoformat()   # 998895: when it became a lead
         elif segment == "old_leads":
-            params["created_at"] = "lt." + (now - timedelta(days=days or OLD_DAYS)).isoformat()
+            params["lead_at"] = "lt." + (now - timedelta(days=days or OLD_DAYS)).isoformat()
         return self._people(self._db.rest_rows("task_leads", "/leads", params))
 
     def by_name(self, name: str, limit: int) -> Named:
