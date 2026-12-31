@@ -186,6 +186,58 @@ insert into l values ('f1', pg_temp.camp('f1'));
 insert into public.lead_arrivals (tenant_id, lead_id, contact_id, source_tag, kind, message) values (tests.tid('a'), (select id from l where k = 'f1'), tests.rid('f1'), 'website_form', 'first', 'STOP');
 select is(pg_temp.ao((select id from l where k = 'f1')), true, 'S3 a form with only "STOP": still not a lead');
 
+-- P (package 2): only a stop through the REAL website intake keeps a campaign person hidden; stops in every form (emoji, apostrophe, danda, Telugu)
+insert into public.contacts (id, tenant_id, company_id, full_name, email) values (tests.rid('f2'), tests.tid('a'), tests.rid('a_company'), 'Parent f2', 'f2@parents.test');
+insert into l values ('f2', pg_temp.camp('f2'));
+select app.lead_intake_core(tests.tid('a'), tests.uid('a_owner'), 'website_form', null, '[{"email": "f2@parents.test", "message": "STOP 🙏"}]'::jsonb, true);
+select is(pg_temp.ao((select id from l where k = 'f2')), true, 'P1 a website form with only "STOP 🙏" through the real intake: still not a lead');
+select is(pg_temp.sent((select id from l where k = 'f2')), '-', 'P2 no alert, no webhook');
+select is((select count(*)::int from public.lead_arrivals where contact_id = tests.rid('f2')), 1, 'P3 the arrival is still written (the history keeps it)');
+select app.lead_intake_core(tests.tid('a'), tests.uid('a_owner'), 'website_form', null, '[{"email": "f2@parents.test", "message": "Is there a bus from Kukatpally?"}]'::jsonb, true);
+select is(pg_temp.ao((select id from l where k = 'f2')), false, 'P4 a real question through the same form: a lead now');
+select is(pg_temp.sent((select id from l where k = 'f2')), 'alert:new_lead,lead.created', 'P5 alerted once');
+select pg_temp.person('w9');
+insert into l values ('w9', pg_temp.camp('w9'));
+select pg_temp.asks((select id from l where k = 'w9'), w) from unnest(array['నిలిపివేయండి', 'STOP 🙏', 'don' || chr(8217) || 't send messages', 'don''t send messages', 'बंद करो।', '  Stop!!! ❤️ ', 'అన్సబ్స్క్రైబ్']) w;
+select is(pg_temp.ao((select id from l where k = 'w9')), true, 'P6 నిలిపివేయండి, "STOP 🙏", "don''t send messages" (both apostrophes), "बंद करो।", "Stop!!! ❤️": still not a lead');
+select is(app.text_is_only_a_stop('please stop by tomorrow'), false, 'P7 the whole text only: "please stop by tomorrow" is not a stop');
+select is(app.text_is_only_a_stop('stop 2'), false, 'P8 a number next to it: not only a stop');
+select ok(position('enquiry_not_asking' in pg_get_functiondef('app.erase_tenant(public.erasure_requests)'::regprocedure)) > 0, 'P9 erasing a workspace deletes its stop marks too');
+
+-- S4 (package 2): the Leads list is sorted by when it became a lead; the key lead_at only where it differs
+update public.leads set created_at = now() - interval '40 days', became_lead_at = now() + interval '1 minute' where id = (select id from l where k = 'f2');   -- put on the list long ago, asked just now (P4); every row of one test transaction has the same now(), so 'just now' is a minute later
+select is((pg_temp.desk()::jsonb -> 'items' -> 0 ->> 'id'), (select id from l where k = 'f2')::text, 'S4a a person who asked today is at the top of the Leads list, though put on the list 40 days ago');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.desk()::jsonb -> 'items') i where i ? 'lead_at'), 0, 'S4b no new key in the answer (the live API''s strict model)');
+select is(pg_temp.q('a_owner', format('select jsonb_array_length(public.lead_desk_page2(%L, 100, %L, %L, null, false, null, null, null, null, null, null, null, null) -> ''items'')::text',
+          tests.tid('a'), (select created_at from public.leads where id = (select id from l where k = 'f2')), (select id from l where k = 'f2'))) :: int
+          = (pg_temp.desk()::jsonb ->> 'total')::int - 1, true, 'S4d the cursor the live API sends (the top row''s created_at and id) gives every other lead, none twice');
+
+-- S4 edges: between two pages the cursor's lead is archived, asks just then (its lead_at moves), or is unknown: no error, no endless page, never a lead lost
+create function pg_temp.pg(p_limit int, p_at timestamptz, p_id uuid) returns jsonb language sql as $$
+  select pg_temp.q('a_owner', format('select public.lead_desk_page2(%L, %s, %L, %L, null, false, null, null, null, null, null, null, null, null)::text', tests.tid('a'), p_limit, p_at, p_id))::jsonb $$;
+create function pg_temp.ids(p jsonb) returns uuid[] language sql as $$ select coalesce(array_agg((i ->> 'id')::uuid), '{}') from jsonb_array_elements(p -> 'items') i $$;
+create temp table all_ids as select unnest(pg_temp.ids(pg_temp.pg(100, null, null))) id;
+create temp table p1 as select pg_temp.pg(2, null, null) j;
+create temp table cur as select (j -> 'items' -> 1 ->> 'created_at')::timestamptz at, (j -> 'items' -> 1 ->> 'id')::uuid id from p1;
+-- archived between the pages
+update public.leads set archived_at = now() where id = (select id from cur);
+select ok((select pg_temp.ids(j) from p1) || pg_temp.ids(pg_temp.pg(100, (select at from cur), (select id from cur))) @> (select array_agg(id) from all_ids where id <> (select id from cur)),
+          'S4e the cursor lead archived between two pages: the next page answers and loses nobody');
+update public.leads set archived_at = null where id = (select id from cur);
+-- it asks just then: its lead_at jumps to the top
+update public.leads set became_lead_at = now() + interval '5 minutes' where id = (select id from cur);
+select ok((select pg_temp.ids(j) from p1) || pg_temp.ids(pg_temp.pg(100, (select at from cur), (select id from cur))) @> (select array_agg(id) from all_ids),
+          'S4f its lead_at moves between two pages: no error, at worst a lead twice, nobody lost');
+select ok(jsonb_array_length(pg_temp.pg(100, (select at from cur), (select id from cur)) -> 'items') <= (select count(*) from all_ids), 'S4g and the page ends (no endless page)');
+-- an id the database does not know (erased): the time the API sent is used
+select ok(pg_temp.pg(100, now() + interval '1 day', gen_random_uuid()) ? 'items', 'S4h a cursor whose lead is gone: no error');
+
+-- P10-P13 (stops, round 2): the SAME texts as the API's test (test_stop_words_match_the_database.py), the same answers
+select is((select coalesce(string_agg(t, ' | '), '-') from unnest(array['STOP STOP', 'STOP'||chr(10)||'stop', 'Stop it', 'pls stop', 'stop pls', 'Please stop messaging me', 'please stop sending messages', 'don''t send messages', 'Don''t message me', 'unsubscribe me', 'S T O P', 'STOPP', 'దయచేసి ఆపండి', 'మెసేజ్ చేయకండి', 'మెసేజ్ పంపకండి', 'message cheyakandi', 'apandi', 'aapandi please', 'बंद कर दो', 'band kar do', 'कृपया बंद करें', 'मैसेज मत करो', 'ದಯವಿಟ್ಟು ನಿಲ್ಲಿಸಿ', 'ಮೆಸೇಜ್ ಕಳಿಸಬೇಡಿ', 'STOP $$$', '₹ stop ₹']) t where not app.text_is_only_a_stop(t)), '-', 'P10 every listed stop is a stop (please, repeats, S T O P, Telugu, Hindi, Kannada, currency signs)');
+select is((select coalesce(string_agg(t, ' | '), '-') from unnest(array['don''t send', 'do not send', 'mat bhejo', 'मत भेजो']) t where app.text_is_only_a_stop(t)), '-', 'P11 a bare "don''t send" / "mat bhejo" is not a stop (it can answer "Shall I send the photos?")');
+select is((select coalesce(string_agg(t, ' | '), '-') from unnest(array['bus stop daggara', 'non-stop', 'stop by tomorrow', 'don''t send blue, send red', 'don''t stop', 'one stop shop', 'బస్ స్టాప్', 'दुकान बंद है?', 'nilabettukondi']) t where app.text_is_only_a_stop(t)), '-', 'P12 the false alarms stay quiet');
+select is(app.text_is_only_a_stop('STOP' || repeat(' !', 200)) || '/' || app.text_is_only_a_stop('stop ' || repeat('x', 70)), 'true/false', 'P13 sixty characters after cleaning, as the API');
+
 -- E. who was a lead before stays exactly as before
 select pg_temp.person('e1');
 insert into l values ('e1', app.contact_lead(tests.tid('a'), tests.rid('e1'), 'website_form'));

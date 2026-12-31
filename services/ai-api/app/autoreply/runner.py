@@ -31,6 +31,7 @@ from app.claim_waits import put_back
 from app.not_answered import questions as not_answered
 from app.opening.honesty import ensure_honest, is_identity_question
 from app.tenancy.repository import RepositoryError, TokenRejected
+from app.whatsapp import optout
 
 logger = logging.getLogger("app.autoreply.runner")
 LIMIT = 5
@@ -150,6 +151,9 @@ class AutoReplyRunner:
         if not answered_here:   # no AI employee replies on WhatsApp: the message is left for the owner, nothing is sent or drafted
             self._repository.skip(token, enquiry, "no AI employee replies on WhatsApp")
             result.skipped += 1
+            return
+        if optout.mentions_opt_out(str(item.get("text") or "")):   # (stops, 31 Dec 2026) a message that asks to stop inside a longer text, or a bare "don't send":
+            self._hold_for_owner(token, enquiry, item, "mentions_stop", result)   # the customer is not stopped, but nothing goes by itself: a person looks
             return
         # a message about booking a visit is answered by code (free times, the number, reschedule, cancel): the database decides, the words are fixed
         booked = self._booking.handle(token, item) if self._booking is not None else None

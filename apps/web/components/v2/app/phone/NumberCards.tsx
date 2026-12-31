@@ -6,7 +6,7 @@ import { quietButton } from "@/components/v2/quiet-button";
 import type { RentDue } from "@/lib/billing/rent-due";
 import type { PausedBy, Teammate } from "@/lib/employees/copy";
 import type { NumberHistory } from "@/lib/phone-picker/history";
-import type { RenewalResult } from "@/lib/phone-picker/renewal";
+import type { RenewalResult, RenewNowResult } from "@/lib/phone-picker/renewal";
 import type { ReleaseResult } from "@/lib/phone-picker/source";
 import { setupDone, type OwnNumber } from "@/lib/phone-picker/types";
 
@@ -19,6 +19,7 @@ import { CardFoot } from "./CardFoot";
 import { paymentNeeded, standOf, type CardNumber } from "./card-model";
 import { ReleaseNumber } from "./ReleaseNumber";
 import { RenewalAct } from "./RenewalAct";
+import { RenewNowAct } from "./RenewNowAct";
 import { SetupWatch } from "./SetupWatch";
 
 /** A rent in paise as "₹499" (before GST, as the API sends it). */
@@ -44,6 +45,8 @@ export type CardsProps = {
   rent?: RentDue | null;
   history?: Readonly<Record<string, NumberHistory>>;
   renew?: ((id: string, on: boolean) => Promise<RenewalResult>) | null;
+  /** "Renew now" (NUMBER_RENEW_NOW; the Owner): for a number that is due soon, in grace or held. */
+  renewNow?: ((id: string) => Promise<RenewNowResult>) | null;
   /** "Release this number": the number it is for, and the move (Owner only) */
   release?: { number: string; act: (typed: string) => Promise<ReleaseResult> } | null;
   poll?: (number?: string) => Promise<OwnNumber | null>;
@@ -78,7 +81,7 @@ export function NumberCards(p: CardsProps) {
   );
 }
 
-function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null, verifyHref, who = null, paused = null, rent = null, history = {}, renew = null, release = null, poll }: CardsProps & { c: CardNumber }) {
+function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null, verifyHref, who = null, paused = null, rent = null, history = {}, renew = null, renewNow = null, release = null, poll }: CardsProps & { c: CardNumber }) {
   const t = makeT(words);
   const { own, plan, line } = c;
   const h = plan ? history[plan.id] : undefined;
@@ -133,6 +136,7 @@ function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null
         </div>
       ) : null}
       <RentLine t={t} c={c} locale={locale} fallbackPrice={fallbackPrice} />
+      {renewNow && plan && (plan.state === "due_soon" || plan.state === "grace" || plan.state === "held" || plan.lifecycle === "held") ? <RenewNowAct words={words} id={plan.id} renew={renewNow} /> : null}
       {renew && plan?.lifecycle === "ending" ? <RenewalAct words={words} id={plan.id} ending until="" renew={renew} /> : null}
       <CardFoot number={c.number} words={{ copy: t("nrow.copy"), copied: t("lsrc.copied"), failed: t("lsrc.copy.fail"), more: t("frame.more") }}>
         {more}
@@ -149,7 +153,7 @@ function RentLine({ t, c: { own, plan }, locale, fallbackPrice }: { t: ReturnTyp
     </p>
   );
   if (plan) {
-    const said = plan.lifecycle === "released" ? t("ren.released") : plan.lifecycle === "ending" ? t("ren.ends", { date: day(plan.endsOn, locale) }) : plan.lifecycle === "held" ? t("ren.held") : t("ren.renews", { date: day(plan.renewsOn, locale), rent: plan.rentText });
+    const said = plan.lifecycle === "released" ? t("ren.released") : plan.lifecycle === "ending" ? t("ren.ends", { date: day(plan.endsOn, locale) }) : plan.lifecycle === "held" ? (plan.releaseOn ? t("ren.held.until", { date: day(plan.releaseOn, locale) }) : t("ren.held")) : t("ren.renews", { date: day(plan.renewsOn, locale), rent: plan.rentText });
     return line("renewal-line", said);
   }
   if (!own) return null;

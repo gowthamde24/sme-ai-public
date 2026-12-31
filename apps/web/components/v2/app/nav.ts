@@ -93,7 +93,7 @@ export const NAV: readonly NavGroup[] = [
       { id: "fees", label: "Fees", icon: "fees", path: "/fees", module: "fees", packOnly: true, roles: WRITERS },
       // job CS: the school's own pages (module `programmes`): the students (the minimum record), the admissions board and the messages to parents
       { id: "students", label: "Students", icon: "students", path: "/students", module: "programmes", packOnly: true, roles: WRITERS },
-      { id: "admissions", label: "Admission board", icon: "admissions", path: "/admissions", module: "programmes", packOnly: true, roles: WRITERS },
+      { id: "admissions", label: "Admissions", icon: "admissions", path: "/admissions", module: "programmes", packOnly: true, roles: WRITERS },
       { id: "announcements", label: "Announcements", icon: "announcements", path: "/announcements", also: ["/marks"], module: "programmes", packOnly: true, roles: WRITERS },
       { id: "orders", label: "Orders", icon: "orders", path: "/orders", module: "orders", roles: WRITERS },
       // job CL: reminder campaigns (construction dues, education fees); the screens come with the campaign jobs
@@ -225,7 +225,7 @@ export const MENU: readonly MenuEntry[] = [
   { id: "admissions", group: "business", label: "Admissions", icon: "admissions", members: ["admissions"] },
   { id: "students", group: "business", label: "Students", icon: "students", members: ["students"] },
   { id: "fees", group: "business", label: "Fees", icon: "fees", members: ["fees"] },
-  { id: "notices", group: "business", label: "Notices", icon: "announcements", members: ["announcements"] },
+  { id: "notices", group: "business", label: "Announcements", icon: "announcements", members: ["announcements"] },
   { id: "aiteam", group: "aiteam", label: "My AI team", icon: "aiteam", members: ["office"], count: "aiteam" },
   { id: "train", group: "aiteam", label: "Train how it talks", icon: "train", members: ["train"] },
   { id: "phone", group: "aiteam", label: "Phone numbers", icon: "phone", members: ["phone", "integrations"] },

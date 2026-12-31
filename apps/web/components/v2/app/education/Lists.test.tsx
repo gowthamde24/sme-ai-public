@@ -42,7 +42,7 @@ describe("the admissions board", () => {
   it("has a column for every stage with its count, and no child anywhere", () => {
     render(<AdmissionsBoard base={BASE} words={WORDS} role="sales" admissions={parseAdmissionList(F.ADMISSIONS_JSON).items} programmes={programmes} programme={null} source={null} more={false} saved={false} />);
     for (const stage of ["Enquiry", "Campus visit", "Application", "Admitted", "Lost"]) expect(screen.getByRole("heading", { name: new RegExp(`^${stage}`) })).toBeInTheDocument();
-    expect(screen.getByText(/Visit on 2026-10-18/)).toBeInTheDocument();
+    expect(screen.getByText(/Visit on 18 Oct 2026/)).toBeInTheDocument();
     expect(screen.getByText("Fees")).toBeInTheDocument();
   });
 });

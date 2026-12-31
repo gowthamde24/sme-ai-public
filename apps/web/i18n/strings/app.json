@@ -41118,11 +41118,11 @@
   "en": "Fees",
   "te": "ఫీజులు",
   "hi": "फ़ीस",
-  "kn": "ಶುಲ್ಕಗಳು",
+  "kn": "ಫೀಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "nav.item.campaigns": {
@@ -52065,35 +52065,35 @@
  },
  "nav.item.students": {
   "en": "Students",
-  "te": "విద్యార్థులు",
-  "hi": "विद्यार्थी",
-  "kn": "ವಿದ್ಯಾರ್ಥಿಗಳು",
+  "te": "స్టూడెంట్స్",
+  "hi": "स्टूडेंट्स",
+  "kn": "ಸ್ಟೂಡೆಂಟ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.admissions": {
-  "en": "Admission board",
-  "te": "అడ్మిషన్ బోర్డు",
-  "hi": "प्रवेश बोर्ड",
-  "kn": "ಪ್ರವೇಶ ಬೋರ್ಡ್",
+  "en": "Admissions",
+  "te": "అడ్మిషన్లు",
+  "hi": "दाखिले",
+  "kn": "ಪ್ರವೇಶಗಳು",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.announcements": {
   "en": "Announcements",
-  "te": "ప్రకటనలు",
-  "hi": "घोषणाएँ",
-  "kn": "ಪ್ರಕಟಣೆಗಳು",
+  "te": "అనౌన్స్‌మెంట్స్",
+  "hi": "अनाउंसमेंट्स",
+  "kn": "ಅನೌನ್ಸ್‌ಮೆಂಟ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.programmes": {
@@ -59179,10 +59179,10 @@
   }
  },
  "ask.can.step.6.d@programmes": {
-  "en": "Fee reminders on the due date, and marks and progress updates to parents, on WhatsApp. These are filled from your school records with fixed wording and are never written by the AI, so a child's name never reaches it. A parent who says stop is not messaged again.",
-  "te": "ఫీజు గడువు రోజున రిమైండర్లు, తల్లిదండ్రులకు మార్కులు, ప్రోగ్రెస్ అప్‌డేట్లు, WhatsAppలో. ఇవి మీ స్కూల్ రికార్డుల నుంచి స్థిరమైన పదాలతో వెళ్తాయి, AI రాయదు, కాబట్టి పిల్లల పేరు AIకి చేరదు. ఆపమని చెప్పిన తల్లిదండ్రులకు మళ్ళీ మెసేజ్ వెళ్లదు.",
-  "hi": "फ़ीस की तारीख पर रिमाइंडर, और अभिभावकों को मार्क्स व प्रोग्रेस अपडेट, WhatsApp पर। ये आपके स्कूल रिकॉर्ड से तय शब्दों में भरे जाते हैं, AI नहीं लिखता, इसलिए बच्चे का नाम AI तक नहीं पहुँचता। जो अभिभावक रुकने को कहे, उसे दोबारा मैसेज नहीं जाता।",
-  "kn": "ಫೀಸ್ ಗಡುವಿನ ದಿನ ರಿಮೈಂಡರ್, ಮತ್ತು ಪೋಷಕರಿಗೆ ಅಂಕ ಹಾಗೂ ಪ್ರೋಗ್ರೆಸ್ ಅಪ್‌ಡೇಟ್ಸ್, WhatsAppನಲ್ಲಿ. ಇವನ್ನು ನಿಮ್ಮ ಶಾಲೆಯ ರೆಕಾರ್ಡ್ಸ್‌ನಿಂದ ಮೊದಲೇ ಬರೆದಿಟ್ಟ ಪದಗಳಲ್ಲಿ ತುಂಬುತ್ತೇವೆ, ಎಐ ಬರೆಯುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಮಗುವಿನ ಹೆಸರು ಎಐಗೆ ತಲುಪುವುದಿಲ್ಲ. ನಿಲ್ಲಿಸಿ ಎಂದ ಪೋಷಕರಿಗೆ ಮತ್ತೆ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "en": "Fee reminders on the due date, and notices about exams, events, holidays and parent meetings, to parents on WhatsApp. You approve each one once; the words are fixed or your own, never written by the AI, so a child's name never reaches it. A parent who says stop is not messaged again. Not marks, attendance, timetables or payroll.",
+  "te": "ఫీజు గడువు రోజున రిమైండర్లు, ఎగ్జామ్‌లు, ఈవెంట్లు, సెలవులు, పేరెంట్ మీటింగ్‌ల నోటీసులు తల్లిదండ్రులకు WhatsAppలో. ప్రతి దాన్ని మీరు ఒక్కసారి ఓకే చేస్తారు; మాటలు ముందే ఫిక్స్ చేసినవి లేదా మీవే, AI రాయదు, కాబట్టి పిల్లల పేరు AIకి చేరదు. ఆపమని చెప్పిన తల్లిదండ్రులకు మళ్లీ మెసేజ్ వెళ్లదు. మార్కులు, హాజరు, టైమ్‌టేబుల్, జీతాలు ఇందులో లేవు.",
+  "hi": "फ़ीस की तारीख पर रिमाइंडर, और एग्ज़ाम, इवेंट, छुट्टियों व पेरेंट मीटिंग के नोटिस, पेरेंट्स को WhatsApp पर। हर एक को आप एक बार OK करते हैं; शब्द तय हैं या आपके अपने, AI नहीं लिखता, इसलिए बच्चे का नाम AI तक नहीं पहुँचता। जो पेरेंट रुकने को कहे, उसे दोबारा मैसेज नहीं जाता। मार्क्स, अटेंडेंस, टाइमटेबल और पेरोल इसमें नहीं हैं।",
+  "kn": "ಫೀಸ್ ಗಡುವಿನ ದಿನ ರಿಮೈಂಡರ್, ಮತ್ತು ಎಕ್ಸಾಂ, ಈವೆಂಟ್, ರಜೆ, ಪೇರೆಂಟ್ ಮೀಟಿಂಗ್ ನೋಟಿಸ್‌ಗಳು, ಪೋಷಕರಿಗೆ WhatsAppನಲ್ಲಿ. ಪ್ರತಿಯೊಂದನ್ನು ನೀವು ಒಮ್ಮೆ OK ಮಾಡುತ್ತೀರಿ; ಮಾತುಗಳು ಮೊದಲೇ ಫಿಕ್ಸ್ ಅಥವಾ ನಿಮ್ಮದೇ, AI ಬರೆಯುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಮಗುವಿನ ಹೆಸರು AIಗೆ ತಲುಪುವುದಿಲ್ಲ. STOP ಎಂದ ಪೋಷಕರಿಗೆ ಮತ್ತೆ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ. ಮಾರ್ಕ್ಸ್, ಹಾಜರಾತಿ, ಟೈಮ್‌ಟೇಬಲ್, ಪೇರೋಲ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -62866,35 +62866,35 @@
  },
  "nav.item.m-students": {
   "en": "Students",
-  "te": "విద్యార్థులు",
-  "hi": "छात्र",
-  "kn": "ವಿದ್ಯಾರ್ಥಿಗಳು",
+  "te": "స్టూడెంట్స్",
+  "hi": "स्टूडेंट्स",
+  "kn": "ಸ್ಟೂಡೆಂಟ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.m-fees": {
   "en": "Fees",
   "te": "ఫీజులు",
   "hi": "फ़ीस",
-  "kn": "ಶುಲ್ಕಗಳು",
+  "kn": "ಫೀಸ್",
   "status": {
    "te": "reviewed",
    "hi": "reviewed",
-   "kn": "reviewed"
+   "kn": "draft"
   }
  },
  "nav.item.m-notices": {
-  "en": "Notices",
-  "te": "నోటీసులు",
-  "hi": "सूचनाएँ",
-  "kn": "ಸೂಚನೆಗಳು",
+  "en": "Announcements",
+  "te": "అనౌన్స్‌మెంట్స్",
+  "hi": "अनाउंसमेंट्स",
+  "kn": "ಅನೌನ್ಸ್‌ಮೆಂಟ್ಸ್",
   "status": {
-   "te": "reviewed",
-   "hi": "reviewed",
-   "kn": "reviewed"
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
   }
  },
  "nav.item.m-aiteam": {
@@ -186270,7 +186270,62 @@
   "en": "School",
   "te": "స్కూల్",
   "hi": "स्कूल",
-  "kn": "ಶಾಲೆ",
+  "kn": "ಸ್ಕೂಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now": {
+  "en": "Renew now",
+  "te": "ఇప్పుడే రిన్యూ చేయండి",
+  "hi": "अभी रिन्यू कीजिए",
+  "kn": "ಈಗಲೇ ರಿನ್ಯೂ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.credits": {
+  "en": "Your credits are too low. Add credits first, then renew.",
+  "te": "క్రెడిట్స్ తక్కువగా ఉన్నాయి. ముందు క్రెడిట్స్ యాడ్ చేసి, తర్వాత రిన్యూ చేయండి.",
+  "hi": "क्रेडिट कम हैं। पहले क्रेडिट जोड़िए, फिर रिन्यू कीजिए।",
+  "kn": "ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿಮೆ ಇವೆ. ಮೊದಲು ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ, ನಂತರ ರಿನ್ಯೂ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.held.until": {
+  "en": "Your credits are too low to renew this number. It still answers calls until {date}; add credits before then to keep it.",
+  "te": "ఈ నంబర్ రిన్యూ చేయడానికి మీ క్రెడిట్స్ తక్కువగా ఉన్నాయి. {date} వరకు కాల్స్ తీసుకుంటూనే ఉంటుంది; ఉంచుకోవాలంటే అప్పటికి క్రెడిట్స్ యాడ్ చేయండి.",
+  "hi": "इस नंबर को रिन्यू करने के लिए आपके क्रेडिट कम हैं। यह {date} तक कॉल उठाता रहेगा; रखना है तो तब तक क्रेडिट जोड़िए।",
+  "kn": "ಈ ನಂಬರ್ ರಿನ್ಯೂ ಮಾಡಲು ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್ ಕಡಿಮೆ ಇವೆ. {date} ವರೆಗೆ ಕಾಲ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಲೇ ಇರುತ್ತದೆ; ಉಳಿಸಿಕೊಳ್ಳಲು ಅಷ್ಟರೊಳಗೆ ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.billing.title": {
+  "en": "Your numbers",
+  "te": "మీ నంబర్లు",
+  "hi": "आपके नंबर",
+  "kn": "ನಿಮ್ಮ ನಂಬರ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.paidUntil": {
+  "en": "Paid until {date}",
+  "te": "{date} వరకు కట్టారు",
+  "hi": "{date} तक भरा है",
+  "kn": "{date} ವರೆಗೆ ಕಟ್ಟಿದೆ",
   "status": {
    "te": "draft",
    "hi": "draft",

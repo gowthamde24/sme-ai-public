@@ -12,6 +12,7 @@ import { say, type TodayWords } from "../today/today-words";
 import type { Role } from "../today/types";
 import { backLink } from "../ui";
 import { card, errorLine, field, help, label, okLine, primary, quiet, secondary } from "../visits/styles";
+import { eduDay } from "./day";
 import { labelProblem } from "./StudentForm";
 
 type Refused = { ok: false; error: string; mfa?: boolean };
@@ -91,11 +92,11 @@ export function AdmissionDetail({ admission, base, role, words, programmes, plan
           {admission.events.map((e, i) => (
             <li key={i} className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-semibold">{say(words, `edu.stage.${e.stage}`)}{e.lost_reason ? ` · ${say(words, `edu.lost.${e.lost_reason}`)}` : ""}</span>
-              <span className="text-sm text-muted tabular-nums">{e.at.slice(0, 10)}</span>
+              <span className="text-sm text-muted tabular-nums">{eduDay(words, e.at)}</span>
             </li>
           ))}
         </ol>
-        <p className="text-sm text-muted">{say(words, "edu.adm.visits", { n: admission.visits })}{admission.next_visit ? ` · ${say(words, "edu.adm.nextvisit", { date: admission.next_visit.slice(0, 10) })}` : ""}</p>
+        <p className="text-sm text-muted">{say(words, "edu.adm.visits", { n: admission.visits })}{admission.next_visit ? ` · ${say(words, "edu.adm.nextvisit", { date: eduDay(words, admission.next_visit) })}` : ""}</p>
       </section>
       <section className={card} aria-labelledby="ad-act" data-part="actions">
         <h2 id="ad-act" className="font-display text-lg font-bold">{say(words, "edu.adm.next")}</h2>

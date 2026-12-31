@@ -1,5 +1,6 @@
 import type { Cell, Report, ReportKpi, ReportTable } from "@/lib/api/reports";
 import { formatRupees, formatRupeesShort, groupIndian } from "@/lib/money";
+import { eduDay } from "../education/day";
 
 import { say, type TodayWords } from "../today/today-words";
 import { card } from "../visits/styles";
@@ -96,7 +97,7 @@ export function SeriesBars({ series, words, unit, id, short = false }: { series:
         <ul className="flex flex-col gap-1.5">
           {series.points.map((p) => (
             <li key={p.day} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-2 text-sm">
-              <span className="tabular-nums text-muted">{p.day}</span>
+              <span className="tabular-nums text-muted">{short ? eduDay(words, p.day) : p.day}</span>
               <span className="h-3 rounded-full bg-surface-2" aria-hidden="true"><span className={`block h-3 rounded-full bg-brand ${WIDTH[Math.max(1, Math.round((p.value / max) * 10))]}`} /></span>
               <span className="font-semibold tabular-nums">{formatValue(p.value, unit, short)}</span>
             </li>

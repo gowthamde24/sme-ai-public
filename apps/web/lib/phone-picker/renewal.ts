@@ -1,6 +1,6 @@
 import { ApiAuthError, ApiRequestError, apiRequest } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { numberRenewal } from "@/lib/screens/flag";
+import { numberRenewal, numberRenewNow } from "@/lib/screens/flag";
 
 import { displayNumber, NUMBER_TYPES, type NumberType } from "./types";
 
@@ -12,9 +12,14 @@ import { displayNumber, NUMBER_TYPES, type NumberType } from "./types";
  */
 export const LIFECYCLES = ["active", "ending", "held", "released"] as const;
 export type Lifecycle = (typeof LIFECYCLES)[number];
-export type PlannedNumber = { id: string; number: string; display: string; type: NumberType; lifecycle: Lifecycle; renewal: "on" | "off"; renewsOn: string | null; endsOn: string | null; rentText: string };
+/** The states the screens show (docs/contracts/number-renewal.md, part 2; the answer's key is `rent_state`): within 7 days of the paid month's end, in grace, held (waiting for credits), released. */
+export const NUMBER_STATES = ["active", "due_soon", "grace", "held", "released"] as const;
+export type NumberState = (typeof NUMBER_STATES)[number];
+export type PlannedNumber = { id: string; number: string; display: string; type: NumberType; lifecycle: Lifecycle; renewal: "on" | "off"; renewsOn: string | null; endsOn: string | null; rentText: string; /** The day the paid month ends, and (held or stopped) the day the number is released: Indian calendar days. */ state?: NumberState | null; paidUntil?: string | null; releaseOn?: string | null };
 export type NumbersPlan = { numbers: PlannedNumber[]; canAdd: boolean; addReason: string | null; max: number; stockAlertMobile: boolean };
 export type RenewalResult = { ok: true; number: PlannedNumber } | { ok: false; error: "step_up" | "held" | "released" | "forbidden" | "down" };
+/** "Renew now": the whole price from the credits, or nothing (`credits`: add credits first). */
+export type RenewNowResult = { ok: true; number: PlannedNumber } | { ok: false; error: "step_up" | "credits" | "held" | "released" | "forbidden" | "down" };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
@@ -25,7 +30,7 @@ export function parsePlanned(row: unknown): PlannedNumber | null {
   const lifecycle = LIFECYCLES.find((l) => l === x.lifecycle);
   const type = NUMBER_TYPES.find((t) => t === x.type);
   if (!lifecycle || !type || typeof x.id !== "string" || !isCanonicalUuid(x.id) || typeof x.number !== "string" || x.number.length > 20) return null;
-  return { id: x.id, number: x.number, display: displayNumber(x.number), type, lifecycle, renewal: x.renewal === "off" ? "off" : "on", renewsOn: day(x.renews_on), endsOn: day(x.ends_on), rentText: typeof x.rent_text === "string" && x.rent_text.length <= 20 ? x.rent_text : "" };
+  return { id: x.id, number: x.number, display: displayNumber(x.number), type, lifecycle, renewal: x.renewal === "off" ? "off" : "on", renewsOn: day(x.renews_on), endsOn: day(x.ends_on), rentText: typeof x.rent_text === "string" && x.rent_text.length <= 20 ? x.rent_text : "", state: NUMBER_STATES.find((v) => v === x.rent_state) ?? null, /* the key is `rent_state`: `state` keeps today's call words (calls_on, getting_ready ...) */ paidUntil: day(x.paid_until), releaseOn: day(x.release_on) };
 }
 
 /** The renewal part of the numbers answer, or null when the API does not have it yet (no `limit`). */
@@ -95,5 +100,23 @@ export async function setStockAlert(token: string, tenantId: string, enabled: bo
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     return false;
+  }
+}
+
+/** "Renew now" (Owner + second factor): takes the month now from the credits, whole or nothing. 402 `credits_needed`: add credits first; 409: held / released. */
+export async function renewNow(token: string, tenantId: string, id: string): Promise<RenewNowResult> {
+  if (numberRenewal() === "off" || numberRenewNow() === "off" || !isCanonicalUuid(tenantId) || !isCanonicalUuid(id)) return { ok: false, error: "down" };
+  if (numberRenewNow() === "mock") return { ok: true, number: { ...samplePlan().numbers[0], id } };
+  try {
+    const n = parsePlanned(await apiRequest(`${base(tenantId)}/${id}/renew-now`, token, { method: "POST", body: JSON.stringify({}) }));
+    return n ? { ok: true, number: n } : { ok: false, error: "down" };
+  } catch (error) {
+    if (error instanceof ApiAuthError) throw error;
+    if (error instanceof ApiRequestError) {
+      if (error.status === 402) return { ok: false, error: "credits" };
+      if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
+      if (error.status === 409) return { ok: false, error: error.reason === "held" ? "held" : "released" };
+    }
+    return { ok: false, error: "down" };
   }
 }

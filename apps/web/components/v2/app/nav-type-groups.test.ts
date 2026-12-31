@@ -17,7 +17,7 @@ const ids = (view: PackFrame | null | undefined) => menuGroupsV6("owner", view).
 
 describe("a business type's own pages are in the side menu (30 Dec 2026)", () => {
   it("a school has School: Admissions, Students, Fees, Announcements, and no Business", () => {
-    expect(group(SCHOOL, "d-school")).toEqual(["Admission board", "Students", "Fees", "Announcements"]);
+    expect(group(SCHOOL, "d-school")).toEqual(["Admissions", "Students", "Fees", "Announcements"]);
     expect(group(SCHOOL, "business")).toBeUndefined();
   });
   it("a builder has Quotes, Orders, Trips and Dues; a saree shop has Quotes and Orders", () => {
@@ -40,7 +40,7 @@ describe("a business type's own pages are in the side menu (30 Dec 2026)", () =>
   it("the pages are for the roles that may open them: a viewer is offered none", () => {
     expect(group(SCHOOL, "d-school", "viewer")).toBeUndefined();
     expect(group(BUILDER, "business", "viewer")).toBeUndefined();
-    expect(group(SCHOOL, "d-school", "sales")).toEqual(["Admission board", "Students", "Fees", "Announcements"]);
+    expect(group(SCHOOL, "d-school", "sales")).toEqual(["Admissions", "Students", "Fees", "Announcements"]);
   });
   it("each row opens its own page and is the current one on it (and on the pages under it)", () => {
     const rows = Object.fromEntries(menuGroupsV6("owner", SCHOOL).flatMap((g) => g.items).map((i) => [i.id, i.path]));

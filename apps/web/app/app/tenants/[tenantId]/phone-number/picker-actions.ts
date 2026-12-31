@@ -7,7 +7,7 @@ import { ApiAuthError, fetchTenant } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { requireUser } from "@/lib/auth/session";
 import { claimNumber, readOwn, readOwnAll, releaseNumber, searchNumbers, type ReleaseResult } from "@/lib/phone-picker/source";
-import { setRenewal, setStockAlert, type RenewalResult } from "@/lib/phone-picker/renewal";
+import { renewNow, setRenewal, setStockAlert, type RenewalResult, type RenewNowResult } from "@/lib/phone-picker/renewal";
 import type { ClaimResult, OwnNumber, SearchResult } from "@/lib/phone-picker/types";
 
 /** The moves of the number picker. Owner and Admin look for numbers; only the Owner claims (the server needs the second factor too). Every answer is a closed word the screen draws in plain language. */
@@ -61,6 +61,16 @@ export async function renewalAction(tenantId: string, id: unknown, renew: unknow
   if (!who || who.role !== "owner") return { ok: false, error: "forbidden" };
   if (typeof id !== "string" || typeof renew !== "boolean") return { ok: false, error: "down" };
   const out = await setRenewal(who.token, tenantId, id, renew);
+  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/phone-number`);
+  return out;
+}
+
+/** "Renew now" (Owner; the API asks for the second factor and takes the month from the credits). */
+export async function renewNowAction(tenantId: string, id: unknown): Promise<RenewNowResult> {
+  const who = await role(tenantId);
+  if (!who || who.role !== "owner") return { ok: false, error: "forbidden" };
+  if (typeof id !== "string") return { ok: false, error: "down" };
+  const out = await renewNow(who.token, tenantId, id);
   if (out.ok) revalidatePath(`/app/tenants/${tenantId}/phone-number`);
   return out;
 }
