@@ -60,7 +60,6 @@
   "35/50 and 40/50",
   "Ravi got 82% more",
   "28 out of 30 questions",
-  "Ravi: 82",
   "Ravi 35 of 50",
   "Ravi grade: A",
   "Ravi first rank",
@@ -121,6 +120,16 @@
   "Marksheet collection day",
   "Time: 10 am",
   "Class: 5",
-  "Result day 5/10"
- ]
+  "Result day 5/10",
+  "Timing: 9:30",
+  "Meeting: 10 am",
+  "Lunch: 12:30",
+  "Holiday: 5 January",
+  "Books: 5"
+ ],
+ "known_passes": [
+  "Ravi: 82",
+  "Ravi got 35"
+ ],
+ "known_passes_note": "These pass the marks rule on purpose: a name and a number cannot be told from a label (Timing: 9:30). The warning 'Is this about one child?' covers them."
 }

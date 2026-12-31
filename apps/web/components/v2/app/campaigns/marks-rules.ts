@@ -26,8 +26,6 @@ const GRADE_LETTER = /\b[Gg][Rr][Aa][Dd][Ee]\s*[:\-]?\s*[A-F][+-]?(?![A-Za-z])/;
 const RANK = /\brank\s*[:#-]?\s*\d|\b\d+(?:st|nd|rd|th)\s+rank\b|\b(?:first|second|third|fourth|fifth|top)\s+rank\b/i;
 /** "35 out of 40", "35 of 50": a typical total of marks, unless it counts things ("15 out of 40 seats"). Questions count as marks ("28 out of 30 questions"). */
 const OUT_OF_TOTAL = /\b\d{1,3}\s+(?:out\s+of|of)\s+(?:10|20|25|30|40|50|80|100)\b(?!\s*(?:seats?|students?|children|kids|pupils|places|people|tickets?|parents|chairs|buses|rooms|classes|days|spots|slots|families))/i;
-/** "Ravi: 82": a name, a colon and a number (a label such as Time: 10 is not a name). */
-const NAME_COLON_NUMBER = /\b(?!(?:Time|Date|Day|Room|Hall|Bus|Gate|Class|Page|Phone|Fee|Fees|Amount|Rs|Total|Seat|Seats|Venue|Floor|Block|Grade|Mobile|Call|Contact|Last|First|Step|Item|No)\b)[A-Z][a-z]{2,}\s*:\s*\d{1,3}\b/;
 const NUMBER_NAMBAR = /(?:नंबर|नम्बर)\s*\d|\d\s*(?:नंबर|नम्बर)/;
 /** A place phrase is REMOVED from the text before the rules look at it ("गेट नंबर 3", "Bus 12/25", "Class 5/6"): the rest of the text is still checked. */
 const NAMBAR_PLACE = /(?:गेट|बस|रूट|कमरा|कक्षा|क्लास|रोल|पेज|मोबाइल|फोन|व्हाट्सएप|ऑफिस|हॉल|गली|टेबल|सीट|प्लॉट|ब्लॉक|वार्ड|फ्लोर)\s*(?:नंबर|नम्बर)\s*\d+/g;
@@ -50,7 +48,6 @@ export function marksReason(raw: string): string | null {
   if (GRADE_LETTER.test(text)) return "grade_letter";
   if (RANK.test(text)) return "rank";
   if (OUT_OF_TOTAL.test(text)) return "out_of";
-  if (NAME_COLON_NUMBER.test(text)) return "name_number";
   if (NUMBER_NAMBAR.test(text)) return "nambar";
   if (FAIL_WORD.test(text) || NAME_FAILED.test(text) || FAILED_SUBJECT.test(text)) return "failed";
   for (const m of text.matchAll(FRACTION)) {
