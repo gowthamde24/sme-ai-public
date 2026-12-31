@@ -186683,5 +186683,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "msg.back": {
+  "en": "All messages",
+  "te": "అన్ని మెసేజ్‌లు",
+  "hi": "सभी मैसेज",
+  "kn": "ಎಲ್ಲಾ ಮೆಸೇಜ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

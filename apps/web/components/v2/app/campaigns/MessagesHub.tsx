@@ -26,7 +26,7 @@ export function MessagesHub({ title, base, words, tiles, campaigns, canMake, rea
       {realOff ? <p role="note" className="rounded-lg border border-line bg-surface-2 p-3 text-base" data-part="real-off">{say(words, "msg.real.off")}</p> : null}
       <section aria-labelledby="msg-what" className="flex flex-col gap-3">
         <h2 id="msg-what" className="font-display text-lg font-bold">{say(words, "msg.what")}</h2>
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           {tiles.map((t) => (
             <li key={t.kind}>
               {canMake ? (
@@ -54,7 +54,7 @@ export function MessagesHub({ title, base, words, tiles, campaigns, canMake, rea
           <ul className="flex flex-col gap-2">
             {mine.map((c) => (
               <li key={c.id}>
-                <Link href={`${base}/campaigns/${c.id}`} data-message={c.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 hover:bg-surface-2">
+                <Link href={`${base}/announcements/${c.id}`} data-message={c.id} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 hover:bg-surface-2">
                   <span className="min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{c.name}</span> <span className="text-sm text-muted">{say(words, `camp.kind.${c.kind}`)} · {eduDay(words, c.created_at)}</span></span>
                   <Pill tone={TONE[c.status] ?? "neutral"}>{say(words, `camp.status.${c.status}`)}</Pill>
                 </Link>

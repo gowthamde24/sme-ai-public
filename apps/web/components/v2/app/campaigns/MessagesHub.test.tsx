@@ -12,6 +12,22 @@ const WORDS: Record<string, string> = {
 const tiles = messageTiles("/app/tenants/t1", ["programmes"], { marks: true }).filter((t) => ["exam", "ptm", "marks"].includes(t.kind));
 const camp = (id: string, kind: string, status: string, name: string) => ({ id, name, kind, status, created_at: "2026-12-29T10:00:00Z" }) as never;
 
+import { CampaignHub } from "./CampaignHub";
+
+describe("a message to parents keeps the way under Messages to parents", () => {
+  const detail = { id: "c1", name: "Term 2 exam dates", kind: "exam", status: "draft", recipients: 31, total_amount_paise: 0 } as never;
+  const W = { "camp.back": "All campaigns", "msg.back": "All messages", "camp.tabs": "Tabs", "camp.status.draft": "Draft", "camp.kind.exam": "Exam", "camp.people": "{n} people" };
+  it("its way back is All messages and its four tabs stay under the announcements address", () => {
+    render(<CampaignHub base="/app/tenants/t1" words={W} campaign={detail} tab="overview" section="announcements">x</CampaignHub>);
+    expect(screen.getByRole("link", { name: "All messages" })).toHaveAttribute("href", "/app/tenants/t1/announcements");
+    for (const a of document.querySelectorAll("nav a")) expect(a.getAttribute("href")).toMatch(/^\/app\/tenants\/t1\/announcements\/c1/);
+  });
+  it("without a section it is a campaign as before", () => {
+    render(<CampaignHub base="/app/tenants/t1" words={W} campaign={detail} tab="overview">x</CampaignHub>);
+    expect(screen.getByRole("link", { name: "All campaigns" })).toHaveAttribute("href", "/app/tenants/t1/campaigns");
+  });
+});
+
 describe("Messages to parents", () => {
   it("shows a tile per kind, each a real link, and the steps", () => {
     render(<MessagesHub title="Messages to parents" base="/app/tenants/t1" words={WORDS} tiles={tiles} campaigns={[]} canMake realOff={false} />);
@@ -24,7 +40,7 @@ describe("Messages to parents", () => {
   it("lists the messages made so far with their state, newest first as given, and a day written like the rest of the app", () => {
     render(<MessagesHub title="T" base="/app/tenants/t1" words={WORDS} tiles={tiles} campaigns={[camp("c1", "exam", "draft", "Term 2 exams"), camp("c2", "offer", "done", "A sale")]} canMake realOff={false} />);
     const row = screen.getByRole("link", { name: /Term 2 exams/ });
-    expect(row).toHaveAttribute("href", "/app/tenants/t1/campaigns/c1");
+    expect(row).toHaveAttribute("href", "/app/tenants/t1/announcements/c1"); // (a message opens under Messages to parents, not under Campaigns)
     expect(within(row).getByText("Draft")).toBeInTheDocument();
     expect(row).toHaveTextContent("29 Dec 2026");
     expect(screen.queryByText("A sale")).toBeNull(); // an offer is not a message to parents

@@ -14,7 +14,7 @@ describe("the first step of Messages to parents", () => {
   });
   it("each tile opens the form of its kind (or the marks screen)", () => {
     const by = Object.fromEntries(messageTiles(BASE, SCHOOL, { marks: true }).map((t) => [t.kind, t.href]));
-    expect(by.fee_due).toBe(`${BASE}/campaigns/new?kind=fee_due`);
+    expect(by.fee_due).toBe(`${BASE}/announcements/new?kind=fee_due`); // (every tile stays under the Messages to parents row)
     expect(by.exam).toBe(`${BASE}/announcements/new?kind=exam`);
     expect(by.info).toBe(`${BASE}/announcements/new?kind=info`);
     expect(by.marks).toBe(`${BASE}/marks`);

@@ -25,7 +25,7 @@ const EXAMPLE: Record<Field, string> = { name: "Ravi Kumar", amount: "₹12,500.
  * changes once made. The text is one fixed line with merge fields (name, amount, due date, reference, business): the amount is a number from your list or ledger, never made up. Steps are days from each person's own date
  * and a time of day. A money reminder may add a call step for a person who did not reply and has not paid. Saving an approved campaign sends it back to draft: it has to be checked and approved again.
  */
-export function CampaignForm(p: { base: string; campaignId: string; campaign: CampaignOut | null; kinds: readonly Kind[]; languages: readonly CallLang[]; templates: readonly TemplateChoice[]; words: TodayWords; actions: CampaignFormActions; /** The kind a tile of "Messages to parents" chose (`?kind=`): the form opens on it. */ initialKind?: Kind; go?: (href: string) => void; afterTab?: string }) {
+export function CampaignForm(p: { base: string; campaignId: string; campaign: CampaignOut | null; kinds: readonly Kind[]; languages: readonly CallLang[]; templates: readonly TemplateChoice[]; words: TodayWords; actions: CampaignFormActions; /** The kind a tile of "Messages to parents" chose (`?kind=`): the form opens on it. */ initialKind?: Kind; /** "announcements": the message stays under "Messages to parents" after saving and on Cancel */ section?: "campaigns" | "announcements"; go?: (href: string) => void; afterTab?: string }) {
   const { words, campaign } = p;
   const router = useRouter();
   const go = p.go ?? ((href: string) => router.push(href));
@@ -73,7 +73,7 @@ export function CampaignForm(p: { base: string; campaignId: string; campaign: Ca
     const out = await p.actions.save(p.campaignId, { name: name.trim(), kind, language, waTemplateId: template || null, messageText: text.trim(), steps: read.steps, callAfterStep: after, callWaitHours: after === null ? 24 : hours });
     setBusy(false);
     if (!out.ok) return setProblem({ text: out.error, ...(out.mfa ? { mfa: true } : {}) });
-    go(`${p.base}/campaigns/${out.campaignId}${out.backToDraft ? "?back=1" : "?saved=1"}${p.afterTab && !campaign ? `&tab=${p.afterTab}` : ""}`);
+    go(`${p.base}/${p.section ?? "campaigns"}/${out.campaignId}${out.backToDraft ? "?back=1" : "?saved=1"}${p.afterTab && !campaign ? `&tab=${p.afterTab}` : ""}`);
   }
 
   return (
@@ -176,7 +176,7 @@ export function CampaignForm(p: { base: string; campaignId: string; campaign: Ca
       ) : null}
       <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 md:bottom-4">
         <button type="submit" disabled={busy} className={primary}>{busy ? say(words, "today.act.working") : say(words, campaign ? "camp.save.edit" : "camp.save.new")}</button>
-        <Link href={campaign ? `${p.base}/campaigns/${campaign.id}` : `${p.base}/campaigns`} aria-disabled={busy} className={quiet}>{say(words, "today.act.cancel")}</Link>
+        <Link href={campaign ? `${p.base}/${p.section ?? "campaigns"}/${campaign.id}` : `${p.base}/${p.section ?? "campaigns"}`} aria-disabled={busy} className={quiet}>{say(words, "today.act.cancel")}</Link>
       </div>
     </form>
   );

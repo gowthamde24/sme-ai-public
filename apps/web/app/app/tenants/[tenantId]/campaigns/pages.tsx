@@ -46,6 +46,8 @@ const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 const PAGE = 50;
 const MAX_CURSOR = 400;
 const ANNOUNCE_KINDS: readonly string[] = ["event", "exam", "holiday", "ptm", "info"];
+/** With "Messages to parents" on, the fee reminder is made on the same screens (and stays under that menu row). */
+const MESSAGE_FORM_KINDS = (): readonly string[] => (schoolMessagesScreens() !== "off" ? [...ANNOUNCE_KINDS, "fee_due"] : ANNOUNCE_KINDS);
 
 const money = (kind: string) => kind === "payment_due" || kind === "fee_due";
 
@@ -130,7 +132,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
   const { accessToken, tenantId, pack } = ctx;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
-  const kinds = kindsFor(pack?.modules ?? [], schoolMessagesScreens() !== "off").filter((k) => !ctx.announcements || ANNOUNCE_KINDS.includes(k));
+  const kinds = kindsFor(pack?.modules ?? [], schoolMessagesScreens() !== "off").filter((k) => !ctx.announcements || MESSAGE_FORM_KINDS().includes(k));
   if (kinds.length === 0) notFound();
   let campaign = null;
   if (ctx.campaignId) {
@@ -149,7 +151,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{campaignWords(lang)[campaign ? "camp.edit.title" : ctx.announcements ? "camp.ann.add" : "camp.new.title"]}</h1>
       {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} own={await readOwnCallHours({ token: accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} /></div> : null}
-      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} initialKind={kindFromAddress(ctx.initialKind, kinds) ?? undefined} languages={withKept(LAUNCH_LANGS, campaign?.language)} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
+      <CampaignForm section={ctx.announcements ? "announcements" : undefined} base={base} campaignId={id} campaign={campaign} kinds={kinds} initialKind={kindFromAddress(ctx.initialKind, kinds) ?? undefined} languages={withKept(LAUNCH_LANGS, campaign?.language)} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
     </main>
   );
 }
@@ -194,7 +196,7 @@ export async function OfferFormPage(ctx: CampaignContext & { campaignId: string 
 }
 
 /** One campaign: overview, audience, check and approve, results. */
-export async function CampaignPage({ accessToken, tenantId, tenant, pack, campaignId, raw }: CampaignContext & { campaignId: string; raw: Raw }) {
+export async function CampaignPage({ accessToken, tenantId, tenant, pack, campaignId, raw, section = "campaigns" }: CampaignContext & { campaignId: string; raw: Raw; /** "announcements": a message to parents, kept under "Messages to parents" */ section?: "campaigns" | "announcements" }) {
   if (!isCanonicalUuid(campaignId)) notFound();
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
@@ -239,14 +241,14 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     data === null ? (
       <p role="alert" className="rounded-xl border border-line p-4 text-base">{words["camp.loaderr"]}</p>
     ) : data.tab === "overview" ? (
-      <CampaignOverview base={base} campaign={campaign} words={words} canEdit={canEdit && hasForm(campaign.kind, offerScreens())} business={tenant.name ?? null} />
+      <CampaignOverview section={section} base={base} campaign={campaign} words={words} canEdit={canEdit && hasForm(campaign.kind, offerScreens())} business={tenant.name ?? null} />
     ) : data.tab === "audience" ? (
       <>
       {campaign.kind === "offer" && offerScreens() !== "off" ? <OfferAudience words={words} base={base} canEdit={canEdit} today={todayInIndia(clock())} action={addConsentedAction.bind(null, tenantId, campaignId)} /> : null}
       <AudiencePanel
         status={campaign.status}
         money={money(campaign.kind)}
-        fromLedger={campaign.kind !== "offer" && (hasModule(pack, "dues") || hasModule(pack, "fees"))}
+        fromLedger={money(campaign.kind) && (hasModule(pack, "dues") || hasModule(pack, "fees"))}
         studentParty={hasModule(pack, "programmes") && money(campaign.kind)}
         programmes={data.programmes}
         recipients={data.rows}
@@ -271,7 +273,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
   const notice = pick(raw.back) === "1" ? <p role="status" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{words["camp.backtodraft"]}</p> : pick(raw.saved) === "1" ? <p role="status" className="rounded-lg border border-green-text bg-green-bg p-3 text-base font-medium text-green-text">{words["camp.saved"]}</p> : null;
   return (
     <main className={pageMain} lang={lang}>
-      <CampaignHub base={base} words={words} campaign={campaign} tab={tab} notice={notice}>
+      <CampaignHub base={base} words={words} campaign={campaign} tab={tab} notice={notice} section={section}>
         {admin ? <CampaignControls status={campaign.status} words={words} act={campaignStateAction.bind(null, tenantId, campaignId)} /> : null}
         {body}
       </CampaignHub>

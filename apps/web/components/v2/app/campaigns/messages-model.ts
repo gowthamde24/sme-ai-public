@@ -11,7 +11,7 @@ const ORDER: readonly (Kind | "marks")[] = ["fee_due", "exam", "event", "holiday
 export function messageTiles(base: string, modules: readonly string[], opts: { marks: boolean }): MessageTile[] {
   const school = modules.includes("programmes");
   return ORDER.flatMap((kind): MessageTile[] => {
-    if (kind === "fee_due") return modules.includes("fees") ? [{ kind, href: `${base}/campaigns/new?kind=fee_due` }] : [];
+    if (kind === "fee_due") return modules.includes("fees") ? [{ kind, href: `${base}/announcements/new?kind=fee_due` }] : [];
     if (kind === "marks") return school && opts.marks ? [{ kind, href: `${base}/marks` }] : [];
     return school ? [{ kind, href: `${base}/announcements/new?kind=${kind}` }] : [];
   });
