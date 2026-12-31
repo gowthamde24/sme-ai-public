@@ -25,8 +25,8 @@ export type MarksPreview = {
   /** The first ready message, as the parent will read it (made of fixed words and the values of one line: shown to the Owner only, never kept). */
   exampleText: string | null;
 };
-export type MarksSent = { sent: number; failed: number; blocked: number; alreadyHandled: number; skipped: number; batchId: string };
-export type MarksBatch = { batchId: string; at: string | null; sent: number; failed: number; blocked: number };
+export type MarksSent = { sent: number; failed: number; blocked: number; alreadyHandled: number; skipped: number; batchId: string; /** A demo business (998898): what WOULD have gone out. Nothing was sent. */ simulated: number };
+export type MarksBatch = { batchId: string; at: string | null; sent: number; failed: number; blocked: number; simulated: number };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const count = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 10_000_000 ? v : null);
@@ -57,7 +57,7 @@ export function parseSent(json: unknown): MarksSent | null {
   if (!isRecord(json)) return null;
   const sent = count(json.sent), failed = count(json.failed), blocked = count(json.blocked), alreadyHandled = count(json.already_handled), skipped = count(json.skipped);
   if (sent === null || failed === null || blocked === null || alreadyHandled === null || skipped === null || typeof json.batch_id !== "string" || json.batch_id.length > 64) return null;
-  return { sent, failed, blocked, alreadyHandled, skipped, batchId: json.batch_id };
+  return { sent, failed, blocked, alreadyHandled, skipped, batchId: json.batch_id, simulated: count(json.simulated) ?? 0 };
 }
 
 /** The send log: one line per batch, newest first. Anything that is not a batch of the log's shape is left out (the contract's JSON for it comes with the API). */
@@ -70,7 +70,7 @@ export function parseBatches(json: unknown): MarksBatch[] {
     const at = b.created_at ?? b.at ?? b.started_at;
     const sent = count(b.sent), failed = count(b.failed), blocked = count(b.blocked);
     if (typeof id !== "string" || id.length > 64 || sent === null || failed === null || blocked === null) continue;
-    out.push({ batchId: id, at: typeof at === "string" && !Number.isNaN(Date.parse(at)) ? at : null, sent, failed, blocked });
+    out.push({ batchId: id, at: typeof at === "string" && !Number.isNaN(Date.parse(at)) ? at : null, sent, failed, blocked, simulated: count(b.simulated) ?? 0 });
   }
   return out;
 }

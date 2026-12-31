@@ -41,7 +41,7 @@ export interface CallListOut {
 export interface CampaignDetailOut {
   id: string;
   name: string;
-  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer";
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info";
   status: "draft" | "approved" | "running" | "paused" | "done" | "cancelled";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
   wa_template_id: string | null;
@@ -71,7 +71,7 @@ export interface CampaignDetailOut {
 
 export interface CampaignIn {
   name: string;
-  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer";
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
   wa_template_id?: string | null;
   message_text: string;
@@ -90,7 +90,7 @@ export interface CampaignListOut {
 export interface CampaignOut {
   id: string;
   name: string;
-  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer";
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info";
   status: "draft" | "approved" | "running" | "paused" | "done" | "cancelled";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
   wa_template_id: string | null;

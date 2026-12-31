@@ -21,7 +21,7 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { appT } from "@/i18n/app";
 import { RowsLeftOut } from "@/components/v2/app/RowsLeftOut";
 import { skippedRows } from "@/lib/api/shape";
-import { getCallList, getCampaign, getPreview, getResults, listCampaigns, listRecipients } from "@/lib/api/campaigns";
+import { getCallList, getCampaign, getPreview, getResults, listCampaigns, listRecipients, listSimulations } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { escalate } from "@/lib/api/failure";
 import { listProgrammes } from "@/lib/api/education";
@@ -210,7 +210,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     return signedOut(error);
   }
   const canEdit = campaign.status === "draft" || campaign.status === "approved";
-  type Data = { tab: "overview" } | { tab: "audience"; rows: Awaited<ReturnType<typeof listRecipients>>; programmes: Awaited<ReturnType<typeof listProgrammes>> } | { tab: "approve"; preview: Awaited<ReturnType<typeof getPreview>> } | { tab: "results"; results: Awaited<ReturnType<typeof getResults>> };
+  type Data = { tab: "overview" } | { tab: "audience"; rows: Awaited<ReturnType<typeof listRecipients>>; programmes: Awaited<ReturnType<typeof listProgrammes>> } | { tab: "approve"; preview: Awaited<ReturnType<typeof getPreview>> } | { tab: "results"; results: Awaited<ReturnType<typeof getResults>>; simulations: Awaited<ReturnType<typeof listSimulations>> };
   let data: Data | null;
   try {
     if (tab === "overview") {
@@ -227,7 +227,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     } else if (tab === "approve") {
       data = { tab, preview: await getPreview(accessToken, tenantId, campaignId) };
     } else {
-      data = { tab, results: await getResults(accessToken, tenantId, campaignId) };
+      data = { tab, results: await getResults(accessToken, tenantId, campaignId), simulations: await listSimulations(accessToken, tenantId, campaignId).catch((e) => { if (e instanceof ApiAuthError) throw e; return []; }) }; // (a demo business: what would have gone out; any other business has none)
     }
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
@@ -266,7 +266,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     ) : data.tab === "approve" ? (
       <ApprovalPanel preview={data.preview} role={tenant.role} status={campaign.status} words={words} approve={approveCampaignAction.bind(null, tenantId, campaignId)} />
     ) : (
-      <ResultsView results={data.results} words={words} />
+      <ResultsView results={data.results} words={words} simulations={data.simulations} />
     );
   const notice = pick(raw.back) === "1" ? <p role="status" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{words["camp.backtodraft"]}</p> : pick(raw.saved) === "1" ? <p role="status" className="rounded-lg border border-green-text bg-green-bg p-3 text-base font-medium text-green-text">{words["camp.saved"]}</p> : null;
   return (

@@ -254,7 +254,9 @@
             "event",
             "exam",
             "holiday",
-            "offer"
+            "offer",
+            "ptm",
+            "info"
           ],
           "title": "Kind",
           "type": "string"
@@ -527,7 +529,9 @@
             "event",
             "exam",
             "holiday",
-            "offer"
+            "offer",
+            "ptm",
+            "info"
           ],
           "title": "Kind",
           "type": "string"
@@ -673,7 +677,9 @@
             "event",
             "exam",
             "holiday",
-            "offer"
+            "offer",
+            "ptm",
+            "info"
           ],
           "title": "Kind",
           "type": "string"

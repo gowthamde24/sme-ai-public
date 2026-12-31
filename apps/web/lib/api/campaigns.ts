@@ -22,7 +22,7 @@ export const OUTCOMES = ["paid", "promised", "call_later", "wrong_number", "stop
 export type Outcome = (typeof OUTCOMES)[number];
 export const MAX_ROWS = 5000;
 export const MAX_PAISE = 100_000_000;
-const STEP_STATES = ["planned", "submitted", "skipped"] as const;
+const STEP_STATES = ["planned", "submitted", "skipped", "simulated"] as const;   // "simulated": a demo business (998898)
 const CLOSED = ["paid", "promised", "wrong_number", "stopped"] as const;
 
 const day = (v: unknown, what: string) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : bad(what));
@@ -38,7 +38,7 @@ function campaignFields(r: Record<string, unknown>): CampaignOut {
   return {
     id: uuid(r.id, "id"),
     name: nstr(r.name, "name", 100),
-    kind: oneOf(r.kind, KINDS, "kind") as CampaignOut["kind"], // (the generated contract still lacks "ptm" and "info": C1's models carry them with the school-messages commits, then `make contracts` makes this cast unnecessary)
+    kind: oneOf(r.kind, KINDS, "kind"),
     status: oneOf(r.status, STATUSES, "status"),
     language: oneOf(r.language, LANGUAGES, "language"),
     wa_template_id: r.wa_template_id === null || r.wa_template_id === undefined ? null : uuid(r.wa_template_id, "wa_template_id"),
@@ -158,7 +158,7 @@ export function parseRecipient(json: unknown): RecipientOut {
     promised_on: r.promised_on === null || r.promised_on === undefined ? null : day(r.promised_on, "promised_on"),
     steps: list(r.steps, "steps", 5).map((s) => {
       const x = rec(s, "step state");
-      return { step_no: int(x.step_no, "step_no", 1, 5), scheduled_for: iso(x.scheduled_for, "scheduled_for"), status: oneOf(x.status, STEP_STATES, "status"), reason: optStr(x.reason, "reason", 60) };
+      return { step_no: int(x.step_no, "step_no", 1, 5), scheduled_for: iso(x.scheduled_for, "scheduled_for"), status: ((STEP_STATES as readonly string[]).includes(x.status as string) ? x.status : "unknown") as RecipientOut["steps"][number]["status"], /* a state we do not know yet is shown as not known, it never fails the whole page */ reason: optStr(x.reason, "reason", 60) };
     }),
   };
 }
@@ -340,4 +340,28 @@ export async function recordOutcome(accessToken: string, tenantId: string, itemI
 /** `POST /call-requests/{id}/connect`: the shop's own phone rings first, the customer's when the shop picks up; only 9 am to 9 pm India time; Owner and Admin. */
 export async function connectCall(accessToken: string, tenantId: string, callRequestId: string) {
   return parseBridge(await apiRequest(base(tenantId, `call-requests/${idOf(callRequestId)}/connect`), accessToken, send("POST")));
+}
+
+/**
+ * What a demo business WOULD have sent (30 Dec 2026, C1's 998898; docs/contracts/school-messages.md): the simulated messages of one campaign or one marks / report / absent batch. They live in their own table, never in the outbox or a chat.
+ * A campaign's message carries its text; a marks, report or absent one never does (`text` is null: the platform never keeps those words). Owner, Admin and Sales read it; nothing here sends.
+ */
+export type SimulationOut = { id: string; kind: string; contact_id: string | null; contact_name: string | null; language: string | null; text: string | null; made_at: string };
+function parseSimulation(json: unknown): SimulationOut {
+  const r = rec(json, "simulation");
+  return {
+    id: uuid(r.id, "id"),
+    kind: word(r.kind, "kind", 40),
+    contact_id: r.contact_id === null || r.contact_id === undefined ? null : uuid(r.contact_id, "contact_id"),
+    contact_name: optStr(r.contact_name, "contact_name", 200),
+    language: optStr(r.language, "language", 8),
+    text: optStr(r.text, "text", 4000),
+    made_at: iso(r.made_at, "made_at"),
+  };
+}
+export function parseSimulations(json: unknown): SimulationOut[] {
+  return readRows(rec(json, "simulations").items, "simulations", parseSimulation, 500);
+}
+export async function listSimulations(accessToken: string, tenantId: string, campaignId: string) {
+  return parseSimulations(await apiRequest(base(tenantId, `campaigns/${idOf(campaignId)}/simulations`), accessToken));
 }

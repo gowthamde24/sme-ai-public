@@ -4463,6 +4463,18 @@
       "extras": []
     },
     {
+      "code": "not_available_yet",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "main"
+      ],
+      "default_message": "This is not available yet. In a test business it is tried out without sending anything.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "not_cancellable",
       "statuses": [
         409

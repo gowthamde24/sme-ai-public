@@ -1,5 +1,7 @@
 import type { ResultsOut } from "@contracts";
 
+import type { SimulationOut } from "@/lib/api/campaigns";
+
 import { formatRupees } from "@/lib/money";
 
 import { say, type TodayWords } from "../today/today-words";
@@ -13,7 +15,7 @@ const num = (n: unknown): number => (typeof n === "number" && Number.isFinite(n)
  * What happened to a campaign (job CQ), worked out from the outbox and the WhatsApp delivery reports, never stored: how many were sent, delivered, read, replied and paid after a reminder (with the amount, from the ledger),
  * what is still waiting, and what was blocked or skipped, with the reason in words (no consent, STOP, quiet hours, the daily limit, paid already ...). Then each day, the people closed and why, and the call list's outcomes.
  */
-export function ResultsView({ results, words }: { results: ResultsOut; words: TodayWords }) {
+export function ResultsView({ results, words, simulations = [] }: { results: ResultsOut; words: TodayWords; /** A demo business: what would have gone out (nothing was sent). */ simulations?: readonly SimulationOut[] }) {
   const s = results.by_state;
   const sentAll = num(s.sent) + num(s.delivered) + num(s.read);
   const deliveredAll = num(s.delivered) + num(s.read);
@@ -27,8 +29,24 @@ export function ResultsView({ results, words }: { results: ResultsOut; words: To
       <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
     </div>
   );
+  const shown = simulations.slice(0, 20);
   return (
     <div data-part="results" className="flex flex-col gap-5">
+      {simulations.length > 0 ? (
+        <section aria-labelledby="res-sim" data-part="simulated" className={`${card} border-amber-text`}>
+          <h2 id="res-sim" className="font-display text-xl font-bold">{say(words, "camp.sim.title")}</h2>
+          <p className="text-base">{say(words, "camp.sim.sub", { n: simulations.length })}</p>
+          <ul className="flex flex-col gap-2 text-base">
+            {shown.map((m) => (
+              <li key={m.id} data-simulated={m.id} className="flex flex-col gap-0.5 rounded-lg bg-surface-2 p-2">
+                <span className="text-sm text-muted">{[m.contact_name ?? say(words, "camp.sim.unknown"), m.language?.toUpperCase()].filter(Boolean).join(" · ")}</span>
+                <span className="[overflow-wrap:anywhere]">{m.text ?? say(words, "camp.sim.nowords")}</span>
+              </li>
+            ))}
+          </ul>
+          {simulations.length > shown.length ? <p className="text-sm text-muted">{say(words, "camp.sim.more", { n: simulations.length - shown.length })}</p> : null}
+        </section>
+      ) : null}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {cell("people", results.recipients)}
         {cell("sent", sentAll)}

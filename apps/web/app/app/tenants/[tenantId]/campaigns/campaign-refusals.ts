@@ -16,6 +16,7 @@ const BY_CODE: Record<string, CampaignRefusal> = {
   customer_phone_unusable: { key: "camp.err.phone" },
   call_provider_failed: { key: "camp.err.callfailed" },
   module_off: { key: "mat.err.moduleoff" },
+  not_available_yet: { key: "camp.err.notavailable" }, // school messages to real parents are not switched on (30 Dec 2026): a demo business runs the whole way, simulated
   validation_error: { key: "camp.err.invalid" },
   invalid_reference: { key: "camp.err.invalid" },
   too_many_recipients: { key: "camp.err.toomany" },

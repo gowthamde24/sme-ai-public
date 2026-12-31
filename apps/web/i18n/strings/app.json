@@ -186595,5 +186595,93 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "camp.sim.title": {
+  "en": "Simulated, nothing was sent",
+  "te": "సిమ్యులేటెడ్, ఏదీ పంపలేదు",
+  "hi": "सिम्युलेटेड, कुछ भी भेजा नहीं गया",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್, ಏನೂ ಕಳುಹಿಸಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.sub": {
+  "en": "This is a demo business. Here are {n} messages as they would have read. Nothing left, nothing was charged and nobody was called.",
+  "te": "ఇది డెమో బిజినెస్. {n} మెసేజ్‌లు వెళ్తే ఎలా ఉండేవో ఇక్కడ ఉన్నాయి. ఏదీ బయటకు వెళ్లలేదు, ఛార్జ్ చేయలేదు, ఎవరికీ కాల్ చేయలేదు.",
+  "hi": "यह डेमो बिज़नेस है। ये {n} मैसेज वैसे दिख रहे हैं जैसे जाते। कुछ बाहर नहीं गया, कोई चार्ज नहीं लगा और किसी को कॉल नहीं हुआ।",
+  "kn": "ಇದು ಡೆಮೊ ಬಿಸಿನೆಸ್. {n} ಮೆಸೇಜ್‌ಗಳು ಹೋಗಿದ್ದರೆ ಹೇಗಿರುತ್ತಿದ್ದವೋ ಇಲ್ಲಿವೆ. ಏನೂ ಹೊರಗೆ ಹೋಗಿಲ್ಲ, ಚಾರ್ಜ್ ಆಗಿಲ್ಲ, ಯಾರಿಗೂ ಕಾಲ್ ಮಾಡಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.unknown": {
+  "en": "A parent",
+  "te": "ఒక పేరెంట్",
+  "hi": "एक पेरेंट",
+  "kn": "ಒಬ್ಬ ಪೋಷಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.nowords": {
+  "en": "The words of marks and absence are never kept.",
+  "te": "మార్కులు, గైర్హాజరు మాటలు ఎప్పుడూ ఉంచరు.",
+  "hi": "मार्क्स और अनुपस्थिति के शब्द कभी रखे नहीं जाते।",
+  "kn": "ಮಾರ್ಕ್ಸ್ ಮತ್ತು ಗೈರುಹಾಜರಿಯ ಮಾತುಗಳನ್ನು ಎಂದಿಗೂ ಉಳಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.more": {
+  "en": "and {n} more",
+  "te": "ఇంకా {n}",
+  "hi": "और {n}",
+  "kn": "ಇನ್ನೂ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.err.notavailable": {
+  "en": "Sending to parents is not switched on for real businesses yet. A demo business shows the whole way, marked Simulated.",
+  "te": "రియల్ బిజినెస్‌లకు పేరెంట్స్‌కి పంపడం ఇంకా ఆన్ కాలేదు. డెమో బిజినెస్‌లో మొత్తం దారి కనిపిస్తుంది, సిమ్యులేటెడ్ అని ఉంటుంది.",
+  "hi": "असली बिज़नेस के लिए पेरेंट्स को भेजना अभी चालू नहीं है। डेमो बिज़नेस में पूरा रास्ता दिखता है, सिम्युलेटेड लिखा होता है।",
+  "kn": "ನಿಜವಾದ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ ಪೋಷಕರಿಗೆ ಕಳುಹಿಸುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಡೆಮೊ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ಇಡೀ ದಾರಿ ಕಾಣುತ್ತದೆ, ಸಿಮ್ಯುಲೇಟೆಡ್ ಎಂದಿರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "marks.done.sim": {
+  "en": "Simulated, nothing was sent: {n} messages (a demo business).",
+  "te": "సిమ్యులేటెడ్, ఏదీ పంపలేదు: {n} మెసేజ్‌లు (డెమో బిజినెస్).",
+  "hi": "सिम्युलेटेड, कुछ भी भेजा नहीं गया: {n} मैसेज (डेमो बिज़नेस)।",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್, ಏನೂ ಕಳುಹಿಸಿಲ್ಲ: {n} ಮೆಸೇಜ್‌ಗಳು (ಡೆಮೊ ಬಿಸಿನೆಸ್).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "marks.log.sim": {
+  "en": "simulated, nothing sent: {n}",
+  "te": "సిమ్యులేటెడ్, పంపలేదు: {n}",
+  "hi": "सिम्युलेटेड, भेजा नहीं: {n}",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್, ಕಳುಹಿಸಿಲ್ಲ: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

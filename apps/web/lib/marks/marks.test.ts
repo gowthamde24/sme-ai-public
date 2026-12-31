@@ -24,7 +24,7 @@ describe("C1's own example payloads (packages/contracts/marks_messages.examples.
     expect(parsePreview(examples.preview)).toMatchObject({ willSend: 118, blocked: 1, unknownGuardian: 1, issues: [{ line: 14, code: "blocked_guardian", field: null }, { line: 77, code: "unknown_guardian", field: null }] });
     expect(parsePreview(examples.preview_with_problems)).toMatchObject({ willSend: 2, invalid: 1, duplicates: 1, issues: expect.arrayContaining([{ line: 6, code: "bad_value", field: "marks" }]) });
     expect(parseSent(examples.send_result)).toMatchObject({ sent: 118, failed: 0, blocked: 1, skipped: 2 });
-    expect(parseBatches(examples.batches)).toEqual([{ batchId: "5c4d3e2f-1a0b-4c8d-9e7f-6a5b4c3d2e11", at: "2026-10-26T09:30:00Z", sent: 118, failed: 0, blocked: 1 }]);
+    expect(parseBatches(examples.batches)).toEqual([{ batchId: "5c4d3e2f-1a0b-4c8d-9e7f-6a5b4c3d2e11", at: "2026-10-26T09:30:00Z", sent: 118, failed: 0, blocked: 1, simulated: 0 }]);
   });
 });
 
@@ -35,11 +35,11 @@ describe("what the API's answers must look like (contract-marks-messages.md)", (
     for (const bad of [{ ...ok, will_send: -1 }, { ...ok, file_sha256: "xyz" }, { ...ok, issues: [{ line: 1, code: "other", field: "phone" }] }, { ...ok, issues: [{ line: 1, code: "bad_phone", field: "<b>" }] }, { ...ok, by_template: { "../x": 1 } }, null, "x"]) expect(parsePreview(bad)).toBeNull();
   });
   it("a send says how many were sent, failed, blocked, handled before and skipped", () => {
-    expect(parseSent({ sent: 8, failed: 0, blocked: 1, already_handled: 0, skipped: 1, batch_id: "b", file_kept: false })).toEqual({ sent: 8, failed: 0, blocked: 1, alreadyHandled: 0, skipped: 1, batchId: "b" });
+    expect(parseSent({ sent: 8, failed: 0, blocked: 1, already_handled: 0, skipped: 1, batch_id: "b", file_kept: false })).toEqual({ sent: 8, failed: 0, blocked: 1, alreadyHandled: 0, skipped: 1, batchId: "b", simulated: 0 });
     expect(parseSent({ sent: "8" })).toBeNull();
   });
   it("the log keeps only batches of its shape", () => {
-    expect(parseBatches({ items: [{ batch_id: "b1", created_at: "2026-10-26T10:00:00Z", sent: 3, failed: 0, blocked: 1 }, { nonsense: true }] })).toEqual([{ batchId: "b1", at: "2026-10-26T10:00:00Z", sent: 3, failed: 0, blocked: 1 }]);
+    expect(parseBatches({ items: [{ batch_id: "b1", created_at: "2026-10-26T10:00:00Z", sent: 3, failed: 0, blocked: 1 }, { nonsense: true }] })).toEqual([{ batchId: "b1", at: "2026-10-26T10:00:00Z", sent: 3, failed: 0, blocked: 1, simulated: 0 }]);
     expect(parseBatches(null)).toEqual([]);
   });
 });
@@ -78,5 +78,16 @@ describe("the fake send of the test screens", () => {
     expect(parseLog("{broken")).toEqual([]);
     expect(parseLog(encodeLog([]))).toEqual([]);
     vi.unstubAllEnvs();
+  });
+});
+
+describe("a demo business (998898): what would have gone out", () => {
+  it("the send answer carries `simulated` and the batch log too, zero when the API says nothing", async () => {
+    const { parseSent, parseBatches } = await import("./types");
+    const sent = parseSent({ sent: 0, failed: 0, blocked: 1, already_handled: 0, skipped: 0, batch_id: "b1", simulated: 12 });
+    expect(sent).toMatchObject({ sent: 0, simulated: 12 });
+    expect(parseSent({ sent: 3, failed: 0, blocked: 0, already_handled: 0, skipped: 0, batch_id: "b2" })?.simulated).toBe(0);
+    expect(parseBatches([{ batch_id: "b1", created_at: "2026-12-30T10:00:00Z", sent: 0, failed: 0, blocked: 0, simulated: 5 }])[0].simulated).toBe(5);
+    expect(parseBatches([{ batch_id: "b3", sent: 1, failed: 0, blocked: 0 }])[0].simulated).toBe(0);
   });
 });
