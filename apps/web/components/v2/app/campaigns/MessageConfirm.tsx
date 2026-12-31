@@ -62,7 +62,7 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
       </section>
       <section aria-labelledby="mc-text" className="flex flex-col gap-2">
         <h2 id="mc-text" className="font-display text-lg font-bold">{t("msf.c.text")}</h2>
-        {bodies.map((b, i) => (<div key={i} data-part="msg-bubble" className="max-w-xl rounded-2xl rounded-tl-sm bg-green-bg p-4 text-base leading-relaxed text-ink [overflow-wrap:anywhere]">{b}</div>))}
+        {bodies.map((b, i) => (<div key={i} data-part="msg-bubble" className="max-w-xl rounded-lg bg-green-bg p-4 text-base leading-relaxed text-ink [overflow-wrap:anywhere]">{b}</div>))}
       </section>
       {issues.length > 0 ? <p role="alert" data-part="issues" className={errorLine}>{t("msf.c.fix", { why: issues.join(" ") })}</p> : null}
       {parents === 0 ? <p role="note" className="text-base">{t("msf.c.none")}</p> : null}

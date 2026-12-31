@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { MessageResult } from "@/components/v2/app/campaigns/MessageResult";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
+import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiRequestError } from "@/lib/api/client";
 import { getCampaign, getResults, listRecipients, listSimulations } from "@/lib/api/campaigns";
@@ -41,7 +42,7 @@ export default async function MessageRoute({ params, searchParams }: PageProps<"
   const [results, simulations, who] = await Promise.all([getResults(accessToken, tenantId, campaignId), listSimulations(accessToken, tenantId, campaignId).catch(() => []), listRecipients(accessToken, tenantId, campaignId, { limit: 20 }).catch(() => [])]);
   return (
     <main className={pageMain} lang={lang}>
-      <MessageResult base={`/app/tenants/${tenantId}`} words={{ ...campaignWords(lang), "vi.lang.code": lang }} campaign={campaign} results={results} simulations={simulations} who={who} school={tenant.name ?? ""} />
+      <MessageResult base={`/app/tenants/${tenantId}`} words={{ ...campaignWords(lang), ...wordsFor(lang, ["msf.r.", "msg.parents", "msg.back"]), "vi.lang.code": lang }} campaign={campaign} results={results} simulations={simulations} who={who} school={tenant.name ?? ""} />
     </main>
   );
 }
