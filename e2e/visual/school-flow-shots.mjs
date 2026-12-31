@@ -61,9 +61,9 @@ try {
   const steps = [
     ["1-hub", `${base}/announcements`],
     ["2-form", `${base}/announcements/new?kind=exam`],
-    ["3-who", `${base}/campaigns/${ID(1)}?tab=audience`],
-    ["4-preview-approve", `${base}/campaigns/${ID(1)}?tab=approve`],
-    ["5-result-simulated", `${base}/campaigns/${ID(1)}?tab=results`],
+    ["3-who", `${base}/announcements/${ID(1)}?tab=audience`],
+    ["4-preview-approve", `${base}/announcements/${ID(1)}?tab=approve`],
+    ["5-result-simulated", `${base}/announcements/${ID(1)}?tab=results`],
   ];
   // warm the server once (the first page of a fresh server is slow on a busy machine)
   await fetch(`${WEB_URL}${base}`, { headers: { cookie: `sme_consent=1.a0; sb-127-auth-token=${cookie}` }, redirect: "manual", signal: AbortSignal.timeout(240000) }).catch(() => null);
