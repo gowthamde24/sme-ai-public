@@ -86,7 +86,9 @@ describe("the message as a parent reads it, in each language", () => {
     // an event the same day: the message must go before it starts
     const ev8 = F({ title: "Day", first: "2027-01-10", time: "08:00" });
     expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "07:00", remind: false }, at("2027-01-02", 12))).toBe("late"); // (07:00 waits for 09:00: after the 08:00 start)
-    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "15:00", remind: false }, at("2027-01-02", 12))).toBe("started"); // (not 'waits for 9 am': it simply starts earlier than the time chosen)
+    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "10:00", remind: false }, at("2027-01-02", 12))).toBe("afterstart"); // (08:00 event, sending at 10:00 the same day: it has not begun, the chosen time is after the start)
+    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "15:00", remind: false }, at("2027-01-10", 7))).toBe("afterstart");
+    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "15:00", remind: false }, at("2027-01-10", 9))).toBe("started"); // (09:00 now: it began at 08:00)
     expect(whenProblem("event", ev8, { mode: "now", day: "", time: "", remind: false }, at("2027-01-10", 10))).toBe("started"); // (10:00 now, it began at 08:00)
     expect(whenProblem("event", ev8, { mode: "now", day: "", time: "", remind: false }, at("2027-01-09", 21))).toBe("late"); // (21:00 the evening before: waits for 9 am)
     expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-09", time: "10:00", remind: false }, at("2027-01-02", 12))).toBeNull();

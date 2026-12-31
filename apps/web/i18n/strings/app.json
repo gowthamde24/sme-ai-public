@@ -188047,5 +188047,16 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "msf.err.afterstart": {
+  "en": "This would go after it has started. Choose a time before it starts.",
+  "te": "ఇది మొదలైన తర్వాత వెళ్తుంది. మొదలయ్యే ముందు సమయం ఎంచుకోండి.",
+  "hi": "यह शुरू होने के बाद जाएगा। शुरू होने से पहले का समय चुनिए।",
+  "kn": "ಇದು ಶುರುವಾದ ನಂತರ ಹೋಗುತ್ತದೆ. ಶುರುವಾಗುವ ಮೊದಲಿನ ಸಮಯ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
