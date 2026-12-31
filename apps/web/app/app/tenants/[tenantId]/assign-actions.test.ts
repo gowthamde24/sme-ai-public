@@ -57,4 +57,10 @@ describe("Who does it: the move", () => {
     h.tenant.mockRejectedValueOnce(new ApiAuthError("x"));
     await expect(assignEmployeeAction(T, "task", ID, E)).rejects.toThrow("redirect:/login");
   });
+  it("the missing second factor (code mfa_required, reason second_factor) says so: nothing was saved, so it is NOT 'unconfirmed'", async () => {
+    h.assign.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x", "second_factor"));
+    expect(await assignEmployeeAction(T, "task", ID, E)).toEqual({ ok: false, error: "mfa_required" });
+    h.assign.mockRejectedValueOnce(new ApiRequestError(500, "boom", "x"));
+    expect(await assignEmployeeAction(T, "task", ID, E)).toEqual({ ok: false, error: "unconfirmed" });
+  });
 });
