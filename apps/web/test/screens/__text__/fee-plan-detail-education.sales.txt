@@ -4,11 +4,11 @@
 2026-27 Class 5 (synthetic) · 31 students hold it
 {label="Instalments"}
 ## Instalments
-- Transport 1 due 2026-06-15 ₹7,000.00
-- Tuition 1 due 2026-06-15 ₹25,000.00
-- Tuition 2 due 2026-10-15 ₹15,000.00
-- Tuition 3 due 2027-01-15 ₹15,000.00
-Total ₹62,000.00
+- Transport 1 due 15 Jun 2026 ₹7,000
+- Tuition 1 due 15 Jun 2026 ₹25,000
+- Tuition 2 due 15 Oct 2026 ₹15,000
+- Tuition 3 due 15 Jan 2027 ₹15,000
+Total ₹62,000
 {label="Late fee"}
 ## Late fee
-₹200.00 for each instalment still open after 5 grace days.
+₹200 for each instalment still open after 5 grace days.
