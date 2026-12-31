@@ -1,0 +1,31 @@
+# Parents meeting (synthetic)
+Running Event · 18 parents
+{label="What happened"}
+## What happened
+{label="Simulated, nothing was sent"}
+## Simulated, nothing was sent
+This is a demo business. Here are 1 messages as they would have read. Nothing left, nothing was charged and nobody was called.
+- Ravi's parent (synthetic) · EN Hello, the parents meeting is on 10 Oct 2026.
+Parents
+18
+Sent
+29
+Delivered
+20
+Read
+6
+Replied
+4
+{label="Why some did not go"}
+## Why some did not go
+- No recorded consent 2
+- Paid already 2
+- The person asked to stop 1
+{label="The message"}
+## The message
+Hello {{name}}, the parents meeting is on {date}. Demo Silks (synthetic)
+{label="Who gets it"}
+## Who gets it
+- Ravi Kumar (synthetic)
+- Lakshmi Constructions (synthetic)
+and 16 more

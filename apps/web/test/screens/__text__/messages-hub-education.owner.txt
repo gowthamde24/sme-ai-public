@@ -1,0 +1,13 @@
+# Messages to parents
+Choose what you want to tell, then who gets it. You see the real text before anything goes, and you send it once. 1 What · 2 Who and when · 3 Check and send · 4 Result
+{label="What do you want to tell?"}
+## What do you want to tell?
+- [Fee reminder On or before the due date, to the parents who still owe.](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=fee_due)
+- [Exam dates When the exams are, for a class or the whole school.](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=exam)
+- [Event Annual day, sports day, a trip: what, when, where.](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=event)
+- [Holiday The school is closed: which days.](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=holiday)
+- [Parent meeting Date, time and place of the meeting.](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=ptm)
+- [Information or homework A short note in your own words, with one link if you want.](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=info)
+{label="Your messages"}
+## Your messages
+- [Parents meeting (synthetic) Event · 18 parents · 10 Oct 2026 Draft](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/ca000000-0000-4000-8000-000000000001)

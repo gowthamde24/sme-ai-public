@@ -32,4 +32,4 @@ On the day Time (24 hour)
 [button type=button: Remove step 2]
 [button type=button: Add a step]
 [button type=submit: Save the draft]
-[Cancel](/app/tenants/22222222-2222-2222-2222-222222222222/campaigns)
+[Cancel](/app/tenants/22222222-2222-2222-2222-222222222222/announcements)

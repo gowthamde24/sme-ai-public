@@ -26,7 +26,7 @@ export function MessageResult({ base, words, campaign, results, simulations, who
       </header>
       <section aria-labelledby="mr-result" className="flex flex-col gap-3">
         <h2 id="mr-result" className="font-display text-lg font-bold">{t("msf.r.result")}</h2>
-        <ResultsView results={results} words={words} simulations={simulations} />
+        <ResultsView results={results} words={words} simulations={simulations} simple={campaign.kind !== "fee_due"} />
       </section>
       <section aria-labelledby="mr-text" className="flex flex-col gap-2">
         <h2 id="mr-text" className="font-display text-lg font-bold">{t("msf.r.texts")}</h2>
@@ -36,7 +36,7 @@ export function MessageResult({ base, words, campaign, results, simulations, who
         <section aria-labelledby="mr-who" className="flex flex-col gap-2">
           <h2 id="mr-who" className="font-display text-lg font-bold">{t("msf.r.who")}</h2>
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-base">
-            {who.map((r) => (<li key={r.id} className="flex items-baseline justify-between gap-2 border-b border-line py-1"><span>{r.contact_name}</span><span className="text-sm text-muted">{eduDay(words, r.due_date)}</span></li>))}
+            {who.map((r) => (<li key={r.id} className="flex items-baseline justify-between gap-2 border-b border-line py-1"><span>{r.contact_name}</span>{campaign.kind === "fee_due" ? <span className="text-sm text-muted">{eduDay(words, r.due_date)}</span> : null}</li>))}
           </ul>
           {campaign.recipients > who.length ? <p className="text-sm text-muted">{t("camp.sim.more", { n: campaign.recipients - who.length })}</p> : null}
         </section>

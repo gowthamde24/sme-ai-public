@@ -12,7 +12,7 @@ const WORDS: Record<string, string> = {
   "msf.c.send": "Send to {n} parents", "msf.c.send.demo": "Try it, nothing is really sent", "msf.c.change": "Change", "msf.c.owner": "Only the Owner sends.", "msf.c.none": "No parent could be reached.", "msf.c.fix": "Not ready: {why}",
   "msf.goes.fee": "Goes on each parent's own due day at {time}.", "msf.goes.today": "Goes today at {time}.", "msf.goes.day": "Goes on {day} at {time}.", "msf.goes.tomorrow": "Goes tomorrow at {time}.", "msf.c.to": "To", "msf.c.once": "and once more on {day} at 9 am.", "msf.c.once.fee": "and once more the day before, at 9 am.", "msf.who.all": "The whole school", "msf.who.fee.short": "The parents who still owe a fee", "today.err.generic": "Something went wrong.",
   "msf.r.result": "What happened", "msf.r.texts": "The message", "msf.r.who": "Who gets it", "msg.parents": "{n} parents", "camp.status.done": "Done", "camp.kind.exam": "Exam", "camp.sim.more": "and {n} more", "vi.lang.code": "en",
-  "camp.sim.title": "Simulated, nothing was sent", "camp.sim.sub": "Demo: {n} messages.", "camp.sim.unknown": "A parent", "camp.sim.nowords": "Never kept.", "camp.res.people": "People", "camp.res.sent": "Sent", "camp.res.delivered": "Delivered", "camp.res.read": "Read", "camp.res.replied": "Replied", "camp.res.paid": "Paid", "camp.res.steps": "Steps", "camp.res.none": "Nothing yet",
+  "camp.res.parents": "Parents", "camp.sim.title": "Simulated, nothing was sent", "camp.sim.sub": "Demo: {n} messages.", "camp.sim.unknown": "A parent", "camp.sim.nowords": "Never kept.", "camp.res.people": "People", "camp.res.sent": "Sent", "camp.res.delivered": "Delivered", "camp.res.read": "Read", "camp.res.replied": "Replied", "camp.res.paid": "Paid", "camp.res.steps": "Steps", "camp.res.none": "Nothing yet",
 };
 const draw = (over: Partial<React.ComponentProps<typeof MessageConfirm>> = {}) =>
   render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} times={["10:15 am"]} sha={"a".repeat(64)} issues={[]} demo={false} canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
@@ -84,6 +84,7 @@ describe("the page before a message goes", () => {
     expect(document.querySelector("[data-screen=message-result] [data-part=msg-bubble]")).toHaveTextContent("– Vidya Public School");
     expect(screen.getAllByText("Meena's parent").length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /Overview|People|Check and approve|All messages|Messages to parents/ })).toBeNull(); // (no tabs, and no second back link: the app's own back button is the one)
-    expect(document.body.textContent).toContain("5 Jan 2027");
+    expect(document.body.textContent).not.toMatch(/5 Jan 2027|Paid|Steps|Planned|Day by day/); // (a notice has no due day, no money and no steps)
+    expect(screen.getByText("Parents")).toBeInTheDocument();
   });
 });
