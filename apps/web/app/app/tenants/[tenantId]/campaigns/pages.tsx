@@ -12,6 +12,7 @@ import { CampaignHub, TABS, type Tab } from "@/components/v2/app/campaigns/Campa
 import { CampaignOverview } from "@/components/v2/app/campaigns/CampaignOverview";
 import { CampaignsView } from "@/components/v2/app/campaigns/CampaignsView";
 import { kindsFor } from "@/components/v2/app/campaigns/campaign-logic";
+import { kindFromAddress } from "@/components/v2/app/campaigns/messages-model";
 import { ResultsView } from "@/components/v2/app/campaigns/ResultsView";
 import { todayInIndia } from "@/components/v2/app/visits/dates";
 import { pageMain } from "@/components/v2/app/ui";
@@ -28,7 +29,7 @@ import { listTemplates } from "@/lib/api/whatsapp";
 import { clock } from "@/lib/clock";
 import { hasModule } from "@/lib/packs/has";
 import { LAUNCH_LANGS, withKept } from "@/lib/languages";
-import { designV6, offerScreens } from "@/lib/screens/flag";
+import { designV6, offerScreens, schoolMessagesScreens } from "@/lib/screens/flag";
 import { CampaignsV6 } from "@/components/v2/app/campaigns/CampaignsV6";
 import { helpTipFor } from "@/components/v2/app/help/help-tip";
 import { wordsFor } from "@/i18n/app-words";
@@ -44,7 +45,7 @@ type Raw = Record<string, string | string[] | undefined>;
 const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const PAGE = 50;
 const MAX_CURSOR = 400;
-const ANNOUNCE_KINDS: readonly string[] = ["event", "exam", "holiday"];
+const ANNOUNCE_KINDS: readonly string[] = ["event", "exam", "holiday", "ptm", "info"];
 
 const money = (kind: string) => kind === "payment_due" || kind === "fee_due";
 
@@ -125,11 +126,11 @@ async function templatesFor(ctx: CampaignContext) {
 }
 
 /** The form to make a campaign (campaignId = null) or change one. The page makes the id of a new one, so pressing Save twice is a retry. */
-export async function CampaignFormPage(ctx: CampaignContext & { campaignId: string | null; announcements?: boolean }) {
+export async function CampaignFormPage(ctx: CampaignContext & { campaignId: string | null; announcements?: boolean; initialKind?: unknown }) {
   const { accessToken, tenantId, pack } = ctx;
   const lang = await getLang();
   const base = `/app/tenants/${tenantId}`;
-  const kinds = kindsFor(pack?.modules ?? []).filter((k) => !ctx.announcements || ANNOUNCE_KINDS.includes(k));
+  const kinds = kindsFor(pack?.modules ?? [], schoolMessagesScreens() !== "off").filter((k) => !ctx.announcements || ANNOUNCE_KINDS.includes(k));
   if (kinds.length === 0) notFound();
   let campaign = null;
   if (ctx.campaignId) {
@@ -148,7 +149,7 @@ export async function CampaignFormPage(ctx: CampaignContext & { campaignId: stri
     <main className={pageMain} lang={lang}>
       <h1 className="mb-4 font-display text-[26px] font-semibold leading-[1.15] md:text-4xl">{campaignWords(lang)[campaign ? "camp.edit.title" : ctx.announcements ? "camp.ann.add" : "camp.new.title"]}</h1>
       {!campaign && !ctx.announcements ? <div className="mb-4 max-w-3xl"><CallingRules words={wordsFor(lang, ["calling.rules."])} own={await readOwnCallHours({ token: accessToken, tenantId }, wordsFor(lang, ["calling.rules."]))} /></div> : null}
-      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} languages={withKept(LAUNCH_LANGS, campaign?.language)} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
+      <CampaignForm base={base} campaignId={id} campaign={campaign} kinds={kinds} initialKind={kindFromAddress(ctx.initialKind, kinds) ?? undefined} languages={withKept(LAUNCH_LANGS, campaign?.language)} templates={templates} words={campaignWords(lang)} actions={{ save: saveCampaignAction.bind(null, tenantId) }} {...(ctx.announcements ? { afterTab: "audience" } : {})} />
     </main>
   );
 }

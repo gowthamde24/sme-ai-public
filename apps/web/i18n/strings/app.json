@@ -186331,5 +186331,269 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "msg.title": {
+  "en": "Messages to parents",
+  "te": "తల్లిదండ్రులకు మెసేజ్‌లు",
+  "hi": "पेरेंट्स को मैसेज",
+  "kn": "ಪೋಷಕರಿಗೆ ಮೆಸೇಜ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.sub": {
+  "en": "Choose what you want to tell, then who gets it. You see the real text before anything goes, and you approve it once.",
+  "te": "ఏమి చెప్పాలో ఎంచుకోండి, తర్వాత ఎవరికి వెళ్లాలో. ఏదైనా వెళ్లే ముందు అసలు టెక్స్ట్ మీకు కనిపిస్తుంది, ఒక్కసారి ఓకే చేస్తే చాలు.",
+  "hi": "पहले चुनें कि क्या बताना है, फिर किसे जाएगा। कुछ भी जाने से पहले असली टेक्स्ट दिखता है, और आप एक बार OK करते हैं।",
+  "kn": "ಏನು ಹೇಳಬೇಕೆಂದು ಆಯ್ಕೆ ಮಾಡಿ, ನಂತರ ಯಾರಿಗೆ ಹೋಗಬೇಕು. ಏನಾದರೂ ಹೋಗುವ ಮೊದಲು ನಿಜವಾದ ಟೆಕ್ಸ್ಟ್ ಕಾಣಿಸುತ್ತದೆ, ಒಮ್ಮೆ OK ಮಾಡಿದರೆ ಸಾಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.steps": {
+  "en": "1 What · 2 Who · 3 Preview · 4 Approve · 5 Result",
+  "te": "1 ఏమిటి · 2 ఎవరికి · 3 ప్రివ్యూ · 4 ఓకే · 5 ఫలితం",
+  "hi": "1 क्या · 2 किसे · 3 प्रीव्यू · 4 OK · 5 नतीजा",
+  "kn": "1 ಏನು · 2 ಯಾರಿಗೆ · 3 ಪ್ರಿವ್ಯೂ · 4 OK · 5 ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.what": {
+  "en": "What do you want to tell?",
+  "te": "ఏమి చెప్పాలి?",
+  "hi": "क्या बताना है?",
+  "kn": "ಏನು ಹೇಳಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.fee_due": {
+  "en": "Fee reminder",
+  "te": "ఫీజు రిమైండర్",
+  "hi": "फ़ीस रिमाइंडर",
+  "kn": "ಫೀಸ್ ರಿಮೈಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.fee_due.h": {
+  "en": "On or before the due date, to the parents who still owe.",
+  "te": "గడువు రోజున లేదా ముందు, ఇంకా కట్టని తల్లిదండ్రులకు.",
+  "hi": "ड्यू डेट पर या उससे पहले, जिन्होंने अभी नहीं भरा उन्हें।",
+  "kn": "ಕೊನೆಯ ದಿನದಂದು ಅಥವಾ ಮೊದಲು, ಇನ್ನೂ ಕಟ್ಟದ ಪೋಷಕರಿಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.exam": {
+  "en": "Exam dates",
+  "te": "ఎగ్జామ్ డేట్లు",
+  "hi": "एग्ज़ाम डेट",
+  "kn": "ಎಕ್ಸಾಂ ಡೇಟ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.exam.h": {
+  "en": "When the exams are, for a class or the whole school.",
+  "te": "ఎగ్జామ్‌లు ఎప్పుడో, ఒక క్లాస్‌కి లేదా మొత్తం స్కూల్‌కి.",
+  "hi": "एग्ज़ाम कब हैं, किसी क्लास या पूरे स्कूल के लिए।",
+  "kn": "ಎಕ್ಸಾಂ ಯಾವಾಗ, ಒಂದು ಕ್ಲಾಸ್‌ಗೆ ಅಥವಾ ಇಡೀ ಸ್ಕೂಲ್‌ಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.event": {
+  "en": "Event",
+  "te": "ఈవెంట్",
+  "hi": "इवेंट",
+  "kn": "ಈವೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.event.h": {
+  "en": "Annual day, sports day, a trip: what, when, where.",
+  "te": "యాన్యువల్ డే, స్పోర్ట్స్ డే, ట్రిప్: ఏమిటి, ఎప్పుడు, ఎక్కడ.",
+  "hi": "एनुअल डे, स्पोर्ट्स डे, ट्रिप: क्या, कब, कहाँ।",
+  "kn": "ಆನ್ಯುಯಲ್ ಡೇ, ಸ್ಪೋರ್ಟ್ಸ್ ಡೇ, ಟ್ರಿಪ್: ಏನು, ಯಾವಾಗ, ಎಲ್ಲಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.holiday": {
+  "en": "Holiday",
+  "te": "సెలవు",
+  "hi": "छुट्टी",
+  "kn": "ರಜೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.holiday.h": {
+  "en": "The school is closed: which days.",
+  "te": "స్కూల్ మూసి ఉంటుంది: ఏ రోజులు.",
+  "hi": "स्कूल बंद रहेगा: कौन से दिन।",
+  "kn": "ಸ್ಕೂಲ್ ಮುಚ್ಚಿರುತ್ತದೆ: ಯಾವ ದಿನಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.ptm": {
+  "en": "Parent meeting",
+  "te": "పేరెంట్ మీటింగ్",
+  "hi": "पेरेंट मीटिंग",
+  "kn": "ಪೇರೆಂಟ್ ಮೀಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.ptm.h": {
+  "en": "Date, time and place of the meeting.",
+  "te": "మీటింగ్ తేదీ, సమయం, చోటు.",
+  "hi": "मीटिंग की तारीख, समय और जगह।",
+  "kn": "ಮೀಟಿಂಗ್‌ನ ದಿನಾಂಕ, ಸಮಯ, ಸ್ಥಳ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.info": {
+  "en": "Information or homework",
+  "te": "సమాచారం లేదా హోమ్‌వర్క్",
+  "hi": "जानकारी या होमवर्क",
+  "kn": "ಮಾಹಿತಿ ಅಥವಾ ಹೋಮ್‌ವರ್ಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.info.h": {
+  "en": "A short note in your own words, with one link if you want.",
+  "te": "మీ మాటల్లో చిన్న నోట్, కావాలంటే ఒక లింక్‌తో.",
+  "hi": "आपके अपने शब्दों में छोटा नोट, चाहें तो एक लिंक के साथ।",
+  "kn": "ನಿಮ್ಮದೇ ಮಾತಿನಲ್ಲಿ ಚಿಕ್ಕ ನೋಟ್, ಬೇಕಾದರೆ ಒಂದು ಲಿಂಕ್‌ನೊಂದಿಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.marks": {
+  "en": "Marks",
+  "te": "మార్కులు",
+  "hi": "मार्क्स",
+  "kn": "ಮಾರ್ಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.marks.h": {
+  "en": "From your own file. Nothing of the marks is kept here.",
+  "te": "మీ ఫైల్ నుంచి. మార్కులు ఇక్కడ ఉంచరు.",
+  "hi": "आपकी अपनी फ़ाइल से। मार्क्स यहाँ रखे नहीं जाते।",
+  "kn": "ನಿಮ್ಮ ಫೈಲ್‌ನಿಂದ. ಮಾರ್ಕ್ಸ್ ಇಲ್ಲಿ ಉಳಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.mine": {
+  "en": "Your messages",
+  "te": "మీ మెసేజ్‌లు",
+  "hi": "आपके मैसेज",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜ್‌ಗಳು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.mine.none": {
+  "en": "Nothing yet. Choose what to tell above.",
+  "te": "ఇంకా ఏమీ లేదు. పైన ఏమి చెప్పాలో ఎంచుకోండి.",
+  "hi": "अभी कुछ नहीं। ऊपर से चुनें कि क्या बताना है।",
+  "kn": "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಮೇಲೆ ಏನು ಹೇಳಬೇಕೆಂದು ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.mine.na": {
+  "en": "Your messages could not be read just now.",
+  "te": "మీ మెసేజ్‌లు ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "आपके मैसेज अभी पढ़ नहीं पाए।",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜ್‌ಗಳನ್ನು ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.real.off": {
+  "en": "Sending to parents is not switched on for real businesses yet. A demo business shows the whole way with the result marked Simulated.",
+  "te": "రియల్ బిజినెస్‌లకు పేరెంట్స్‌కి పంపడం ఇంకా ఆన్ కాలేదు. డెమో బిజినెస్‌లో మొత్తం దారి కనిపిస్తుంది, ఫలితం సిమ్యులేటెడ్ అని ఉంటుంది.",
+  "hi": "असली बिज़नेस के लिए पेरेंट्स को भेजना अभी चालू नहीं है। डेमो बिज़नेस में पूरा रास्ता दिखता है, नतीजे पर सिम्युलेटेड लिखा होता है।",
+  "kn": "ನಿಜವಾದ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ ಪೋಷಕರಿಗೆ ಕಳುಹಿಸುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಡೆಮೊ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ಇಡೀ ದಾರಿ ಕಾಣುತ್ತದೆ, ಫಲಿತಾಂಶದ ಮೇಲೆ ಸಿಮ್ಯುಲೇಟೆಡ್ ಎಂದಿರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.kind.ptm": {
+  "en": "Parent meeting",
+  "te": "పేరెంట్ మీటింగ్",
+  "hi": "पेरेंट मीटिंग",
+  "kn": "ಪೇರೆಂಟ್ ಮೀಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.kind.info": {
+  "en": "Information",
+  "te": "సమాచారం",
+  "hi": "जानकारी",
+  "kn": "ಮಾಹಿತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

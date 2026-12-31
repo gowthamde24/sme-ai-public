@@ -12,7 +12,7 @@ import { bad, bool, counts, int, iso, list, nstr, readRows, oneOf, optInt, optIs
  * Who may do what (the API decides; the screens only hide what it would refuse): Owner, Admin and Sales read and edit drafts and read results and the call list; the Owner alone approves (second factor); Owner and Admin pause,
  * resume and cancel and start the bridge call; Owner, Admin and Sales write down a call's outcome.
  */
-export const KINDS = ["payment_due", "delivery_update", "fee_due", "event", "exam", "holiday", "offer"] as const;   // "offer" (16 Nov 2026, campaigns S2): read like the others; it is made on its own screen (S4), never in this form
+export const KINDS = ["payment_due", "delivery_update", "fee_due", "event", "exam", "holiday", "ptm", "info", "offer"] as const;   // "ptm" (parent meeting) and "info" (a short information, one https link at most) are a school's (30 Dec 2026, docs/contracts/school-messages.md); the form offers them only while SCHOOL_MESSAGES_SCREENS is on   // "offer" (16 Nov 2026, campaigns S2): read like the others; it is made on its own screen (S4), never in this form
 export type Kind = (typeof KINDS)[number];
 export const STATUSES = ["draft", "approved", "running", "paused", "done", "cancelled"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -38,7 +38,7 @@ function campaignFields(r: Record<string, unknown>): CampaignOut {
   return {
     id: uuid(r.id, "id"),
     name: nstr(r.name, "name", 100),
-    kind: oneOf(r.kind, KINDS, "kind"),
+    kind: oneOf(r.kind, KINDS, "kind") as CampaignOut["kind"], // (the generated contract still lacks "ptm" and "info": C1's models carry them with the school-messages commits, then `make contracts` makes this cast unnecessary)
     status: oneOf(r.status, STATUSES, "status"),
     language: oneOf(r.language, LANGUAGES, "language"),
     wa_template_id: r.wa_template_id === null || r.wa_template_id === undefined ? null : uuid(r.wa_template_id, "wa_template_id"),

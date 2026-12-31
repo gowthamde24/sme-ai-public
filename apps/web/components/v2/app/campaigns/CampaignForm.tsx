@@ -25,12 +25,12 @@ const EXAMPLE: Record<Field, string> = { name: "Ravi Kumar", amount: "₹12,500.
  * changes once made. The text is one fixed line with merge fields (name, amount, due date, reference, business): the amount is a number from your list or ledger, never made up. Steps are days from each person's own date
  * and a time of day. A money reminder may add a call step for a person who did not reply and has not paid. Saving an approved campaign sends it back to draft: it has to be checked and approved again.
  */
-export function CampaignForm(p: { base: string; campaignId: string; campaign: CampaignOut | null; kinds: readonly Kind[]; languages: readonly CallLang[]; templates: readonly TemplateChoice[]; words: TodayWords; actions: CampaignFormActions; go?: (href: string) => void; afterTab?: string }) {
+export function CampaignForm(p: { base: string; campaignId: string; campaign: CampaignOut | null; kinds: readonly Kind[]; languages: readonly CallLang[]; templates: readonly TemplateChoice[]; words: TodayWords; actions: CampaignFormActions; /** The kind a tile of "Messages to parents" chose (`?kind=`): the form opens on it. */ initialKind?: Kind; go?: (href: string) => void; afterTab?: string }) {
   const { words, campaign } = p;
   const router = useRouter();
   const go = p.go ?? ((href: string) => router.push(href));
   const [name, setName] = React.useState(campaign?.name ?? "");
-  const [kind, setKind] = React.useState<Kind>(campaign?.kind ?? p.kinds[0] ?? "payment_due");
+  const [kind, setKind] = React.useState<Kind>(campaign?.kind ?? p.initialKind ?? p.kinds[0] ?? "payment_due");
   const [language, setLanguage] = React.useState<CallLang>((campaign?.language as CallLang) ?? "en");
   const [template, setTemplate] = React.useState(campaign?.wa_template_id ?? "");
   const [text, setText] = React.useState(campaign?.message_text ?? "");

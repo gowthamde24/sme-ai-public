@@ -1,6 +1,13 @@
 import { notFound } from "next/navigation";
 
+import { MessagesHub } from "@/components/v2/app/campaigns/MessagesHub";
+import { messageTiles } from "@/components/v2/app/campaigns/messages-model";
+import { pageMain } from "@/components/v2/app/ui";
+import { wordsFor } from "@/i18n/app-words";
+import { getLang } from "@/i18n/get-lang";
+import { listCampaigns } from "@/lib/api/campaigns";
 import { hasModule } from "@/lib/packs/has";
+import { marksScreens, schoolMessagesScreens } from "@/lib/screens/flag";
 
 import { CampaignsListPage } from "../campaigns/pages";
 import { campaignContext } from "../campaigns/prelude";
@@ -15,5 +22,18 @@ export default async function AnnouncementsRoute({ params, searchParams }: PageP
   const got = await campaignContext(tenantId);
   if (!got.ok) return got.page;
   if (!hasModule(got.ctx.pack, "programmes")) notFound();
+  // "Messages to parents" (SCHOOL_MESSAGES_SCREENS): one way in for every kind of message; the list below is its older list
+  if (schoolMessagesScreens() !== "off") {
+    const lang = await getLang();
+    const { accessToken, tenantId, tenant, pack } = got.ctx;
+    const words = wordsFor(lang, ["msg.", "camp.kind.", "camp.status."]);
+    const admin = tenant.role === "owner" || tenant.role === "admin";
+    const campaigns = await listCampaigns(accessToken, tenantId, {}).then((p) => p.items).catch(() => null);
+    return (
+      <main className={pageMain} lang={lang}>
+        <MessagesHub title={words["msg.title"] ?? "Messages to parents"} base={`/app/tenants/${tenantId}`} words={{ ...words, "vi.lang.code": lang }} tiles={messageTiles(`/app/tenants/${tenantId}`, pack?.modules ?? [], { marks: admin && marksScreens() !== "off" })} campaigns={campaigns} canMake={tenant.role !== "viewer"} realOff={false} />
+      </main>
+    );
+  }
   return CampaignsListPage({ ...got.ctx, raw: await searchParams, announcements: true });
 }
