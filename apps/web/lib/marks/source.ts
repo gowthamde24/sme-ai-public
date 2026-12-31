@@ -22,7 +22,7 @@ export async function send(ctx: Ctx, file: ArrayBuffer, contentType: string, p: 
   const out = mockSend(file, p.kind, p.language, p.term, p.batchId, p.sha256, p.count);
   const jar = await cookies();
   const log = parseLog(jar.get(MOCK_COOKIE)?.value);
-  jar.set(MOCK_COOKIE, encodeLog([{ batchId: out.batchId, at: new Date().toISOString(), sent: out.sent, failed: out.failed, blocked: out.blocked }, ...log]), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24, path: "/" });
+  jar.set(MOCK_COOKIE, encodeLog([{ batchId: out.batchId, at: new Date().toISOString(), sent: out.sent, failed: out.failed, blocked: out.blocked, simulated: 0 }, ...log]), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24, path: "/" });
   return out;
 }
 

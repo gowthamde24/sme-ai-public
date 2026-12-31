@@ -358,6 +358,7 @@ export const API_ERROR_CODES = [
   "not_approvable",
   "not_approved",
   "not_available",
+  "not_available_yet",
   "not_cancellable",
   "not_configured",
   "not_confirmable",

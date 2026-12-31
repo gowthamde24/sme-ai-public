@@ -159,7 +159,7 @@ class MarksSendService:
             raise ApprovalMismatch("count")
         items = prepared.ready + prepared.blocked
         items.sort(key=lambda r: r.line.seq)
-        sent = failed = blocked = already = 0
+        sent = failed = blocked = already = simulated = 0
         for start in range(0, len(items), CHUNK):
             part = items[start : start + CHUNK]
             answer = self._repo.begin(
@@ -168,18 +168,20 @@ class MarksSendService:
             to_send = {int(s) for s in answer.get("to_send", [])}
             blocked += int(answer.get("blocked", 0))
             already += int(answer.get("already", 0))
+            demo = answer.get("simulated") is True   # (998898) only a demo business's answer says so: nothing goes to the channel, the database keeps no text
             results: list[dict[str, Any]] = []
             for r in part:
                 if r.line.seq not in to_send:
                     continue
-                results.append(self._deliver(tenant_id, school, kind, r))
+                results.append({"seq": r.line.seq, "status": "simulated"} if demo else self._deliver(tenant_id, school, kind, r))
             if results:
                 self._repo.finish(token, tenant_id, batch_id, results)
                 sent += sum(1 for x in results if x["status"] == "sent")
                 failed += sum(1 for x in results if x["status"] == "failed")
+                simulated += sum(1 for x in results if x["status"] == "simulated")
         skipped = len(prepared.reading.bad) + prepared.unknown
         logger.info("marks messages: batch done sent=%d failed=%d blocked=%d already=%d skipped=%d", sent, failed, blocked, already, skipped)  # counts only
-        return SendOut(batch_id=batch_id, kind=kind, rows=prepared.reading.rows, sent=sent, failed=failed, blocked=blocked, already_handled=already, skipped=skipped)  # type: ignore[arg-type]
+        return SendOut(batch_id=batch_id, kind=kind, rows=prepared.reading.rows, sent=sent, failed=failed, blocked=blocked, already_handled=already, skipped=skipped, simulated=simulated)  # type: ignore[arg-type]
 
     def _deliver(self, tenant_id: uuid.UUID, school: str, kind: str, item: _Ready) -> dict[str, Any]:
         try:

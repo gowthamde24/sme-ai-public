@@ -186331,5 +186331,1710 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "msg.title": {
+  "en": "Messages to parents",
+  "te": "తల్లిదండ్రులకు మెసేజ్‌లు",
+  "hi": "पेरेंट्स को मैसेज",
+  "kn": "ಪೋಷಕರಿಗೆ ಮೆಸೇಜಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.sub": {
+  "en": "Choose what you want to tell, then who gets it. You see the real text before anything goes, and you send it once.",
+  "te": "ఏమి చెప్పాలో ఎంచుకోండి, తర్వాత ఎవరికి వెళ్లాలో. ఏదైనా వెళ్లే ముందు అసలు టెక్స్ట్ మీకు కనిపిస్తుంది, ఒక్కసారి పంపితే చాలు.",
+  "hi": "पहले चुनें कि क्या बताना है, फिर किसे जाएगा। कुछ भी जाने से पहले असली टेक्स्ट दिखता है, और आप एक बार भेजते हैं।",
+  "kn": "ಏನು ಹೇಳಬೇಕೆಂದು ಆಯ್ಕೆ ಮಾಡಿ, ನಂತರ ಯಾರಿಗೆ ಹೋಗಬೇಕು. ಏನಾದರೂ ಹೋಗುವ ಮೊದಲು ನಿಜವಾದ ಟೆಕ್ಸ್ಟ್ ಕಾಣಿಸುತ್ತದೆ, ಒಮ್ಮೆ ಕಳುಹಿಸಿದರೆ ಸಾಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.steps": {
+  "en": "1 What · 2 Who and when · 3 Check and send · 4 Result",
+  "te": "1 ఏమిటి · 2 ఎవరికి, ఎప్పుడు · 3 చూసి పంపండి · 4 ఫలితం",
+  "hi": "1 क्या · 2 किसे, कब · 3 देखकर भेजिए · 4 नतीजा",
+  "kn": "1 ಏನು · 2 ಯಾರಿಗೆ, ಯಾವಾಗ · 3 ನೋಡಿ ಕಳುಹಿಸಿ · 4 ಫಲಿತಾಂಶ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.what": {
+  "en": "What do you want to tell?",
+  "te": "ఏమి చెప్పాలి?",
+  "hi": "क्या बताना है?",
+  "kn": "ಏನು ಹೇಳಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.fee_due": {
+  "en": "Fee reminder",
+  "te": "ఫీజు రిమైండర్",
+  "hi": "फ़ीस रिमाइंडर",
+  "kn": "ಫೀಸ್ ರಿಮೈಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.fee_due.h": {
+  "en": "On or before the due date, to the parents who still owe.",
+  "te": "గడువు రోజున లేదా ముందు, ఇంకా కట్టని తల్లిదండ్రులకు.",
+  "hi": "ड्यू डेट पर या उससे पहले, जिन्होंने अभी नहीं भरा उन्हें।",
+  "kn": "ಕೊನೆಯ ದಿನದಂದು ಅಥವಾ ಮೊದಲು, ಇನ್ನೂ ಕಟ್ಟದ ಪೋಷಕರಿಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.exam": {
+  "en": "Exam dates",
+  "te": "ఎగ్జామ్ డేట్లు",
+  "hi": "एग्ज़ाम डेट",
+  "kn": "ಎಕ್ಸಾಂ ಡೇಟ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.exam.h": {
+  "en": "When the exams are, for a class or the whole school.",
+  "te": "ఎగ్జామ్‌లు ఎప్పుడో, ఒక క్లాస్‌కి లేదా మొత్తం స్కూల్‌కి.",
+  "hi": "एग्ज़ाम कब हैं, किसी क्लास या पूरे स्कूल के लिए।",
+  "kn": "ಎಕ್ಸಾಂ ಯಾವಾಗ, ಒಂದು ಕ್ಲಾಸ್‌ಗೆ ಅಥವಾ ಇಡೀ ಸ್ಕೂಲ್‌ಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.event": {
+  "en": "Event",
+  "te": "ఈవెంట్",
+  "hi": "इवेंट",
+  "kn": "ಈವೆಂಟ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.event.h": {
+  "en": "Annual day, sports day, a trip: what, when, where.",
+  "te": "యాన్యువల్ డే, స్పోర్ట్స్ డే, ట్రిప్: ఏమిటి, ఎప్పుడు, ఎక్కడ.",
+  "hi": "एनुअल डे, स्पोर्ट्स डे, ट्रिप: क्या, कब, कहाँ।",
+  "kn": "ಆನ್ಯುಯಲ್ ಡೇ, ಸ್ಪೋರ್ಟ್ಸ್ ಡೇ, ಟ್ರಿಪ್: ಏನು, ಯಾವಾಗ, ಎಲ್ಲಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.holiday": {
+  "en": "Holiday",
+  "te": "సెలవు",
+  "hi": "छुट्टी",
+  "kn": "ರಜೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.holiday.h": {
+  "en": "The school is closed: which days.",
+  "te": "స్కూల్ మూసి ఉంటుంది: ఏ రోజులు.",
+  "hi": "स्कूल बंद रहेगा: कौन से दिन।",
+  "kn": "ಸ್ಕೂಲ್ ಮುಚ್ಚಿರುತ್ತದೆ: ಯಾವ ದಿನಗಳು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.ptm": {
+  "en": "Parent meeting",
+  "te": "పేరెంట్ మీటింగ్",
+  "hi": "पेरेंट मीटिंग",
+  "kn": "ಪೇರೆಂಟ್ ಮೀಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.ptm.h": {
+  "en": "Date, time and place of the meeting.",
+  "te": "మీటింగ్ తేదీ, సమయం, చోటు.",
+  "hi": "मीटिंग की तारीख, समय और जगह।",
+  "kn": "ಮೀಟಿಂಗ್‌ನ ದಿನಾಂಕ, ಸಮಯ, ಸ್ಥಳ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.info": {
+  "en": "Information or homework",
+  "te": "సమాచారం లేదా హోమ్‌వర్క్",
+  "hi": "जानकारी या होमवर्क",
+  "kn": "ಮಾಹಿತಿ ಅಥವಾ ಹೋಮ್‌ವರ್ಕ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.info.h": {
+  "en": "A short note in your own words, with one link if you want.",
+  "te": "మీ మాటల్లో చిన్న నోట్, కావాలంటే ఒక లింక్‌తో.",
+  "hi": "आपके अपने शब्दों में छोटा नोट, चाहें तो एक लिंक के साथ।",
+  "kn": "ನಿಮ್ಮದೇ ಮಾತಿನಲ್ಲಿ ಚಿಕ್ಕ ನೋಟ್, ಬೇಕಾದರೆ ಒಂದು ಲಿಂಕ್‌ನೊಂದಿಗೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.marks": {
+  "en": "Marks",
+  "te": "మార్కులు",
+  "hi": "मार्क्स",
+  "kn": "ಮಾರ್ಕ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.kind.marks.h": {
+  "en": "From your own file. Nothing of the marks is kept here.",
+  "te": "మీ ఫైల్ నుంచి. మార్కులు ఇక్కడ ఉంచరు.",
+  "hi": "आपकी अपनी फ़ाइल से। मार्क्स यहाँ रखे नहीं जाते।",
+  "kn": "ನಿಮ್ಮ ಫೈಲ್‌ನಿಂದ. ಮಾರ್ಕ್ಸ್ ಇಲ್ಲಿ ಉಳಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.mine": {
+  "en": "Your messages",
+  "te": "మీ మెసేజ్‌లు",
+  "hi": "आपके मैसेज",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.mine.none": {
+  "en": "Nothing yet. Choose what to tell above.",
+  "te": "ఇంకా ఏమీ లేదు. పైన ఏమి చెప్పాలో ఎంచుకోండి.",
+  "hi": "अभी कुछ नहीं। ऊपर से चुनें कि क्या बताना है।",
+  "kn": "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. ಮೇಲೆ ಏನು ಹೇಳಬೇಕೆಂದು ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.mine.na": {
+  "en": "Your messages could not be read just now.",
+  "te": "మీ మెసేజ్‌లు ఇప్పుడు చదవలేకపోయాం.",
+  "hi": "आपके मैसेज अभी पढ़ नहीं पाए।",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜಸ್ ಅನ್ನು ಈಗ ಓದಲಾಗಲಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.real.off": {
+  "en": "Sending to parents is not switched on for real businesses yet. A demo business shows the whole way with the result marked Simulated.",
+  "te": "రియల్ బిజినెస్‌లకు పేరెంట్స్‌కి పంపడం ఇంకా ఆన్ కాలేదు. డెమో బిజినెస్‌లో మొత్తం దారి కనిపిస్తుంది, ఫలితం సిమ్యులేటెడ్ అని ఉంటుంది.",
+  "hi": "असली बिज़नेस के लिए पेरेंट्स को भेजना अभी चालू नहीं है। डेमो बिज़नेस में पूरा रास्ता दिखता है, नतीजे पर सिम्युलेटेड लिखा होता है।",
+  "kn": "ನಿಜವಾದ ಬಿಸಿನೆಸ್‌ಗೆ ಪೋಷಕರಿಗೆ ಕಳುಹಿಸುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಡೆಮೊ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ಇಡೀ ದಾರಿ ಕಾಣುತ್ತದೆ, ಫಲಿತಾಂಶದ ಮೇಲೆ ಸಿಮ್ಯುಲೇಟೆಡ್ ಎಂದಿರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.kind.ptm": {
+  "en": "Parent meeting",
+  "te": "పేరెంట్ మీటింగ్",
+  "hi": "पेरेंट मीटिंग",
+  "kn": "ಪೇರೆಂಟ್ ಮೀಟಿಂಗ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.kind.info": {
+  "en": "Information",
+  "te": "సమాచారం",
+  "hi": "जानकारी",
+  "kn": "ಮಾಹಿತಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.title": {
+  "en": "Simulated, nothing was sent",
+  "te": "సిమ్యులేటెడ్, ఏదీ పంపలేదు",
+  "hi": "सिम्युलेटेड, कुछ भी भेजा नहीं गया",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್, ಏನೂ ಕಳುಹಿಸಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.sub": {
+  "en": "This is a demo business. Nothing left, nothing was charged and nobody was called. This is how they would have read:",
+  "te": "ఇది డెమో బిజినెస్. ఏదీ బయటకు వెళ్లలేదు, ఛార్జ్ కాలేదు, ఎవరికీ కాల్ చేయలేదు. అవి ఇలా కనిపించేవి:",
+  "hi": "यह डेमो बिज़नेस है। कुछ बाहर नहीं गया, चार्ज नहीं हुआ, किसी को कॉल नहीं गया। वे ऐसे दिखते:",
+  "kn": "ಇದು ಡೆಮೊ ಬಿಸಿನೆಸ್. ಏನೂ ಹೊರಗೆ ಹೋಗಿಲ್ಲ, ಚಾರ್ಜ್ ಆಗಿಲ್ಲ, ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗಿಲ್ಲ. ಅವು ಹೀಗೆ ಕಾಣುತ್ತಿದ್ದವು:",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.unknown": {
+  "en": "A parent",
+  "te": "ఒక పేరెంట్",
+  "hi": "एक पेरेंट",
+  "kn": "ಒಬ್ಬ ಪೋಷಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.nowords": {
+  "en": "The words of marks and absence are never kept.",
+  "te": "మార్కులు, గైర్హాజరు మాటలు ఎప్పుడూ ఉంచరు.",
+  "hi": "मार्क्स और अनुपस्थिति के शब्द कभी रखे नहीं जाते।",
+  "kn": "ಮಾರ್ಕ್ಸ್ ಮತ್ತು ಗೈರುಹಾಜರಿಯ ಮಾತುಗಳನ್ನು ಎಂದಿಗೂ ಉಳಿಸುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.more": {
+  "en": "and {n} more",
+  "te": "ఇంకా {n}",
+  "hi": "और {n}",
+  "kn": "ಇನ್ನೂ {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.err.notavailable": {
+  "en": "Sending to parents is not switched on for real businesses yet. A demo business shows the whole way, marked Simulated.",
+  "te": "రియల్ బిజినెస్‌లకు పేరెంట్స్‌కి పంపడం ఇంకా ఆన్ కాలేదు. డెమో బిజినెస్‌లో మొత్తం దారి కనిపిస్తుంది, సిమ్యులేటెడ్ అని ఉంటుంది.",
+  "hi": "असली बिज़नेस के लिए पेरेंट्स को भेजना अभी चालू नहीं है। डेमो बिज़नेस में पूरा रास्ता दिखता है, सिम्युलेटेड लिखा होता है।",
+  "kn": "ನಿಜವಾದ ಬಿಸಿನೆಸ್‌ಗಳಿಗೆ ಪೋಷಕರಿಗೆ ಕಳುಹಿಸುವುದು ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ. ಡೆಮೊ ಬಿಸಿನೆಸ್‌ನಲ್ಲಿ ಇಡೀ ದಾರಿ ಕಾಣುತ್ತದೆ, ಸಿಮ್ಯುಲೇಟೆಡ್ ಎಂದಿರುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "marks.done.sim": {
+  "en": "Simulated, nothing was sent: {n} messages (a demo business).",
+  "te": "సిమ్యులేటెడ్, ఏదీ పంపలేదు: {n} మెసేజ్‌లు (డెమో బిజినెస్).",
+  "hi": "सिम्युलेटेड, कुछ भी भेजा नहीं गया: {n} मैसेज (डेमो बिज़नेस)।",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್, ಏನೂ ಕಳುಹಿಸಿಲ್ಲ: {n} ಮೆಸೇಜಸ್ (ಡೆಮೊ ಬಿಸಿನೆಸ್).",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "marks.log.sim": {
+  "en": "simulated, nothing sent: {n}",
+  "te": "సిమ్యులేటెడ్, పంపలేదు: {n}",
+  "hi": "सिम्युलेटेड, भेजा नहीं: {n}",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್, ಕಳುಹಿಸಿಲ್ಲ: {n}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.back": {
+  "en": "All messages",
+  "te": "అన్ని మెసేజ్‌లు",
+  "hi": "सभी मैसेज",
+  "kn": "ಎಲ್ಲಾ ಮೆಸೇಜಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.title.exam": {
+  "en": "New exam message",
+  "te": "కొత్త ఎగ్జామ్ మెసేజ్",
+  "hi": "नया एग्ज़ाम मैसेज",
+  "kn": "ಹೊಸ ಎಕ್ಸಾಂ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.title.event": {
+  "en": "New event message",
+  "te": "కొత్త ఈవెంట్ మెసేజ్",
+  "hi": "नया इवेंट मैसेज",
+  "kn": "ಹೊಸ ಈವೆಂಟ್ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.title.holiday": {
+  "en": "New holiday message",
+  "te": "కొత్త సెలవు మెసేజ్",
+  "hi": "नया छुट्टी का मैसेज",
+  "kn": "ಹೊಸ ರಜೆ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.title.ptm": {
+  "en": "New parent meeting message",
+  "te": "కొత్త పేరెంట్ మీటింగ్ మెసేజ్",
+  "hi": "नया पेरेंट मीटिंग मैसेज",
+  "kn": "ಹೊಸ ಪೇರೆಂಟ್ ಮೀಟಿಂಗ್ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.title.info": {
+  "en": "New information message",
+  "te": "కొత్త సమాచారం మెసేజ్",
+  "hi": "नया जानकारी का मैसेज",
+  "kn": "ಹೊಸ ಮಾಹಿತಿ ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.title.fee_due": {
+  "en": "New fee reminder",
+  "te": "కొత్త ఫీజు రిమైండర్",
+  "hi": "नया फ़ीस रिमाइंडर",
+  "kn": "ಹೊಸ ಫೀಸ್ ರಿಮೈಂಡರ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.p1": {
+  "en": "1. What do you want to tell?",
+  "te": "1. ఏమి చెప్పాలి?",
+  "hi": "1. क्या बताना है?",
+  "kn": "1. ಏನು ಹೇಳಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.p2": {
+  "en": "2. Who gets it?",
+  "te": "2. ఎవరికి వెళ్లాలి?",
+  "hi": "2. किसे जाएगा?",
+  "kn": "2. ಯಾರಿಗೆ ಹೋಗಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.p3": {
+  "en": "3. When does it go?",
+  "te": "3. ఎప్పుడు వెళ్లాలి?",
+  "hi": "3. कब जाएगा?",
+  "kn": "3. ಯಾವಾಗ ಹೋಗಬೇಕು?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.title.exam": {
+  "en": "Which exam",
+  "te": "ఏ ఎగ్జామ్",
+  "hi": "कौन सी परीक्षा",
+  "kn": "ಯಾವ ಎಕ್ಸಾಂ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.title.event": {
+  "en": "What is it",
+  "te": "ఏమిటి",
+  "hi": "क्या है",
+  "kn": "ಏನು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.title.holiday": {
+  "en": "Reason for the holiday",
+  "te": "సెలవుకు కారణం",
+  "hi": "छुट्टी की वजह",
+  "kn": "ರಜೆಗೆ ಕಾರಣ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.ph.exam": {
+  "en": "for example Term 2",
+  "te": "ఉదాహరణకు టర్మ్ 2",
+  "hi": "जैसे टर्म 2",
+  "kn": "ಉದಾಹರಣೆಗೆ ಟರ್ಮ್ 2",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.ph.event": {
+  "en": "for example Annual day",
+  "te": "ఉదాహరణకు యాన్యువల్ డే",
+  "hi": "जैसे एनुअल डे",
+  "kn": "ಉದಾಹರಣೆಗೆ ಆನ್ಯುಯಲ್ ಡೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.ph.holiday": {
+  "en": "for example Pongal",
+  "te": "ఉదాహరణకు పొంగల్",
+  "hi": "जैसे पोंगल",
+  "kn": "ಉದಾಹರಣೆಗೆ ಪೊಂಗಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.first.exam": {
+  "en": "First day",
+  "te": "మొదటి రోజు",
+  "hi": "पहला दिन",
+  "kn": "ಮೊದಲ ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.first.event": {
+  "en": "Day",
+  "te": "రోజు",
+  "hi": "दिन",
+  "kn": "ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.first.holiday": {
+  "en": "First day",
+  "te": "మొదటి రోజు",
+  "hi": "पहला दिन",
+  "kn": "ಮೊದಲ ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.first.ptm": {
+  "en": "Day",
+  "te": "రోజు",
+  "hi": "दिन",
+  "kn": "ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.first.info": {
+  "en": "Last day (if there is one)",
+  "te": "చివరి రోజు (ఉంటే)",
+  "hi": "आख़िरी दिन (अगर हो)",
+  "kn": "ಕೊನೆಯ ದಿನ (ಇದ್ದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.last": {
+  "en": "Last day",
+  "te": "చివరి రోజు",
+  "hi": "आख़िरी दिन",
+  "kn": "ಕೊನೆಯ ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.last.holiday": {
+  "en": "Last day (if more than one day)",
+  "te": "చివరి రోజు (ఒక రోజు కంటే ఎక్కువైతే)",
+  "hi": "आख़िरी दिन (एक दिन से ज़्यादा हो तो)",
+  "kn": "ಕೊನೆಯ ದಿನ (ಒಂದು ದಿನಕ್ಕಿಂತ ಹೆಚ್ಚಾದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.time": {
+  "en": "Time",
+  "te": "సమయం",
+  "hi": "समय",
+  "kn": "ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.place": {
+  "en": "Place (if you want)",
+  "te": "చోటు (కావాలంటే)",
+  "hi": "जगह (चाहें तो)",
+  "kn": "ಸ್ಥಳ (ಬೇಕಾದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.teacher": {
+  "en": "Class teacher (if you want)",
+  "te": "క్లాస్ టీచర్ (కావాలంటే)",
+  "hi": "क्लास टीचर (चाहें तो)",
+  "kn": "ಕ್ಲಾಸ್ ಟೀಚರ್ (ಬೇಕಾದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.note.exam": {
+  "en": "Where the timetable is (if you want)",
+  "te": "టైమ్‌టేబుల్ ఎక్కడ ఉంది (కావాలంటే)",
+  "hi": "टाइमटेबल कहाँ है (चाहें तो)",
+  "kn": "ಟೈಮ್‌ಟೇಬಲ್ ಎಲ್ಲಿದೆ (ಬೇಕಾದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.note.info": {
+  "en": "Your message, in your own words",
+  "te": "మీ మెసేజ్, మీ మాటల్లో",
+  "hi": "आपका मैसेज, आपके अपने शब्दों में",
+  "kn": "ನಿಮ್ಮ ಮೆಸೇಜ್, ನಿಮ್ಮದೇ ಮಾತಿನಲ್ಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.link": {
+  "en": "One link (if you want, starts with https://)",
+  "te": "ఒక లింక్ (కావాలంటే, https:// తో మొదలు)",
+  "hi": "एक लिंक (चाहें तो, https:// से शुरू)",
+  "kn": "ಒಂದು ಲಿಂಕ್ (ಬೇಕಾದರೆ, https:// ನಿಂದ ಶುರು)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.count": {
+  "en": "{n} of {max}",
+  "te": "{n} / {max} అక్షరాలు",
+  "hi": "{n} / {max} अक्षर",
+  "kn": "{n} / {max} ಅಕ್ಷರ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.err": {
+  "en": "Please check the questions marked below.",
+  "te": "కింద గుర్తు పెట్టిన ప్రశ్నలను చూడండి.",
+  "hi": "नीचे निशान लगे सवाल देखिए।",
+  "kn": "ಕೆಳಗೆ ಗುರುತು ಹಾಕಿದ ಪ್ರಶ್ನೆಗಳನ್ನು ನೋಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.required": {
+  "en": "Please fill this.",
+  "te": "ఇది నింపండి.",
+  "hi": "इसे भरिए।",
+  "kn": "ಇದನ್ನು ತುಂಬಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.day": {
+  "en": "Choose a day.",
+  "te": "ఒక రోజు ఎంచుకోండి.",
+  "hi": "एक दिन चुनिए।",
+  "kn": "ಒಂದು ದಿನ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.time": {
+  "en": "Choose a time.",
+  "te": "సమయం ఎంచుకోండి.",
+  "hi": "समय चुनिए।",
+  "kn": "ಸಮಯ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.order": {
+  "en": "The last day is before the first day.",
+  "te": "చివరి రోజు మొదటి రోజుకు ముందు ఉంది.",
+  "hi": "आख़िरी दिन पहले दिन से पहले है।",
+  "kn": "ಕೊನೆಯ ದಿನ ಮೊದಲ ದಿನಕ್ಕಿಂತ ಮೊದಲು ಇದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.too_long": {
+  "en": "Too long: at most 300 characters.",
+  "te": "చాలా పెద్దది: గరిష్టంగా 300 అక్షరాలు.",
+  "hi": "बहुत लंबा: ज़्यादा से ज़्यादा 300 अक्षर।",
+  "kn": "ತುಂಬಾ ಉದ್ದ: ಗರಿಷ್ಠ 300 ಅಕ್ಷರ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.link_https": {
+  "en": "The link must start with https://",
+  "te": "లింక్ https:// తో మొదలవ్వాలి.",
+  "hi": "लिंक https:// से शुरू होना चाहिए।",
+  "kn": "ಲಿಂಕ್ https:// ನಿಂದ ಶುರುವಾಗಬೇಕು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.link_short": {
+  "en": "Short links (like bit.ly) are not allowed. Use the full link.",
+  "te": "షార్ట్ లింక్‌లు (bit.ly లాంటివి) వద్దు. పూర్తి లింక్ వాడండి.",
+  "hi": "छोटे लिंक (जैसे bit.ly) नहीं चलते। पूरा लिंक दीजिए।",
+  "kn": "ಶಾರ್ಟ್ ಲಿಂಕ್ (bit.ly ತರಹ) ಬೇಡ. ಪೂರ್ಣ ಲಿಂಕ್ ಕೊಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.link_bad": {
+  "en": "This is not a link we can use.",
+  "te": "ఇది మేము వాడగలిగే లింక్ కాదు.",
+  "hi": "यह ऐसा लिंक नहीं जो हम इस्तेमाल कर सकें।",
+  "kn": "ಇದು ನಾವು ಬಳಸಬಹುದಾದ ಲಿಂಕ್ ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.link_in_text": {
+  "en": "Put the link in the link box, not in the message.",
+  "te": "లింక్‌ను లింక్ బాక్స్‌లో పెట్టండి, మెసేజ్‌లో కాదు.",
+  "hi": "लिंक को लिंक वाले बॉक्स में डालिए, मैसेज में नहीं।",
+  "kn": "ಲಿಂಕ್ ಅನ್ನು ಲಿಂಕ್ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಹಾಕಿ, ಮೆಸೇಜ್‌ನಲ್ಲಿ ಅಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.all": {
+  "en": "The whole school",
+  "te": "మొత్తం స్కూల్",
+  "hi": "पूरा स्कूल",
+  "kn": "ಇಡೀ ಸ್ಕೂಲ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.class": {
+  "en": "One class",
+  "te": "ఒక క్లాస్",
+  "hi": "एक क्लास",
+  "kn": "ಒಂದು ಕ್ಲಾಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.pick": {
+  "en": "Class",
+  "te": "క్లాస్",
+  "hi": "क्लास",
+  "kn": "ಕ್ಲಾಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.section": {
+  "en": "Section",
+  "te": "సెక్షన్",
+  "hi": "सेक्शन",
+  "kn": "ಸೆಕ್ಷನ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.section.all": {
+  "en": "All sections",
+  "te": "అన్ని సెక్షన్లు",
+  "hi": "सभी सेक्शन",
+  "kn": "ಎಲ್ಲಾ ಸೆಕ್ಷನ್ಸ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.fee": {
+  "en": "The parents who still owe a fee. Each message goes on that parent's own due day.",
+  "te": "ఇంకా ఫీజు కట్టని తల్లిదండ్రులకు. ప్రతి మెసేజ్ ఆ పేరెంట్ సొంత గడువు రోజున వెళ్తుంది.",
+  "hi": "जिन पेरेंट्स की फ़ीस बाकी है उन्हें। हर मैसेज उस पेरेंट की अपनी ड्यू डेट पर जाता है।",
+  "kn": "ಇನ್ನೂ ಫೀಸ್ ಕಟ್ಟದ ಪೋಷಕರಿಗೆ. ಪ್ರತಿ ಮೆಸೇಜ್ ಆ ಪೋಷಕರ ಸ್ವಂತ ಕೊನೆಯ ದಿನದಂದು ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.count": {
+  "en": "{n} students here. Their parents get this message; a parent with no number is skipped and counted.",
+  "te": "ఇక్కడ {n} స్టూడెంట్స్. వాళ్ల తల్లిదండ్రులకు ఈ మెసేజ్ వెళ్తుంది; నంబర్ లేని వాళ్లను వదిలేసి లెక్క చూపిస్తాం.",
+  "hi": "यहाँ {n} स्टूडेंट्स हैं। उनके पेरेंट्स को यह मैसेज जाएगा; जिनका नंबर नहीं है उन्हें छोड़कर गिनती दिखाएँगे।",
+  "kn": "ಇಲ್ಲಿ {n} ಸ್ಟೂಡೆಂಟ್ಸ್. ಅವರ ಪೋಷಕರಿಗೆ ಈ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ; ನಂಬರ್ ಇಲ್ಲದವರನ್ನು ಬಿಟ್ಟು ಎಣಿಕೆ ತೋರಿಸುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.when.now": {
+  "en": "Now",
+  "te": "ఇప్పుడే",
+  "hi": "अभी",
+  "kn": "ಈಗಲೇ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.when.day": {
+  "en": "On a day",
+  "te": "ఒక రోజున",
+  "hi": "एक दिन पर",
+  "kn": "ಒಂದು ದಿನದಂದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.when.day.label": {
+  "en": "Day",
+  "te": "రోజు",
+  "hi": "दिन",
+  "kn": "ದಿನ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.when.time": {
+  "en": "Time",
+  "te": "సమయం",
+  "hi": "समय",
+  "kn": "ಸಮಯ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.when.remind": {
+  "en": "Remind once more, 1 day before",
+  "te": "ఒక రోజు ముందు మళ్లీ ఒకసారి గుర్తు చేయండి",
+  "hi": "एक दिन पहले एक बार और याद दिलाइए",
+  "kn": "ಒಂದು ದಿನ ಮೊದಲು ಇನ್ನೊಮ್ಮೆ ನೆನಪಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.goes.today": {
+  "en": "Goes today at {time}.",
+  "te": "ఈరోజు {time} కి వెళ్తుంది.",
+  "hi": "आज {time} बजे जाएगा।",
+  "kn": "ಇವತ್ತು {time} ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.goes.tomorrow": {
+  "en": "Goes tomorrow at {time}: messages do not go at night.",
+  "te": "రేపు {time} కి వెళ్తుంది: రాత్రి మెసేజ్‌లు వెళ్లవు.",
+  "hi": "कल {time} बजे जाएगा: रात में मैसेज नहीं जाते।",
+  "kn": "ನಾಳೆ {time} ಕ್ಕೆ ಹೋಗುತ್ತದೆ: ರಾತ್ರಿ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.goes.day": {
+  "en": "Goes on {day} at {time}.",
+  "te": "{day} న {time} కి వెళ్తుంది.",
+  "hi": "{day} को {time} बजे जाएगा।",
+  "kn": "{day} ರಂದು {time} ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.goes.fee": {
+  "en": "Goes on each parent's own due day at {time}.",
+  "te": "ప్రతి పేరెంట్ సొంత గడువు రోజున {time} కి వెళ్తుంది.",
+  "hi": "हर पेरेंट की अपनी ड्यू डेट पर {time} बजे जाएगा।",
+  "kn": "ಪ್ರತಿ ಪೋಷಕರ ಸ್ವಂತ ಕೊನೆಯ ದಿನದಂದು {time} ಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.goes.remind": {
+  "en": "A reminder goes on {day} at 9 am.",
+  "te": "{day} న ఉదయం 9 కి రిమైండర్ వెళ్తుంది.",
+  "hi": "{day} को सुबह 9 बजे रिमाइंडर जाएगा।",
+  "kn": "{day} ರಂದು ಬೆಳಿಗ್ಗೆ 9 ಕ್ಕೆ ರಿಮೈಂಡರ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.goes.remind.fee": {
+  "en": "A reminder also goes the day before, at 9 am.",
+  "te": "ముందు రోజు ఉదయం 9 కి కూడా రిమైండర్ వెళ్తుంది.",
+  "hi": "एक दिन पहले सुबह 9 बजे भी रिमाइंडर जाएगा।",
+  "kn": "ಹಿಂದಿನ ದಿನ ಬೆಳಿಗ್ಗೆ 9 ಕ್ಕೂ ರಿಮೈಂಡರ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.bubble.title": {
+  "en": "How the parent reads it",
+  "te": "పేరెంట్‌కి ఇలా కనిపిస్తుంది",
+  "hi": "पेरेंट को ऐसा दिखेगा",
+  "kn": "ಪೋಷಕರಿಗೆ ಹೀಗೆ ಕಾಣಿಸುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.bubble.fill": {
+  "en": "Fill the questions to see the message.",
+  "te": "మెసేజ్ చూడటానికి ప్రశ్నలు నింపండి.",
+  "hi": "मैसेज देखने के लिए सवाल भरिए।",
+  "kn": "ಮೆಸೇಜ್ ನೋಡಲು ಪ್ರಶ್ನೆಗಳನ್ನು ತುಂಬಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.check": {
+  "en": "Check and send",
+  "te": "చూసి పంపండి",
+  "hi": "देखकर भेजिए",
+  "kn": "ನೋಡಿ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.working": {
+  "en": "One moment…",
+  "te": "ఒక్క నిమిషం…",
+  "hi": "एक पल…",
+  "kn": "ಒಂದು ನಿಮಿಷ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.title": {
+  "en": "Check and send",
+  "te": "చూసి పంపండి",
+  "hi": "देखकर भेजिए",
+  "kn": "ನೋಡಿ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.sub": {
+  "en": "You send it once. Read the real message first.",
+  "te": "ఒక్కసారి పంపుతారు. ముందు అసలు మెసేజ్ చదవండి.",
+  "hi": "आप एक बार भेजते हैं। पहले असली मैसेज पढ़िए।",
+  "kn": "ನೀವು ಒಮ್ಮೆ ಕಳುಹಿಸುತ್ತೀರಿ. ಮೊದಲು ನಿಜವಾದ ಮೆಸೇಜ್ ಓದಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.parents": {
+  "en": "{n} parents get this message.",
+  "te": "{n} మంది తల్లిదండ్రులకు ఈ మెసేజ్ వెళ్తుంది.",
+  "hi": "{n} पेरेंट्स को यह मैसेज जाएगा।",
+  "kn": "{n} ಪೋಷಕರಿಗೆ ಈ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.when": {
+  "en": "When",
+  "te": "ఎప్పుడు",
+  "hi": "कब",
+  "kn": "ಯಾವಾಗ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.text": {
+  "en": "The message",
+  "te": "మెసేజ్",
+  "hi": "मैसेज",
+  "kn": "ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.send": {
+  "en": "Send to {n} parents",
+  "te": "{n} మందికి పంపండి",
+  "hi": "{n} पेरेंट्स को भेजिए",
+  "kn": "{n} ಪೋಷಕರಿಗೆ ಕಳುಹಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.send.demo": {
+  "en": "Try it, nothing is really sent",
+  "te": "ట్రై చేయండి, నిజంగా ఏదీ పంపరు",
+  "hi": "आज़माइए, सच में कुछ नहीं भेजा जाता",
+  "kn": "ಪ್ರಯತ್ನಿಸಿ, ನಿಜವಾಗಿ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.change": {
+  "en": "Change",
+  "te": "మార్చండి",
+  "hi": "बदलिए",
+  "kn": "ಬದಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.owner": {
+  "en": "Only the Owner sends. You can read it and ask the Owner.",
+  "te": "పంపేది ఓనర్ మాత్రమే. మీరు చదివి ఓనర్‌ని అడగవచ్చు.",
+  "hi": "सिर्फ़ ओनर भेजते हैं। आप पढ़ सकते हैं और ओनर से कह सकते हैं।",
+  "kn": "ಕಳುಹಿಸುವುದು ಓನರ್ ಮಾತ್ರ. ನೀವು ಓದಿ ಓನರ್‌ಗೆ ಕೇಳಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.none": {
+  "en": "No parent could be reached with this choice. Change who gets it.",
+  "te": "ఈ ఎంపికతో ఎవరికీ చేరదు. ఎవరికి వెళ్లాలో మార్చండి.",
+  "hi": "इस चुनाव से किसी पेरेंट तक नहीं पहुँचेगा। किसे जाएगा, बदलिए।",
+  "kn": "ಈ ಆಯ್ಕೆಯಿಂದ ಯಾರಿಗೂ ತಲುಪುವುದಿಲ್ಲ. ಯಾರಿಗೆ ಹೋಗಬೇಕು ಬದಲಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.fix": {
+  "en": "Not ready: {why}",
+  "te": "ఇంకా సిద్ధంగా లేదు: {why}",
+  "hi": "अभी तैयार नहीं: {why}",
+  "kn": "ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ: {why}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.skipped": {
+  "en": "{n} parents have no number and are skipped.",
+  "te": "{n} మంది తల్లిదండ్రులకు నంబర్ లేదు, వారిని వదిలేస్తాం.",
+  "hi": "{n} पेरेंट्स का नंबर नहीं है, उन्हें छोड़ा जाएगा।",
+  "kn": "{n} ಪೋಷಕರಿಗೆ ನಂಬರ್ ಇಲ್ಲ, ಅವರನ್ನು ಬಿಡುತ್ತೇವೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.r.sent": {
+  "en": "Sent. It goes as planned.",
+  "te": "పంపారు. ప్లాన్ ప్రకారం వెళ్తుంది.",
+  "hi": "भेज दिया। योजना के अनुसार जाएगा।",
+  "kn": "ಕಳುಹಿಸಿದೆ. ಯೋಜನೆಯಂತೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.r.texts": {
+  "en": "The message",
+  "te": "మెసేజ్",
+  "hi": "मैसेज",
+  "kn": "ಮೆಸೇಜ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.r.who": {
+  "en": "Who gets it",
+  "te": "ఎవరికి వెళ్తుంది",
+  "hi": "किसे जाता है",
+  "kn": "ಯಾರಿಗೆ ಹೋಗುತ್ತದೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.r.result": {
+  "en": "What happened",
+  "te": "ఏమైంది",
+  "hi": "क्या हुआ",
+  "kn": "ಏನಾಯಿತು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msg.parents": {
+  "en": "{n} parents",
+  "te": "{n} మంది తల్లిదండ్రులు",
+  "hi": "{n} पेरेंट्स",
+  "kn": "{n} ಪೋಷಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.to": {
+  "en": "To",
+  "te": "ఎవరికి",
+  "hi": "किसे",
+  "kn": "ಯಾರಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.once": {
+  "en": "and once more on {day} at 9 am.",
+  "te": "మళ్లీ {day} న ఉదయం 9 కి ఒకసారి.",
+  "hi": "और एक बार {day} को सुबह 9 बजे।",
+  "kn": "ಮತ್ತು ಇನ್ನೊಮ್ಮೆ {day} ರಂದು ಬೆಳಿಗ್ಗೆ 9 ಕ್ಕೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.once.fee": {
+  "en": "and once more the day before, at 9 am.",
+  "te": "మళ్లీ ముందు రోజు ఉదయం 9 కి ఒకసారి.",
+  "hi": "और एक बार एक दिन पहले सुबह 9 बजे।",
+  "kn": "ಮತ್ತು ಹಿಂದಿನ ದಿನ ಬೆಳಿಗ್ಗೆ 9 ಕ್ಕೆ ಇನ್ನೊಮ್ಮೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.fee.short": {
+  "en": "The parents who still owe a fee",
+  "te": "ఇంకా ఫీజు కట్టని తల్లిదండ్రులు",
+  "hi": "जिन पेरेंट्स की फ़ीस बाकी है",
+  "kn": "ಇನ್ನೂ ಫೀಸ್ ಕಟ್ಟದ ಪೋಷಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.demo": {
+  "en": "Not sent: this is a test business.",
+  "te": "పంపలేదు: ఇది టెస్ట్ బిజినెస్.",
+  "hi": "भेजा नहीं गया: यह टेस्ट बिज़नेस है।",
+  "kn": "ಕಳುಹಿಸಿಲ್ಲ: ಇದು ಟೆಸ್ಟ್ ಬಿಸಿನೆಸ್.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.demo": {
+  "en": "A test business: nothing is really sent",
+  "te": "టెస్ట్ బిజినెస్: నిజంగా ఏదీ పంపరు",
+  "hi": "टेस्ट बिज़नेस: सच में कुछ नहीं भेजा जाता",
+  "kn": "ಟೆಸ್ಟ್ ಬಿಸಿನೆಸ್: ನಿಜವಾಗಿ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.blocked.maybe_stop": {
+  "en": "Not sent: the customer may want no more messages.",
+  "te": "పంపలేదు: కస్టమర్ ఇక మెసేజ్‌లు వద్దనుకోవచ్చు.",
+  "hi": "भेजा नहीं गया: कस्टमर शायद और मैसेज नहीं चाहते।",
+  "kn": "ಕಳುಹಿಸಿಲ್ಲ: ಗ್ರಾಹಕರು ಇನ್ನು ಮೆಸೇಜ್ ಬೇಡ ಎನ್ನಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "outbox.reason.maybe_stop": {
+  "en": "The customer may want no more messages",
+  "te": "కస్టమర్ ఇక మెసేజ్‌లు వద్దనుకోవచ్చు",
+  "hi": "कस्टमर शायद और मैसेज नहीं चाहते",
+  "kn": "ಗ್ರಾಹಕರು ಇನ್ನು ಮೆಸೇಜ್ ಬೇಡ ಎನ್ನಬಹುದು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.stepup": {
+  "en": "Sign in again with your second code, then press the button again.",
+  "te": "రెండో కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, తర్వాత బటన్ మళ్లీ నొక్కండి.",
+  "hi": "अपने दूसरे कोड से फिर साइन इन कीजिए, फिर बटन दोबारा दबाइए।",
+  "kn": "ಎರಡನೇ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ನಂತರ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.forbidden": {
+  "en": "Only the owner can renew a number or stop renewing it.",
+  "te": "నంబర్ రిన్యూ చేయడం లేదా ఆపడం ఓనర్ మాత్రమే చేయగలరు.",
+  "hi": "नंबर रिन्यू करना या रोकना सिर्फ़ ओनर कर सकते हैं।",
+  "kn": "ನಂಬರ್ ರಿನ್ಯೂ ಮಾಡುವುದು ಅಥವಾ ನಿಲ್ಲಿಸುವುದು ಓನರ್ ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.norent": {
+  "en": "This number has no monthly rent, so there is nothing to renew.",
+  "te": "ఈ నంబర్‌కి నెలవారీ అద్దె లేదు, రిన్యూ చేయడానికి ఏమీ లేదు.",
+  "hi": "इस नंबर का मासिक किराया नहीं है, इसलिए रिन्यू करने को कुछ नहीं।",
+  "kn": "ಈ ನಂಬರ್‌ಗೆ ತಿಂಗಳ ಬಾಡಿಗೆ ಇಲ್ಲ, ರಿನ್ಯೂ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.stop.warn.soft": {
+  "en": "It keeps working until {date}. Nothing more is taken from your credits, and the month you paid is not refunded.",
+  "te": "{date} వరకు పనిచేస్తూనే ఉంటుంది. మీ క్రెడిట్స్ నుంచి ఇంకేమీ తీసుకోము, చెల్లించిన నెల డబ్బు తిరిగి రాదు.",
+  "hi": "{date} तक चलता रहेगा। आपके क्रेडिट से और कुछ नहीं लिया जाएगा, और भरे हुए महीने के पैसे वापस नहीं होते।",
+  "kn": "{date} ವರೆಗೆ ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತದೆ. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ಇನ್ನೇನೂ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ, ಕಟ್ಟಿದ ತಿಂಗಳ ಹಣ ವಾಪಸ್ ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.price": {
+  "en": "Renew now · {price}",
+  "te": "ఇప్పుడే రిన్యూ చేయండి · {price}",
+  "hi": "अभी रिन्यू कीजिए · {price}",
+  "kn": "ಈಗಲೇ ರಿನ್ಯೂ ಮಾಡಿ · {price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.confirm": {
+  "en": "Take {price} from your credits now and renew this number for another month?",
+  "te": "{price} ఇప్పుడే మీ క్రెడిట్స్ నుంచి తీసుకుని, ఈ నంబర్‌ని మరో నెలకు రిన్యూ చేయమంటారా?",
+  "hi": "अभी आपके क्रेडिट से {price} लेकर इस नंबर को एक और महीने के लिए रिन्यू करें?",
+  "kn": "{price} ಅನ್ನು ಈಗ ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದು, ಈ ನಂಬರ್ ಅನ್ನು ಇನ್ನೊಂದು ತಿಂಗಳಿಗೆ ರಿನ್ಯೂ ಮಾಡಬೇಕೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.yes": {
+  "en": "Yes, renew now",
+  "te": "అవును, ఇప్పుడే రిన్యూ చేయండి",
+  "hi": "हाँ, अभी रिन्यू कीजिए",
+  "kn": "ಹೌದು, ಈಗಲೇ ರಿನ್ಯೂ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.no": {
+  "en": "Not now",
+  "te": "ఇప్పుడు వద్దు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.done": {
+  "en": "Renewed. Paid until {date}.",
+  "te": "రిన్యూ అయింది. {date} వరకు కట్టారు.",
+  "hi": "रिन्यू हो गया। {date} तक भरा है।",
+  "kn": "ರಿನ್ಯೂ ಆಯಿತು. {date} ವರೆಗೆ ಕಟ್ಟಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.res.parents": {
+  "en": "Parents",
+  "te": "తల్లిదండ్రులు",
+  "hi": "पेरेंट्स",
+  "kn": "ಪೋಷಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.past": {
+  "en": "This day has already gone by.",
+  "te": "ఈ రోజు ఇప్పటికే గడిచిపోయింది.",
+  "hi": "यह दिन बीत चुका है।",
+  "kn": "ಈ ದಿನ ಈಗಾಗಲೇ ಕಳೆದುಹೋಗಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.after": {
+  "en": "This would go after the day it is about. Choose an earlier day.",
+  "te": "ఇది దేని గురించో ఆ రోజు తర్వాత వెళ్తుంది. ముందు రోజును ఎంచుకోండి.",
+  "hi": "यह उस दिन के बाद जाएगा जिसके बारे में है। पहले का दिन चुनिए।",
+  "kn": "ಇದು ಯಾವ ದಿನದ ಬಗ್ಗೆಯೋ ಆ ದಿನದ ನಂತರ ಹೋಗುತ್ತದೆ. ಮೊದಲಿನ ದಿನ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.braces": {
+  "en": "Please remove the curly brackets { }.",
+  "te": "దయచేసి { } బ్రాకెట్లు తీసేయండి.",
+  "hi": "कृपया { } कोष्ठक हटाइए।",
+  "kn": "ದಯವಿಟ್ಟು { } ಬ್ರಾಕೆಟ್ಸ್ ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.marks": {
+  "en": "Marks are sent from the Marks screen, not here. Please remove them.",
+  "te": "మార్క్స్ Marks స్క్రీన్ నుంచి పంపాలి, ఇక్కడ కాదు. దయచేసి తీసేయండి.",
+  "hi": "मार्क्स Marks स्क्रीन से भेजे जाते हैं, यहाँ से नहीं। कृपया हटाइए।",
+  "kn": "ಮಾರ್ಕ್ಸ್ ಅನ್ನು Marks ಸ್ಕ್ರೀನ್‌ನಿಂದ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, ಇಲ್ಲಿಂದ ಅಲ್ಲ. ದಯವಿಟ್ಟು ತೆಗೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.resume": {
+  "en": "Classes cannot start before the holiday ends.",
+  "te": "holiday అయిపోకముందే classes మొదలవ్వవు.",
+  "hi": "छुट्टी खत्म होने से पहले क्लास शुरू नहीं हो सकती।",
+  "kn": "ರಜೆ ಮುಗಿಯುವ ಮೊದಲು ಕ್ಲಾಸ್ ಶುರುವಾಗಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.f.resume": {
+  "en": "Classes start again on (if you want)",
+  "te": "Classes మళ్ళీ ఎప్పటి నుంచి (కావాలంటే)",
+  "hi": "क्लास फिर कब से शुरू (अगर चाहें)",
+  "kn": "ಕ್ಲಾಸ್ ಮತ್ತೆ ಯಾವಾಗ ಶುರು (ಬೇಕಾದರೆ)",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.passed": {
+  "en": "The time for this message has gone by, so nothing would be sent. Press Change and choose a new time.",
+  "te": "ఈ మెసేజ్ సమయం గడిచిపోయింది, కాబట్టి ఏదీ వెళ్లదు. Change నొక్కి కొత్త సమయం ఎంచుకోండి.",
+  "hi": "इस मैसेज का समय बीत चुका है, इसलिए कुछ नहीं जाएगा। Change दबाकर नया समय चुनिए।",
+  "kn": "ಈ ಮೆಸೇಜ್‌ನ ಸಮಯ ಕಳೆದುಹೋಗಿದೆ, ಆದ್ದರಿಂದ ಏನೂ ಹೋಗುವುದಿಲ್ಲ. Change ಒತ್ತಿ ಹೊಸ ಸಮಯ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.fee.note": {
+  "en": "Only parents whose fee is still to come are on this list. A parent already past the due day is not.",
+  "te": "ఫీజు ఇంకా రావలసిన తల్లిదండ్రులు మాత్రమే ఈ జాబితాలో ఉన్నారు. due రోజు దాటిన వాళ్లు లేరు.",
+  "hi": "इस सूची में सिर्फ़ वही पेरेंट्स हैं जिनकी फ़ीस अभी बाकी है और तारीख़ नहीं बीती। जिनकी तारीख़ बीत चुकी है वे नहीं हैं।",
+  "kn": "ಫೀಸ್ ಇನ್ನೂ ಬರಬೇಕಾದ ಪೋಷಕರು ಮಾತ್ರ ಈ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ. ದಿನ ಮೀರಿದವರು ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.r.past": {
+  "en": "{n} planned messages had already passed their time and were not sent.",
+  "te": "{n} మెసేజ్‌ల సమయం ఇప్పటికే గడిచిపోయింది, అవి వెళ్లలేదు.",
+  "hi": "{n} तय मैसेज का समय बीत चुका था, वे नहीं भेजे गए।",
+  "kn": "{n} ಮೆಸೇಜಸ್‌ನ ಸಮಯ ಈಗಾಗಲೇ ಕಳೆದಿತ್ತು, ಅವು ಹೋಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.stop.title": {
+  "en": "Stop this message",
+  "te": "ఈ మెసేజ్ ఆపండి",
+  "hi": "इस मैसेज को रोकिए",
+  "kn": "ಈ ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.stop.button": {
+  "en": "Stop this message",
+  "te": "ఈ మెసేజ్ ఆపండి",
+  "hi": "इस मैसेज को रोकिए",
+  "kn": "ಈ ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.stop.ask": {
+  "en": "Stop this message? Planned messages will not go. Messages already sent cannot be taken back.",
+  "te": "ఈ మెసేజ్ ఆపాలా? ప్లాన్ చేసిన మెసేజ్‌లు వెళ్లవు. ఇప్పటికే వెళ్లినవి వెనక్కి తీసుకోలేము.",
+  "hi": "इस मैसेज को रोकें? तय किए हुए मैसेज नहीं जाएँगे। जो जा चुके हैं उन्हें वापस नहीं लिया जा सकता।",
+  "kn": "ಈ ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಬೇಕೇ? ಪ್ಲಾನ್ ಮಾಡಿದ ಮೆಸೇಜಸ್ ಹೋಗುವುದಿಲ್ಲ. ಈಗಾಗಲೇ ಹೋದವನ್ನು ಹಿಂದೆ ತೆಗೆದುಕೊಳ್ಳಲಾಗುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.stop.yes": {
+  "en": "Yes, stop it",
+  "te": "అవును, ఆపండి",
+  "hi": "हाँ, रोकिए",
+  "kn": "ಹೌದು, ನಿಲ್ಲಿಸಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.stop.no": {
+  "en": "No, keep it",
+  "te": "వద్దు, ఉంచండి",
+  "hi": "नहीं, रहने दीजिए",
+  "kn": "ಬೇಡ, ಹಾಗೇ ಇರಲಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.count": {
+  "en": "{n} messages were simulated. Nothing left, nothing was charged and nobody was called.",
+  "te": "{n} మెసేజ్‌లు simulate అయ్యాయి. ఏదీ బయటకు వెళ్లలేదు, ఛార్జ్ కాలేదు, ఎవరికీ కాల్ చేయలేదు.",
+  "hi": "{n} मैसेज सिम्युलेट हुए। कुछ बाहर नहीं गया, चार्ज नहीं हुआ, किसी को कॉल नहीं गया।",
+  "kn": "{n} ಮೆಸೇಜಸ್ ಸಿಮ್ಯುಲೇಟ್ ಆದವು. ಏನೂ ಹೊರಗೆ ಹೋಗಿಲ್ಲ, ಚಾರ್ಜ್ ಆಗಿಲ್ಲ, ಯಾರಿಗೂ ಕಾಲ್ ಹೋಗಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.res.simulated": {
+  "en": "Simulated",
+  "te": "సిమ్యులేటెడ్",
+  "hi": "सिम्युलेटेड",
+  "kn": "ಸಿಮ್ಯುಲೇಟೆಡ್",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.grace": {
+  "en": "The payment of {rent} is late. Add credits and it renews at once.",
+  "te": "{rent} చెల్లింపు ఆలస్యమైంది. క్రెడిట్స్ యాడ్ చేస్తే వెంటనే రిన్యూ అవుతుంది.",
+  "hi": "{rent} का भुगतान देर से है। क्रेडिट जोड़िए, यह तुरंत रिन्यू हो जाएगा।",
+  "kn": "{rent} ಪಾವತಿ ತಡವಾಗಿದೆ. ಕ್ರೆಡಿಟ್ಸ್ ಸೇರಿಸಿದರೆ ತಕ್ಷಣ ರಿನ್ಯೂ ಆಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.confirm.stopped": {
+  "en": "Take {price} from your credits now? This number will then renew by itself every month again.",
+  "te": "{price} ఇప్పుడే మీ క్రెడిట్స్ నుంచి తీసుకోవాలా? ఆ తర్వాత ఈ నంబర్ ప్రతి నెలా మళ్లీ దానంతట అదే రిన్యూ అవుతుంది.",
+  "hi": "अभी आपके क्रेडिट से {price} लें? इसके बाद यह नंबर हर महीने फिर अपने-आप रिन्यू होगा।",
+  "kn": "{price} ಅನ್ನು ಈಗ ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳಬೇಕೇ? ನಂತರ ಈ ನಂಬರ್ ಪ್ರತಿ ತಿಂಗಳು ಮತ್ತೆ ತಾನಾಗಿ ರಿನ್ಯೂ ಆಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.some": {
+  "en": "{n} of these were simulated",
+  "te": "వీటిలో {n} simulate అయ్యాయి",
+  "hi": "इनमें से {n} सिम्युलेट हुए",
+  "kn": "ಇವುಗಳಲ್ಲಿ {n} ಸಿಮ್ಯುಲೇಟ್ ಆದವು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.sim.some.sub": {
+  "en": "Those were not really sent, and nobody was charged or called for them. The numbers below show what happened to the rest.",
+  "te": "అవి నిజంగా పంపలేదు, వాటికి ఛార్జ్ లేదు, కాల్ లేదు. మిగిలినవాటికి ఏమైందో కింద నంబర్లలో ఉంది.",
+  "hi": "वे सच में नहीं भेजे गए, उनके लिए चार्ज या कॉल नहीं हुआ। बाकी का क्या हुआ, यह नीचे की गिनती में है।",
+  "kn": "ಅವನ್ನು ನಿಜವಾಗಿ ಕಳುಹಿಸಿಲ್ಲ, ಅವುಗಳಿಗೆ ಚಾರ್ಜ್ ಅಥವಾ ಕಾಲ್ ಇಲ್ಲ. ಉಳಿದವುಗಳಿಗೆ ಏನಾಯಿತು ಎಂಬುದು ಕೆಳಗಿನ ಸಂಖ್ಯೆಗಳಲ್ಲಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.name.warn": {
+  "en": "Is this about one child? This goes to every parent of the class.",
+  "te": "ఇది ఒక్క పిల్ల గురించా? ఇది క్లాస్‌లోని ప్రతి తల్లిదండ్రులకు వెళ్తుంది.",
+  "hi": "क्या यह किसी एक बच्चे के बारे में है? यह क्लास के हर पेरेंट को जाएगा।",
+  "kn": "ಇದು ಒಬ್ಬ ಮಗುವಿನ ಬಗ್ಗೆಯೇ? ಇದು ಕ್ಲಾಸ್‌ನ ಎಲ್ಲಾ ಪೋಷಕರಿಗೆ ಹೋಗುತ್ತದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.firstgone": {
+  "en": "The first time ({day} at {time}) has gone by, so that message will not go. Only the reminder will go: {next} at {nexttime}.",
+  "te": "మొదటి సమయం ({day}, {time}) గడిచిపోయింది, కాబట్టి ఆ మెసేజ్ వెళ్లదు. రిమైండర్ మాత్రమే వెళ్తుంది: {next}, {nexttime}.",
+  "hi": "पहला समय ({day}, {time}) बीत चुका है, इसलिए वह मैसेज नहीं जाएगा। सिर्फ़ रिमाइंडर जाएगा: {next}, {nexttime}।",
+  "kn": "ಮೊದಲ ಸಮಯ ({day}, {time}) ಕಳೆದಿದೆ, ಆದ್ದರಿಂದ ಆ ಮೆಸೇಜ್ ಹೋಗುವುದಿಲ್ಲ. ರಿಮೈಂಡರ್ ಮಾತ್ರ ಹೋಗುತ್ತದೆ: {next}, {nexttime}.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.late": {
+  "en": "Messages wait for 9 am, so this would go after it has started. Choose an earlier day.",
+  "te": "మెసేజ్‌లు ఉదయం 9 వరకు ఆగుతాయి, కాబట్టి ఇది మొదలైన తర్వాత వెళ్తుంది. ముందు రోజు ఎంచుకోండి.",
+  "hi": "मैसेज सुबह 9 बजे तक रुकते हैं, इसलिए यह शुरू होने के बाद जाएगा। पहले का दिन चुनिए।",
+  "kn": "ಮೆಸೇಜಸ್ ಬೆಳಿಗ್ಗೆ 9 ರವರೆಗೆ ಕಾಯುತ್ತವೆ, ಆದ್ದರಿಂದ ಇದು ಶುರುವಾದ ನಂತರ ಹೋಗುತ್ತದೆ. ಮೊದಲಿನ ದಿನ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.class.unknown": {
+  "en": "The class can't be shown. Press Change and choose it again.",
+  "te": "క్లాస్ చూపించలేకపోతున్నాం. Change నొక్కి మళ్లీ ఎంచుకోండి.",
+  "hi": "क्लास दिखाई नहीं जा सकती। Change दबाकर फिर से चुनिए।",
+  "kn": "ಕ್ಲಾಸ್ ತೋರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. Change ಒತ್ತಿ ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.name.partial": {
+  "en": "We could not check every student's name against this message (a big school). Please read it once more.",
+  "te": "ఈ మెసేజ్‌ని ప్రతి స్టూడెంట్ పేరుతో చెక్ చేయలేకపోయాం (పెద్ద స్కూల్). దయచేసి ఒకసారి చదవండి.",
+  "hi": "इस मैसेज को हर स्टूडेंट के नाम से जाँचा नहीं जा सका (बड़ा स्कूल)। कृपया एक बार पढ़ लीजिए।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು ಪ್ರತಿ ಸ್ಟೂಡೆಂಟ್ ಹೆಸರಿನೊಂದಿಗೆ ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ (ದೊಡ್ಡ ಸ್ಕೂಲ್). ದಯವಿಟ್ಟು ಒಮ್ಮೆ ಓದಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.started": {
+  "en": "It has already started today, so this message would come too late. Choose an earlier day.",
+  "te": "ఇది ఈ రోజే మొదలైంది, కాబట్టి ఈ మెసేజ్ ఆలస్యంగా వెళ్తుంది. ముందు రోజు ఎంచుకోండి.",
+  "hi": "यह आज शुरू हो चुका है, इसलिए यह मैसेज देर से जाएगा। पहले का दिन चुनिए।",
+  "kn": "ಇದು ಇವತ್ತೇ ಶುರುವಾಗಿದೆ, ಆದ್ದರಿಂದ ಈ ಮೆಸೇಜ್ ತಡವಾಗಿ ಹೋಗುತ್ತದೆ. ಮೊದಲಿನ ದಿನ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

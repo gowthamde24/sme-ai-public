@@ -25,7 +25,7 @@ export async function saveAutonomyAction(tenantId: string, level: unknown): Prom
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError) {
-      if ((error.reason ?? error.code) === "mfa_required") return { ok: false, error: "mfa" };
+      if (error.code === "mfa_required" || error.reason === "mfa_required") return { ok: false, error: "mfa" };
       if ((error.reason ?? error.code) === "not_saved" || error.status === 409) return { ok: false, error: "not_saved" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 422) return { ok: false, error: "invalid" };

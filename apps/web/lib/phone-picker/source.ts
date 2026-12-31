@@ -156,7 +156,7 @@ export async function resetMock(): Promise<void> {
 function refused(error: unknown): Refusal {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
-    if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
+    if (error.status === 403) return { ok: false, error: (error.code === "mfa_required" || error.code === "step_up_required") ? "step_up" : "forbidden" };
     if (error.status === 422) return { ok: false, error: "invalid" };
     // a further number's first month is taken from the credits when the claim starts (C1's PR 1b): too few = nothing bought, "Add credits"
     if (error.status === 402 && (error.code === "credits_needed" || error.reason === "credits_needed")) return { ok: false, error: "credits" };

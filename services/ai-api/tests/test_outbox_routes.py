@@ -472,6 +472,7 @@ def test_the_reasons_statuses_and_categories_are_the_databases() -> None:
     # job CP added one reason (the campaign worker's message under an approved campaign) in its own migration
     campaign_words = {"campaign_approved", "not_confirmed", "auto_limit"}   # and "Not a customer" one more (migration 20261231998730)
     campaign_words |= {"gst_not_said", "gst_unclear", "two_prices", "name_silenced", "wholesale", "other_unit", "changed"}   # why a price reply waits (migration 20261231998869)
+    campaign_words |= {"demo"}   # a test business: never sent (migration 20261231998905)
     assert (
         set(re.findall(r"'([a-z_]+)'", reason_block)) | campaign_words
         == set(get_args(Reason))

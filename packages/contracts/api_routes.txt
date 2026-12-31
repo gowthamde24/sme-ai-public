@@ -439,6 +439,7 @@ POST /v1/tenants/{tenant_id}/campaigns/{campaign_id}/recipients/from-ledger
 POST /v1/tenants/{tenant_id}/campaigns/{campaign_id}/recipients/{recipient_id}/remove
 GET /v1/tenants/{tenant_id}/campaigns/{campaign_id}/results
 POST /v1/tenants/{tenant_id}/campaigns/{campaign_id}/resume
+GET /v1/tenants/{tenant_id}/campaigns/{campaign_id}/simulations
 GET /v1/tenants/{tenant_id}/catalogue/items
 GET /v1/tenants/{tenant_id}/catalogue/items/{item_id}
 PUT /v1/tenants/{tenant_id}/catalogue/items/{item_id}
@@ -673,6 +674,7 @@ GET /v1/tenants/{tenant_id}/institution/late-fees
 POST /v1/tenants/{tenant_id}/institution/late-fees/post
 GET /v1/tenants/{tenant_id}/institution/marks-messages/batches
 GET /v1/tenants/{tenant_id}/institution/marks-messages/batches/{batch_id}
+GET /v1/tenants/{tenant_id}/institution/marks-messages/batches/{batch_id}/simulations
 POST /v1/tenants/{tenant_id}/institution/marks-messages/preview
 POST /v1/tenants/{tenant_id}/institution/marks-messages/send
 GET /v1/tenants/{tenant_id}/institution/marks-messages/templates

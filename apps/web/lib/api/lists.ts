@@ -58,7 +58,9 @@ export function parseRows(json: unknown): RowPage {
 export function refusalOf(error: unknown): Fail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
-    const word = error.reason ?? error.code;
+    // the API's missing second factor is `mfa_required` (its `reason` is `second_factor`): never read as "forbidden"
+    const mfa = error.code === "mfa_required" || error.reason === "mfa_required" || error.reason === "step_up_required";
+    const word = mfa ? "step_up_required" : (error.reason ?? error.code);
     const found = (REFUSALS as readonly string[]).includes(word) ? (word as Refusal) : error.status === 403 ? "forbidden" : error.status === 404 ? "not_found" : error.status === 422 ? "validation_error" : "unavailable";
     return { ok: false, error: found, ...(error.extra?.fields ? { fields: error.extra.fields } : {}) };
   }

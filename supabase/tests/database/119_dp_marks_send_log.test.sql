@@ -4,6 +4,7 @@ begin;
 select no_plan();
 select tests.seed_two_tenants();
 select tests.seed_crm();
+update public.platform_flags set enabled = true where key = 'school_messages_real';   -- 998898: real school messages are off by default; this file tests the real path
 
 create function pg_temp.val(p_user text, p_sql text) returns text language plpgsql as $$
 begin perform tests.as_aal('aal2'); return tests.scalar_as(case when p_user = 'anon' then null else tests.uid(p_user) end, p_sql);

@@ -9,6 +9,11 @@ class ModuleOffError(RepositoryError):
     """SM701: the module is off for this business (default deny): the database refused the work."""
 
 
+class NotAvailableYetError(RepositoryError):
+    """SM709 / SM710 (998898): school messages that would really go out are not switched on yet (the platform flag), or a demo business asked to send to Meta:
+    a demo business only ever simulates. A fixed sentence, no data-layer text."""
+
+
 class PackUnavailableError(RepositoryError):
     """SM702: no such business type (or it is not published): `PUT /pack` answers 422 on the field `pack` (found on staging 25 Nov 2026: unmapped, it was a 502)."""
 

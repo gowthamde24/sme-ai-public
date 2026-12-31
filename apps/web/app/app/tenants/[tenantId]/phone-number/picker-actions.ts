@@ -61,7 +61,10 @@ export async function renewalAction(tenantId: string, id: unknown, renew: unknow
   if (!who || who.role !== "owner") return { ok: false, error: "forbidden" };
   if (typeof id !== "string" || typeof renew !== "boolean") return { ok: false, error: "down" };
   const out = await setRenewal(who.token, tenantId, id, renew);
-  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/phone-number`);
+  if (out.ok) {
+    revalidatePath(`/app/tenants/${tenantId}/phone-number`);
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+  }
   return out;
 }
 
@@ -71,7 +74,10 @@ export async function renewNowAction(tenantId: string, id: unknown): Promise<Ren
   if (!who || who.role !== "owner") return { ok: false, error: "forbidden" };
   if (typeof id !== "string") return { ok: false, error: "down" };
   const out = await renewNow(who.token, tenantId, id);
-  if (out.ok) revalidatePath(`/app/tenants/${tenantId}/phone-number`);
+  if (out.ok) {
+    revalidatePath(`/app/tenants/${tenantId}/phone-number`);
+    revalidatePath(`/app/tenants/${tenantId}/billing`);
+  }
   return out;
 }
 

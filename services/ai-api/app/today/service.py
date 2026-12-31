@@ -177,7 +177,7 @@ def _summary(kind: str, ref: str, amount: int | None, customer: object = None) -
     return f"Order {ref} is closed but still holds {held}. A refund may be owed."
 
 
-_CAMPAIGN_WORDS = {"payment_due": "payment reminder", "fee_due": "fee reminder", "delivery_update": "delivery update", "event": "event message", "exam": "exam message", "holiday": "holiday message"}
+_CAMPAIGN_WORDS = {"payment_due": "payment reminder", "fee_due": "fee reminder", "delivery_update": "delivery update", "event": "event message", "exam": "exam message", "holiday": "holiday message", "ptm": "parent-teacher meeting message", "info": "notice"}
 # the "customer" of a row that is not about one customer
 _TOOLS = {"hubspot": "HubSpot", "zoho_crm": "Zoho CRM", "leadsquared": "LeadSquared", "selldo": "Sell.Do", "pipedrive": "Pipedrive", "freshsales": "Freshsales", "kylas": "Kylas", "bitrix24": "Bitrix24",
           "salesforce": "Salesforce", "google_sheets": "Your Google Sheet", "airtable": "Airtable", "notion": "Notion"}

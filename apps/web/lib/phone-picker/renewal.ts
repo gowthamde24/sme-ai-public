@@ -1,5 +1,6 @@
 import { ApiAuthError, ApiRequestError, apiRequest } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { formatRupeesShort } from "@/lib/money";
 import { numberRenewal, numberRenewNow } from "@/lib/screens/flag";
 
 import { displayNumber, NUMBER_TYPES, type NumberType } from "./types";
@@ -17,12 +18,28 @@ export const NUMBER_STATES = ["active", "due_soon", "grace", "held", "released"]
 export type NumberState = (typeof NUMBER_STATES)[number];
 export type PlannedNumber = { id: string; number: string; display: string; type: NumberType; lifecycle: Lifecycle; renewal: "on" | "off"; renewsOn: string | null; endsOn: string | null; rentText: string; /** The day the paid month ends, and (held or stopped) the day the number is released: Indian calendar days. */ state?: NumberState | null; paidUntil?: string | null; releaseOn?: string | null };
 export type NumbersPlan = { numbers: PlannedNumber[]; canAdd: boolean; addReason: string | null; max: number; stockAlertMobile: boolean };
-export type RenewalResult = { ok: true; number: PlannedNumber } | { ok: false; error: "step_up" | "held" | "released" | "forbidden" | "down" };
+export type RenewalResult = { ok: true; number: PlannedNumber } | { ok: false; error: "step_up" | "held" | "released" | "no_rent" | "forbidden" | "down" };
 /** "Renew now": the whole price from the credits, or nothing (`credits`: add credits first). */
-export type RenewNowResult = { ok: true; number: PlannedNumber } | { ok: false; error: "step_up" | "credits" | "held" | "released" | "forbidden" | "down" };
+export type RenewNowResult = { ok: true; number: PlannedNumber } | { ok: false; error: "step_up" | "credits" | "released" | "no_rent" | "forbidden" | "down" };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = (v: unknown): string | null => (typeof v === "string" && DAY.test(v) ? v : null);
+/** `paid_until` comes as a moment ("2027-01-18T04:00:00+00:00", C1's numbers list and PlannedOut), the others as India days: the India calendar day of that moment (a late evening in UTC is already the next day in India). */
+const indiaDay = (v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  if (DAY.test(v)) return v;
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(v)) return null;
+  const t = new Date(v);
+  return Number.isNaN(t.getTime()) ? null : t.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+};
+/** The price alone: C1's `rent_text` reads "₹499 a month" (the words around it are ours), so prefer the number of paise when the answer has one, else cut the " a month". */
+const priceOf = (x: Record<string, unknown>): string => {
+  for (const k of ["rent_paise", "monthly_price_paise"] as const) {
+    const v = x[k];
+    if (Number.isInteger(v) && (v as number) > 0 && (v as number) < 100_000_000) return formatRupeesShort(v as number);
+  }
+  return typeof x.rent_text === "string" && x.rent_text.length <= 30 ? x.rent_text.replace(/\s+a month\s*$/i, "") : "";
+};
 
 export function parsePlanned(row: unknown): PlannedNumber | null {
   if (typeof row !== "object" || row === null) return null;
@@ -30,7 +47,7 @@ export function parsePlanned(row: unknown): PlannedNumber | null {
   const lifecycle = LIFECYCLES.find((l) => l === x.lifecycle);
   const type = NUMBER_TYPES.find((t) => t === x.type);
   if (!lifecycle || !type || typeof x.id !== "string" || !isCanonicalUuid(x.id) || typeof x.number !== "string" || x.number.length > 20) return null;
-  return { id: x.id, number: x.number, display: displayNumber(x.number), type, lifecycle, renewal: x.renewal === "off" ? "off" : "on", renewsOn: day(x.renews_on), endsOn: day(x.ends_on), rentText: typeof x.rent_text === "string" && x.rent_text.length <= 20 ? x.rent_text : "", state: NUMBER_STATES.find((v) => v === x.rent_state) ?? null, /* the key is `rent_state`: `state` keeps today's call words (calls_on, getting_ready ...) */ paidUntil: day(x.paid_until), releaseOn: day(x.release_on) };
+  return { id: x.id, number: x.number, display: displayNumber(x.number), type, lifecycle, renewal: x.renewal === "off" || x.renewal === "stopped" ? "off" : "on", renewsOn: day(x.renews_on), endsOn: day(x.ends_on), rentText: priceOf(x), state: NUMBER_STATES.find((v) => v === x.rent_state) ?? null, /* the key is `rent_state`: `state` keeps today's call words (calls_on, getting_ready ...) */ paidUntil: indiaDay(x.paid_until), releaseOn: day(x.release_on) };
 }
 
 /** The renewal part of the numbers answer, or null when the API does not have it yet (no `limit`). */
@@ -84,8 +101,8 @@ export async function setRenewal(token: string, tenantId: string, id: string, re
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     if (error instanceof ApiRequestError) {
-      if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
-      if (error.status === 409) return { ok: false, error: error.reason === "held" ? "held" : "released" };
+      if (error.status === 403) return { ok: false, error: (error.code === "mfa_required" || error.code === "step_up_required") ? "step_up" : "forbidden" };
+      if (error.status === 409) return { ok: false, error: error.reason === "held" ? "held" : error.reason === "no_rent" ? "no_rent" : "released" };
     }
     return { ok: false, error: "down" };
   }
@@ -114,8 +131,8 @@ export async function renewNow(token: string, tenantId: string, id: string): Pro
     if (error instanceof ApiAuthError) throw error;
     if (error instanceof ApiRequestError) {
       if (error.status === 402) return { ok: false, error: "credits" };
-      if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
-      if (error.status === 409) return { ok: false, error: error.reason === "held" ? "held" : "released" };
+      if (error.status === 403) return { ok: false, error: (error.code === "mfa_required" || error.code === "step_up_required") ? "step_up" : "forbidden" };
+      if (error.status === 409) return { ok: false, error: error.reason === "released" ? "released" : error.reason === "no_rent" ? "no_rent" : "down" }; // (a held number is made active by this very press: no "held" here)
     }
     return { ok: false, error: "down" };
   }

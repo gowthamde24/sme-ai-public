@@ -102,7 +102,7 @@ export type CreditsFail = { ok: false; error: "amount" | "phone" | "forbidden" |
 export function failOf(error: unknown): CreditsFail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
-    const w = error.reason ?? error.code;
+    const w = error.code === "mfa_required" ? "mfa_required" : (error.reason ?? error.code);
     // a plan that is no longer sold (PAY_PER_USE_ONLY, #1399: 422) is not an amount error
     if (w === "plan_not_offered") return { ok: false, error: "plan_not_offered" };
     if (w === "topup_amount_invalid" || error.status === 422) return { ok: false, error: "amount" };

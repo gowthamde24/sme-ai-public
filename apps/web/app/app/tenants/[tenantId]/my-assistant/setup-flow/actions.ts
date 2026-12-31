@@ -47,7 +47,7 @@ function refused(error: unknown): FlowReply {
   if (error instanceof ApiAuthError) redirect("/login");
   if (error instanceof ApiContractError) return { ok: false, error: "invalid" };
   if (error instanceof ApiRequestError) {
-    const word = error.reason ?? error.code;
+    const word = error.code === "mfa_required" ? "mfa_required" : (error.reason ?? error.code);
     if (word === "mfa_required") return { ok: false, error: "mfa" };
     // C1, 2 Dec 2026: ten new plans an hour for a workspace (`429 ai_limit`, reason plan_limit_reached); a refused sentence says why (too_short, too_long, not_allowed)
     if (word === "plan_limit_reached") return { ok: false, error: "plan_limit" };

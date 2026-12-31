@@ -15,7 +15,7 @@ NOTE: no `from __future__ import annotations` here (request models are attached 
 import base64
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Query, Request
 
@@ -38,6 +38,7 @@ from app.marksmessages.models import (
     TemplatesOut,
 )
 from app.marksmessages.service import ApprovalMismatch, FileRefused, MarksSendService
+from app.simulations import SimulationOut, SimulationReader, SimulationsOut
 from app.tenancy.models import Role
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/institution/marks-messages", tags=["school"])
@@ -163,6 +164,16 @@ def batches(ctx: OwnerAdmin, runtime: RuntimeDep, limit: Annotated[int, Query(ge
     page = service.batches(ctx.principal.token, ctx.tenant.id, limit, decode_cursor(cursor) if cursor else None)
     items = [BatchLineOut.model_validate(i) for i in page["items"]]
     return BatchesOut(items=items, next_cursor=encode_cursor(items[-1].started_at) if page.get("has_more") and items else None)
+
+
+@router.get("/batches/{batch_id}/simulations", response_model=SimulationsOut)
+def batch_simulations(batch_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> SimulationsOut:
+    """(998898) what this batch WOULD have sent, in a demo business: who, when, which kind and language; never the words (marks are never kept)."""
+    repo = getattr(_service(runtime), "_repo", None)
+    if repo is None or not hasattr(repo, "simulations"):
+        return SimulationsOut(items=[])
+    rows = cast(SimulationReader, repo).simulations(ctx.principal.token, ctx.tenant.id, None, _id(batch_id, missing=True))
+    return SimulationsOut(items=[SimulationOut.model_validate(r) for r in rows])
 
 
 @router.get("/batches/{batch_id}", response_model=BatchOut)

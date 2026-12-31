@@ -143,6 +143,7 @@ describe("adding a line", () => {
     [new ApiRequestError(409, "lines_unavailable", "x", undefined, undefined, undefined, { fields: ["server_full"] }), { ok: false, error: "unavailable", reason: "server_full" }],
     [new ApiRequestError(409, "lines_unavailable", "x", "something_new"), { ok: false, error: "unavailable", reason: undefined }],
     [new ApiRequestError(403, "step_up_required", "x"), { ok: false, error: "step_up" }],
+    [new ApiRequestError(403, "mfa_required", "x"), { ok: false, error: "step_up" }], // (the code the API really sends)
     [new ApiRequestError(403, "forbidden", "x"), { ok: false, error: "forbidden" }],
     [new ApiRequestError(404, "not_found", "x"), { ok: false, error: "unavailable", reason: "not_found" }],
     [new Error("down"), { ok: false, error: "down" }],

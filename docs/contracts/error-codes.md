@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (665)
+## Codes (666)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -374,6 +374,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_approvable` | 409 | setup_flow |  |  | Add at least one question first. |
 | `not_approved` | 409 | outbox, setup_flow |  |  | Approve the plan first. |
 | `not_available` | 409, 503 | lead_sources |  |  | Not available right now. |
+| `not_available_yet` | 409 | main |  |  | This is not available yet. In a test business it is tried out without sending anything. |
 | `not_cancellable` | 409 | setup_flow |  |  | This plan can no longer be cancelled. |
 | `not_configured` | 409 | google_calendar |  |  | This feature is not set up on this system yet. |
 | `not_confirmable` | 409 | main |  |  | A line needs a saree type and a quantity that a person confirmed or corrected. |

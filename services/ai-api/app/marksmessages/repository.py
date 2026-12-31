@@ -9,7 +9,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from app.packs.errors import ModuleOffError
+from app.packs.errors import ModuleOffError, NotAvailableYetError
 from app.rpc_base import RpcClient
 
 
@@ -23,7 +23,7 @@ class MarksSendRepository(Protocol):
 
 class PostgrestMarksSendRepository:
     def __init__(self, rest_url: str, anon_key: str, *, client: httpx.Client | None = None) -> None:
-        self._rpc = RpcClient(rest_url, anon_key, {"SM701": ModuleOffError}, client=client)
+        self._rpc = RpcClient(rest_url, anon_key, {"SM701": ModuleOffError, "SM710": NotAvailableYetError}, client=client)
 
     def close(self) -> None:
         self._rpc.close()
@@ -37,6 +37,11 @@ class PostgrestMarksSendRepository:
 
     def finish(self, token: str, tenant_id: uuid.UUID, batch_id: uuid.UUID, results: list[dict[str, Any]]) -> dict[str, Any]:
         return self._rpc.object(token, "marks_send_finish", {"p_tenant_id": str(tenant_id), "p_batch_id": str(batch_id), "p_results": results})
+
+    def simulations(self, token: str, tenant_id: uuid.UUID, campaign_id: uuid.UUID | None, batch_id: uuid.UUID | None) -> list[dict[str, Any]]:
+        from app import simulations
+
+        return simulations.read(self._rpc, token, tenant_id, campaign_id, batch_id)
 
     def batches(self, token: str, tenant_id: uuid.UUID, limit: int, before: datetime | None) -> dict[str, Any]:
         return self._rpc.object(token, "marks_send_batches", {"p_tenant_id": str(tenant_id), "p_limit": limit, "p_before_at": before.isoformat() if before else None})

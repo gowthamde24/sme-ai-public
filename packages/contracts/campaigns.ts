@@ -41,7 +41,7 @@ export interface CallListOut {
 export interface CampaignDetailOut {
   id: string;
   name: string;
-  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer";
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info";
   status: "draft" | "approved" | "running" | "paused" | "done" | "cancelled";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
   wa_template_id: string | null;
@@ -71,7 +71,7 @@ export interface CampaignDetailOut {
 
 export interface CampaignIn {
   name: string;
-  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer";
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
   wa_template_id?: string | null;
   message_text: string;
@@ -90,7 +90,7 @@ export interface CampaignListOut {
 export interface CampaignOut {
   id: string;
   name: string;
-  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer";
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info";
   status: "draft" | "approved" | "running" | "paused" | "done" | "cancelled";
   language: "en" | "te" | "hi" | "kn" | "ta" | "ml" | "mr";
   wa_template_id: string | null;
@@ -366,6 +366,20 @@ export interface SampleOut {
   due_date: string;
 }
 
+export interface SimulationOut {
+  id: string;
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info" | "marks" | "report_ready" | "absent";
+  contact_id?: string | null;
+  contact_name?: string | null;
+  language?: string | null;
+  text?: string | null;
+  made_at: string;
+}
+
+export interface SimulationsOut {
+  items: SimulationOut[];
+}
+
 export interface SkippedOut {
   row: number;
   reason: string;
@@ -384,6 +398,6 @@ export interface StepOut {
 export interface StepStateOut {
   step_no: number;
   scheduled_for: string;
-  status: "planned" | "submitted" | "skipped";
+  status: "planned" | "submitted" | "skipped" | "simulated";
   reason: string | null;
 }

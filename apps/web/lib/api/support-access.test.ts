@@ -24,6 +24,8 @@ describe("Require my OK before support views my account (C1's /support-access)",
     expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/support-access`, "tok", { method: "PUT", body: JSON.stringify({ require_ok: true }) });
     request.mockRejectedValueOnce(new ApiRequestError(403, "step_up_required", "x"));
     expect(await approveVisit("tok", T)).toEqual({ ok: false, error: "step_up" });
+    request.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x")); // (the code the API really sends)
+    expect(await approveVisit("tok", T)).toEqual({ ok: false, error: "step_up" });
     request.mockResolvedValueOnce({ require_ok: true, approved_until: "2026-12-15T19:00:00Z" });
     expect(await approveVisit("tok", T)).toMatchObject({ ok: true, access: { approvedUntil: "2026-12-15T19:00:00Z" } });
     expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/support-access/approve`, "tok", { method: "POST", body: "{}" });

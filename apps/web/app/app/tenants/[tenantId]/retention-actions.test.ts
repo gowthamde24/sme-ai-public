@@ -40,6 +40,8 @@ describe("Save: how long call text is kept", () => {
   it("each refusal is a closed word; a server error or a lost line may or may not have saved", async () => {
     h.put.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
     expect(await saveTextRetentionAction(T, 30)).toEqual({ ok: false, error: "mfa" });
+    h.put.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x", "second_factor")); // (what the API really sends)
+    expect(await saveTextRetentionAction(T, 30)).toEqual({ ok: false, error: "mfa" });
     h.put.mockRejectedValueOnce(new ApiRequestError(403, "forbidden", "x"));
     expect(await saveTextRetentionAction(T, 30)).toEqual({ ok: false, error: "forbidden" });
     h.put.mockRejectedValueOnce(new ApiRequestError(422, "validation_error", "x"));

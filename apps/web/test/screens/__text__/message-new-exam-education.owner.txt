@@ -1,0 +1,37 @@
+form:
+# New exam message
+{label="1. What do you want to tell?"}
+## 1. What do you want to tell?
+Which exam
+<text label="Which exam" placeholder="for example Term 2" aria-invalid=false>
+First day
+<date label="First day" aria-invalid=false>
+Last day
+<date label="Last day" aria-invalid=false>
+Where the timetable is (if you want)
+<text label="Where the timetable is (if you want)" aria-invalid=false>
+{label="2. Who gets it?"}
+## 2. Who gets it?
+<radio name=msf-who label="The whole school" checked>
+The whole school
+<radio name=msf-who label="One class">
+One class
+31 students here. Their parents get this message; a parent with no number is skipped and counted.
+{label="3. When does it go?"}
+## 3. When does it go?
+<radio name=msf-when label="Now">
+Now
+<radio name=msf-when label="On a day" checked>
+On a day
+Day
+<date label="Day">
+Time
+<time label="Time" value=10:00>
+<checkbox label="Remind once more, 1 day before">
+Remind once more, 1 day before
+{label="How the parent reads it"}
+## How the parent reads it
+{role=tablist label="How the parent reads it"}
+[button type=button: English]
+Fill the questions to see the message.
+[button type=submit: Check and send]

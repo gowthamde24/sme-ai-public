@@ -227,7 +227,8 @@
             "pending",
             "sent",
             "blocked",
-            "failed"
+            "failed",
+            "simulated"
           ],
           "title": "Status",
           "type": "string"
@@ -399,6 +400,11 @@
         },
         "skipped": {
           "title": "Skipped",
+          "type": "integer"
+        },
+        "simulated": {
+          "default": 0,
+          "title": "Simulated",
           "type": "integer"
         },
         "file_kept": {

@@ -20,6 +20,8 @@ class FakeMarksSendRepository:
         self.guardians: dict[str, tuple[uuid.UUID, str | None]] = {}  # normalised phone -> (contact id, blocked reason)
         self.log: dict[tuple[uuid.UUID, int], dict[str, Any]] = {}
         self.calls: list[tuple[str, Any]] = []
+        self.demo = False   # (998898) a demo business: begin says simulated; finish takes 'simulated', never 'sent'
+        self.real_flag = True   # (998898) real school messages switched on (the platform flag); off: SM710
 
     def guardian(self, phone: str, *, blocked: str | None = None) -> uuid.UUID:
         contact = uuid.uuid4()
@@ -67,7 +69,11 @@ class FakeMarksSendRepository:
                 blocked += 1
             else:
                 to_send.append(int(item["seq"]))
-        return {"to_send": to_send, "blocked": blocked, "already": already}
+        if not self.demo and not self.real_flag:
+            from app.packs.errors import NotAvailableYetError
+
+            raise NotAvailableYetError("SM710")
+        return {"to_send": to_send, "blocked": blocked, "already": already} | ({"simulated": True} if self.demo else {})
 
     def finish(self, token: str, tenant_id: uuid.UUID, batch_id: uuid.UUID, results: list[dict[str, Any]]) -> dict[str, Any]:
         self.calls.append(("finish", [dict(r) for r in results]))
@@ -75,6 +81,7 @@ class FakeMarksSendRepository:
         done = 0
         for r in results:
             row = self.log.get((batch_id, int(r["seq"])))
+            assert not (self.demo and r["status"] == "sent"), "a demo business never records a real send"
             if row and row["status"] == "pending":
                 row.update(status=r["status"], reason=r.get("reason"), sent_at=datetime.now(UTC).isoformat() if r["status"] == "sent" else None)
                 done += 1

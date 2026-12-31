@@ -25,7 +25,7 @@ import { getBusinessProfile } from "@/lib/api/gstin";
 import { getUsageByEmployee, USAGE_DAYS, type UsageDays } from "@/lib/api/usage-by-employee";
 import { getWorkspaceProfile } from "@/lib/api/workspace";
 import { CallBillingFacts } from "@/components/v2/app/calls/panel/CallBillingFacts";
-import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess, extraLines, usageScreens } from "@/lib/screens/flag";
+import { balanceScreens, billingV2, callsPanel, creditsScreens, designV6, earlyAccess, extraLines, numberReleasePart, numberRenewNow, usageScreens } from "@/lib/screens/flag";
 import { AiLimit } from "@/components/v2/app/usage/AiLimit";
 import { UsageView } from "@/components/v2/app/usage/UsageView";
 
@@ -44,6 +44,9 @@ import { cancelPlanAction, confirmPlanAction, confirmTopupAction, createFirstPla
 import { statementInWords } from "@/lib/credits/statement-words";
 import { siteLaunched } from "@/lib/launch/launch";
 import { readBalance } from "@/lib/balance/source";
+import { NumberRenewalsLazy } from "@/components/v2/app/credits/NumberRenewalsLazy";
+import { readPlan } from "@/lib/phone-picker/renewal";
+import { renewalAction, renewNowAction } from "../phone-number/picker-actions";
 
 export const dynamic = "force-dynamic";
 /** The browser tab says what the page is for (the customer walkthrough, 16 Dec 2026: it said only the brand; 23 Dec: "Billing", the menu's own word, true for a shop that never adds credits too). */
@@ -120,7 +123,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
     const owns = tenant.role === "owner";
     const overview = tab === "overview";
     const statementTab = tab === "statement";
-    const [read, options, topups, statement, usage, workspace, business, pricing, planBalance, ai, replies] = await Promise.all([
+    const [read, options, topups, statement, usage, workspace, business, pricing, planBalance, ai, replies, numbersPlan] = await Promise.all([
       overview ? getBalance(user.accessToken, tenantId).catch(auth) : null,
       overview ? getOptions(user.accessToken, tenantId).catch(auth) : null,
       overview || statementTab ? listTopups(user.accessToken, tenantId).catch(auth) : null,
@@ -133,6 +136,8 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
       overview ? readBillingBalance(user.accessToken, tenantId).catch(auth) : null,
       overview && usageScreens() !== "off" ? readAiLimit(user.accessToken, tenantId) : null,
       readReplies(),
+      // "Your numbers" with Renew now and Stop renewing (NUMBER_RENEW_NOW, the Owner): read only while the screens are on
+      overview && owns && numberRenewNow() !== "off" ? readPlan(user.accessToken, tenantId).catch(auth) : null,
     ]);
     return (
       <>
@@ -155,6 +160,7 @@ export default async function BillingPage({ params, searchParams }: PageProps<"/
         business={business}
         pricing={pricing}
         planBalance={planBalance}
+        numbers={numbersPlan ? <NumberRenewalsLazy words={wordsFor(lang, ["ren."])} locale={lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : lang === "kn" ? "kn-IN" : "en-IN"} numbers={numbersPlan.numbers} renew={renewalAction.bind(null, tenantId)} renewNow={renewNowAction.bind(null, tenantId)} releasePart={numberReleasePart()} /> : null}
         replies={replies ? (add) => <ReplyPriceCard price={replies} words={wordsFor(lang, ["rp."], ["ar.title"])} lang={lang} add={add} /> : null}
         aiLimit={<AiLimit ai={ai} words={wordsFor(lang, ["us."])} lang={lang} />}
         planActions={{ order: createPlanOrderAction.bind(null, tenantId), confirm: confirmPlanAction.bind(null, tenantId), cancel: cancelPlanAction.bind(null, tenantId), first: createFirstPlanOrderAction.bind(null, tenantId), start: startPlanAction.bind(null, tenantId) }}

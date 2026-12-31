@@ -18,6 +18,7 @@ import { packFrame } from "@/lib/packs/resolve";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readBalance, type Balance } from "@/lib/balance/source";
 import { activityScreens, appV4, connectV2Screens, designV6, earlyAccess, settingsOpen } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { readTodayCached } from "./tenants/[tenantId]/today-read";
 
@@ -61,7 +62,9 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
   const finderOn = finder.status === "fulfilled" && finder.value.access !== "hidden";
   const packed = pack.status === "fulfilled" && pack.value ? packFrame(pack.value, lang) : null;
   // the API decides where the Lead Finder is (a school gets it on AI Workforce, C1 5 Nov: its pack does not list the module), and an organisations Lead Finder's tab says "Find organisations", never "retailers" or the pack's own word
-  const frame = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
+  const withTab = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
+  // a school's Announcements row is "Messages to parents" while those screens are on (30 Dec 2026): the page behind the row is the hub
+  const frame = withTab && withTab.modules.includes("programmes") && (await schoolMessagesEnabled(accessToken, tenantId)) ? withMessagesWord(withTab, lang) : withTab;
   // design system v6: the rupee balance for the business card (null where it is not known; never "credits"; none for a billing-exempt workspace: it never pays)
   const [balance, assistant] = extrasAsked ? await extrasAsked : [null, null];
   const wallet = planWallet(balance, lang);
@@ -89,6 +92,12 @@ const wordOf = (lang: string, key: string): string => (appDict((LANGS as readonl
 /** What the business card's line under the name needs of the balance (frame-parts.tsx `planText`): null when it is not known. A billing-exempt workspace says so (23 Dec 2026): it used to be null too, and with a plan the web does not read (`parsePlan` knows the free trial only) the menu then said "Not available yet" though nothing was missing. */
 export function planWallet(balance: Balance | null, lang: string): PlanWallet | null {
   return balance ? { paise: balance.paise, freeStartLeftPaise: balance.freeStartLeftPaise, planName: balance.planName, ...(balance.exempt ? { exempt: wordOf(lang, "cr.exempt.short") } : {}) } : null;
+}
+
+/** The frame whose Announcements row (and its search entry) is called "Messages to parents". */
+function withMessagesWord<F extends { labels: Readonly<Record<string, string>> }>(frame: F, lang: string): F {
+  const word = (appDict((LANGS as readonly string[]).includes(lang) ? (lang as Lang) : "en") as Record<string, string>)["msg.title"];
+  return word ? { ...frame, labels: { ...frame.labels, "nav.item.announcements": word, "nav.item.m-notices": word } } : frame;
 }
 
 /** The frame with the Lead Finder's tab: its module on (the API said it is here), and the tab's own word whatever the pack calls it: "Find customers", and "Find organisations" for an organisations Lead Finder (`nav.item.retailers@organisations`). */

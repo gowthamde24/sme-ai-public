@@ -13,11 +13,11 @@ export type Tab = (typeof TABS)[number];
 const TONE: Record<string, "green" | "info" | "neutral" | "amber"> = { draft: "neutral", approved: "info", running: "green", paused: "amber", done: "neutral", cancelled: "neutral" };
 
 /** The frame of one campaign (job CQ): its name and status, the four tabs (overview, who, check and approve, results) and whatever the tab shows. */
-export function CampaignHub({ base, words, campaign, tab, children, notice }: { base: string; words: TodayWords; campaign: CampaignDetailOut; tab: Tab; children: React.ReactNode; notice?: React.ReactNode }) {
-  const here = `${base}/campaigns/${campaign.id}`;
+export function CampaignHub({ base, words, campaign, tab, children, notice, section = "campaigns" }: { /** "announcements": a message to parents, under "Messages to parents" (the way back is "All messages") */ section?: "campaigns" | "announcements"; base: string; words: TodayWords; campaign: CampaignDetailOut; tab: Tab; children: React.ReactNode; notice?: React.ReactNode }) {
+  const here = `${base}/${section}/${campaign.id}`;
   return (
     <div data-screen="campaign" className="flex flex-col gap-5">
-      <p><Link href={`${base}/campaigns`} className={backLink}>{say(words, "camp.back")}</Link></p>
+      <p><Link href={`${base}/${section}`} className={backLink}>{say(words, section === "announcements" ? "msg.back" : "camp.back")}</Link></p>
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-[26px] font-semibold leading-[1.15] [overflow-wrap:anywhere] md:text-4xl md:leading-[1.1]">{campaign.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-base text-muted">

@@ -91,7 +91,7 @@ export function mockSend(file: ArrayBuffer, kind: MarksKind, language: MarksLang
   const p = mockPreview(file, kind, language, term);
   if (p.fileSha256 !== sha256) throw new MockRefusal("marks_file_changed");
   if (p.willSend !== count) throw new MockRefusal("marks_count_changed");
-  return { sent: p.willSend, failed: 0, blocked: p.blocked, alreadyHandled: 0, skipped: p.invalid + p.unknownGuardian + p.duplicates, batchId };
+  return { sent: p.willSend, failed: 0, blocked: p.blocked, alreadyHandled: 0, skipped: p.invalid + p.unknownGuardian + p.duplicates, batchId, simulated: 0 };
 }
 
 const CAP = 5;
@@ -100,7 +100,7 @@ export function parseLog(raw: string | undefined): MarksBatch[] {
   try {
     const v: unknown = JSON.parse(raw);
     if (!Array.isArray(v)) return [];
-    return v.slice(0, CAP).flatMap((b) => (Array.isArray(b) && typeof b[0] === "string" && b[0].length <= 64 && typeof b[1] === "string" && !Number.isNaN(Date.parse(b[1])) && [2, 3, 4].every((i) => Number.isInteger(b[i]) && b[i] >= 0) ? [{ batchId: b[0], at: b[1], sent: b[2], failed: b[3], blocked: b[4] }] : []));
+    return v.slice(0, CAP).flatMap((b) => (Array.isArray(b) && typeof b[0] === "string" && b[0].length <= 64 && typeof b[1] === "string" && !Number.isNaN(Date.parse(b[1])) && [2, 3, 4].every((i) => Number.isInteger(b[i]) && b[i] >= 0) ? [{ batchId: b[0], at: b[1], sent: b[2], failed: b[3], blocked: b[4], simulated: 0 }] : []));
   } catch {
     return [];
   }

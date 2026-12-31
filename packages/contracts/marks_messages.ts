@@ -41,7 +41,7 @@ export interface LogRowOut {
   contact_id: string;
   guardian_name: string | null;
   template_id: string;
-  status: "pending" | "sent" | "blocked" | "failed";
+  status: "pending" | "sent" | "blocked" | "failed" | "simulated";
   reason: "suppressed" | "consent_withdrawn" | "erased" | "provider_refused" | "provider_unreachable" | null;
   sent_at: string | null;
 }
@@ -70,6 +70,7 @@ export interface SendOut {
   blocked: number;
   already_handled: number;
   skipped: number;
+  simulated?: number;
   file_kept?: false;
 }
 

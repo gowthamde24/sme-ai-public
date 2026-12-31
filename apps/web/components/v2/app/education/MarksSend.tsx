@@ -115,6 +115,7 @@ export function MarksSend({ base, words, canSend, mock, log }: { base: string; w
         <section role="status" className={`${okBox} flex flex-col gap-1`} data-part="marks-done">
           <h2 className="font-semibold">{t("marks.done.title")}</h2>
           <p>{t("marks.done", { sent: sent.sent, failed: sent.failed, blocked: sent.blocked, skipped: sent.skipped })}</p>
+          {sent.simulated > 0 ? <p role="note" data-part="simulated" className="font-semibold">{t("marks.done.sim", { n: sent.simulated })}</p> : null}
           {sent.alreadyHandled > 0 ? <p>{t("marks.done.dup", { n: sent.alreadyHandled })}</p> : null}
           <p>{t("marks.done.file")}</p>
           <div className="mt-2">
@@ -258,7 +259,7 @@ export function MarksSend({ base, words, canSend, mock, log }: { base: string; w
         ) : (
           <ul className="mt-2 flex flex-col gap-1 text-base">
             {log.map((b) => (
-              <li key={b.batchId}>{t("marks.log.row", { when: when(b.at), sent: b.sent, failed: b.failed, blocked: b.blocked })}</li>
+              <li key={b.batchId}>{t("marks.log.row", { when: when(b.at), sent: b.sent, failed: b.failed, blocked: b.blocked })}{b.simulated > 0 ? ` · ${t("marks.log.sim", { n: b.simulated })}` : ""}</li>
             ))}
           </ul>
         )}
