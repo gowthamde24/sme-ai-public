@@ -366,6 +366,20 @@ export interface SampleOut {
   due_date: string;
 }
 
+export interface SimulationOut {
+  id: string;
+  kind: "payment_due" | "delivery_update" | "fee_due" | "event" | "exam" | "holiday" | "offer" | "ptm" | "info" | "marks" | "report_ready" | "absent";
+  contact_id?: string | null;
+  contact_name?: string | null;
+  language?: string | null;
+  text?: string | null;
+  made_at: string;
+}
+
+export interface SimulationsOut {
+  items: SimulationOut[];
+}
+
 export interface SkippedOut {
   row: number;
   reason: string;
@@ -384,6 +398,6 @@ export interface StepOut {
 export interface StepStateOut {
   step_no: number;
   scheduled_for: string;
-  status: "planned" | "submitted" | "skipped";
+  status: "planned" | "submitted" | "skipped" | "simulated";
   reason: string | null;
 }

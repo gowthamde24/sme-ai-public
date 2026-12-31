@@ -2666,6 +2666,112 @@
       "title": "SampleOut",
       "type": "object"
     },
+    "SimulationOut": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "payment_due",
+            "delivery_update",
+            "fee_due",
+            "event",
+            "exam",
+            "holiday",
+            "offer",
+            "ptm",
+            "info",
+            "marks",
+            "report_ready",
+            "absent"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "contact_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contact Id"
+        },
+        "contact_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contact Name"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "made_at": {
+          "format": "date-time",
+          "title": "Made At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "made_at"
+      ],
+      "title": "SimulationOut",
+      "type": "object"
+    },
+    "SimulationsOut": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SimulationOut"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SimulationsOut",
+      "type": "object"
+    },
     "SkippedOut": {
       "additionalProperties": false,
       "properties": {
@@ -2742,7 +2848,8 @@
           "enum": [
             "planned",
             "submitted",
-            "skipped"
+            "skipped",
+            "simulated"
           ],
           "title": "Status",
           "type": "string"
