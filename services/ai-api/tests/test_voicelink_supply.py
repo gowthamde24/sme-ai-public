@@ -217,7 +217,8 @@ def renewals(fake: FakeVoiceLink, rpc: FakeRpc, mode: str = "alert", *, claim: b
     sender = FakeEmailSender()
     team = Team(rpc, sender, clock())
     kw.setdefault("month_max_inr", 100000.0)
-    return Renewals(fake.api(), RenewalSettings(mode=mode, **kw), team, clock(), rpc), sender
+    # a fixed clock: the real one counts from the start of the process, and a long test run is older than one worker job
+    return Renewals(fake.api(), RenewalSettings(mode=mode, **kw), team, clock(), rpc, seconds_left=lambda: 120.0), sender
 
 
 # ---------------------------------------------------------------------------------------------------------------- the reads
