@@ -8,6 +8,8 @@ import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
+import { getCampaign } from "@/lib/api/campaigns";
+import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
 import { schoolMessagesScreens } from "@/lib/screens/flag";
@@ -36,10 +38,16 @@ export default async function NewAnnouncementRoute({ params, searchParams }: Pag
   if (!kind || (kind === "fee_due" && !hasModule(got.ctx.pack, "fees"))) redirect(`/app/tenants/${tenantId}/announcements`);
   const lang = await getLang();
   const programmes = await listProgrammes(got.ctx.accessToken, tenantId).catch(() => []);
+  // "Change" opens the form on the SAME draft (one sendable message, not two): only a draft of this school can be taken again
+  let draftId: string = randomUUID();
+  if (typeof raw.from === "string" && isCanonicalUuid(raw.from)) {
+    const old = await getCampaign(got.ctx.accessToken, tenantId, raw.from).catch(() => null);
+    if (old && old.status === "draft" && old.kind === kind) draftId = raw.from;
+  }
   const words = wordsFor(lang, ["msf.", "msg.title", "msg.back"], ["today.err.generic", "camp.err.invalid"]);
   return (
     <main className={pageMain} lang={lang}>
-      <SchoolMessageForm base={`/app/tenants/${tenantId}`} words={words} kind={kind} programmes={programmes} school={got.ctx.tenant.name ?? ""} lang={lang as "en"} campaignId={randomUUID()} action={prepareMessageAction.bind(null, tenantId)} fromId={typeof raw.from === "string" ? raw.from : null} />
+      <SchoolMessageForm base={`/app/tenants/${tenantId}`} words={words} kind={kind} programmes={programmes} school={got.ctx.tenant.name ?? ""} lang={lang as "en"} campaignId={draftId} action={prepareMessageAction.bind(null, tenantId)} fromId={typeof raw.from === "string" ? raw.from : null} />
     </main>
   );
 }

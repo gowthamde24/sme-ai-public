@@ -13,6 +13,8 @@ export function renewalSaid(t: ReturnType<typeof makeT>, n: PlannedNumber, local
   if (n.lifecycle === "released") return t("ren.released");
   if (n.lifecycle === "ending") return t("ren.ends", { date: day(n.endsOn, locale) });
   if (n.lifecycle === "held") return releasePart && n.releaseOn ? t("ren.held.until", { date: day(n.releaseOn, locale) }) : t("ren.held");
+  // late (grace): the renewal day has gone by, so "Renews on <that day>" would read as a promise about the past
+  if (n.state === "grace") return t("ren.grace", { rent: n.rentText });
   return t("ren.renews", { date: day(n.renewsOn, locale), rent: n.rentText });
 }
 
@@ -34,7 +36,7 @@ export function NumberRenewals({ words, locale, numbers, renew, renewNow, releas
             <p className="m-0 text-[17px] font-semibold tabular-nums text-ink">{n.display}</p>
             <p data-part="renewal-line" className="m-0 text-[15px] text-muted">{renewalSaid(t, n, locale, releasePart)}</p>
             {n.paidUntil && n.lifecycle !== "ending" ? <p data-part="paid-until" className="m-0 text-sm text-muted">{t("ren.paidUntil", { date: day(n.paidUntil, locale) })}</p> : null}
-            {renewNow && due(n) ? <RenewNowAct words={words} id={n.id} renew={renewNow} price={n.rentText} locale={locale} /> : null}
+            {renewNow && due(n) ? <RenewNowAct words={words} id={n.id} renew={renewNow} price={n.rentText} locale={locale} stopped={n.renewal === "off"} /> : null}
             {renew && n.lifecycle === "ending" ? <RenewalAct words={words} id={n.id} ending until="" renew={renew} /> : null}
             {renew && n.lifecycle === "active" && n.renewal === "on" ? <RenewalAct words={words} id={n.id} ending={false} until={day(n.paidUntil ?? n.renewsOn, locale)} renew={renew} releases={releasePart} /> : null}
           </li>

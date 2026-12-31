@@ -26,13 +26,18 @@ export function readLink(raw: string): { ok: true; link: string | null } | { ok:
 /** A link typed inside the text itself would be a second link: the message carries one, in its own field. */
 export const linkInText = (text: string): boolean => /https?:\/\/|www\./i.test(text);
 
+/** Marks belong on the Marks screen, never in a free text (a refusal, checked on the server too): marks words, a percent sign, "out of". */
+export const mentionsMarks = (text: string): boolean => /\b(marks?|percent(age)?|grade|rank|out of)\b|%/i.test(text);
+/** A `{{` or `}}` in a typed text would be taken for one of our own blanks ({{name}}, {{business}}): never allowed. */
+export const hasBraces = (text: string): boolean => /\{\{|\}\}/.test(text);
+
 /**
  * A text that seems to name a child or marks belongs on the Marks screen, not here: a WARNING on the preview, never a refusal (an amount, marks words, or a name from the student list). `names` = the first names of the students the
  * person is sending to; short names (under three letters) are ignored so that "Ai" does not flag every sentence.
  */
 export function looksPersonal(text: string, names: readonly string[] = []): boolean {
   if (/(₹|\brs\.?\s?\d|\binr\b|\brupees?\b|\d+\s*(rs|rupees?)\b)/i.test(text)) return true;
-  if (/\b(marks?|percent(age)?|grade|rank|out of)\b|%/i.test(text)) return true;
+  if (mentionsMarks(text)) return true;
   const lower = text.toLowerCase();
   return names.some((n) => n.trim().length >= 3 && new RegExp(`\\b${n.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lower));
 }

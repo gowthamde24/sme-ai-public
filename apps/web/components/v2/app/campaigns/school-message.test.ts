@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EMPTY, MESSAGE_LANGS, QUESTIONS, addDays, bubble, check, clock12, compose, nameOf, plan, type Fields, type MessageKind } from "./school-message";
+import { EMPTY, MESSAGE_LANGS, QUESTIONS, addDays, bubble, check, clock12, compose, nameOf, plan, realDay, whenProblem, type Fields, type MessageKind } from "./school-message";
 
 const F = (o: Partial<Fields>): Fields => ({ ...EMPTY, ...o });
 const EXAM = F({ title: "Term 2", first: "2027-01-05", last: "2027-01-16" });
@@ -9,7 +9,7 @@ describe("the questions of each kind", () => {
   it("only the questions of that kind (and a fee reminder none)", () => {
     expect(QUESTIONS.exam).toEqual(["title", "first", "last", "note"]);
     expect(QUESTIONS.event).toEqual(["title", "first", "time", "place"]);
-    expect(QUESTIONS.holiday).toEqual(["title", "first", "last"]);
+    expect(QUESTIONS.holiday).toEqual(["title", "first", "last", "resume"]);
     expect(QUESTIONS.ptm).toEqual(["first", "time", "place", "teacher"]);
     expect(QUESTIONS.info).toEqual(["note", "link", "first"]);
     expect(QUESTIONS.fee_due).toEqual([]);
@@ -44,9 +44,41 @@ describe("the message as a parent reads it, in each language", () => {
     expect(compose("exam", F({ ...EXAM, note: "on the notice board" }), "en", "Class 5")).toBe("Hello, Class 5: Term 2 exams start on 5 January. The timetable: on the notice board. All the best! – {{business}}");
     expect(compose("exam", EXAM, "en")).toContain("The last exam is on 16 January.");
   });
-  it("a holiday says when classes start again (the day after the last day)", () => {
-    expect(compose("holiday", F({ title: "Pongal", first: "2027-01-14", last: "2027-01-16" }), "en")).toBe("Hello, the school is closed on 14 January to 16 January for Pongal. Classes start again on 17 January. – {{business}}");
-    expect(compose("holiday", F({ title: "Diwali", first: "2027-11-02" }), "en")).toContain("closed on 2 November for Diwali. Classes start again on 3 November.");
+  it("a holiday says the month once ('from 14 to 16 January'); 'Classes start again on ...' only when the school entered that day", () => {
+    expect(compose("holiday", F({ title: "Pongal", first: "2027-01-14", last: "2027-01-16" }), "en")).toBe("Hello, the school is closed from 14 to 16 January for Pongal. – {{business}}");
+    expect(compose("holiday", F({ title: "Pongal", first: "2027-01-14", last: "2027-01-16", resume: "2027-01-18" }), "en")).toBe("Hello, the school is closed from 14 to 16 January for Pongal. Classes start again on 18 January. – {{business}}");
+    expect(compose("holiday", F({ title: "Winter", first: "2027-01-30", last: "2027-02-02" }), "en")).toContain("from 30 January to 2 February");
+    expect(compose("holiday", F({ title: "Diwali", first: "2027-11-02" }), "en")).toBe("Hello, the school is closed on 2 November for Diwali. – {{business}}");
+    for (const lang of ["te", "hi", "kn"] as const) expect(compose("holiday", F({ title: "Pongal", first: "2027-01-14", last: "2027-01-16" }), lang)).not.toMatch(/17|Classes start/);
+  });
+  it("Hindi says the hour in Hindi ('सुबह 10 बजे'), never '10 am बजे'", () => {
+    const t = compose("event", F({ title: "Annual day", first: "2027-02-01", time: "10:00" }), "hi");
+    expect(t).toContain("सुबह 10 बजे");
+    expect(t).not.toMatch(/\bam\b|\bpm\b/);
+    expect(compose("ptm", F({ first: "2027-02-01", time: "14:30" }), "hi")).toContain("दोपहर 2:30 बजे");
+  });
+  it("every free field is checked on the server too: no marks, no { } (a blank of ours), real days only, no day that has gone by", () => {
+    expect(check("info", F({ note: "Maths marks are out" }))).toEqual({ note: "marks" });
+    expect(check("event", F({ title: "Hi {{name}}", first: "2027-02-01", time: "10:00" }))).toEqual({ title: "braces" });
+    expect(check("event", F({ title: "Day", first: "2027-02-01", time: "10:00", place: "Hall {x}" }))).toEqual({ place: "braces" });
+    expect(check("exam", F({ title: "Term 2", first: "2027-02-31", last: "2027-03-02" }))).toEqual({ first: "day" });
+    expect(realDay("2028-02-29")).toBe(true);
+    expect(realDay("2027-02-29")).toBe(false);
+    expect(check("event", F({ title: "Day", first: "2026-12-30", time: "10:00" }), "2026-12-31")).toEqual({ first: "past" });
+    expect(check("event", F({ title: "Day", first: "2026-12-31", time: "10:00" }), "2026-12-31")).toEqual({});
+    expect(check("exam", F({ title: "T", first: "2026-12-20", last: "2027-01-03" }), "2026-12-31")).toEqual({}); // (already started, still on)
+    expect(check("exam", F({ title: "T", first: "2026-12-20", last: "2026-12-28" }), "2026-12-31")).toEqual({ last: "past" });
+    expect(check("holiday", F({ title: "X", first: "2027-01-14", last: "2027-01-16", resume: "2027-01-15" }))).toEqual({ resume: "resume" });
+  });
+  it("when: a day that has gone by, and a day after the event, are refused in words; 'now' inside the quiet hours that would cross the event day too", () => {
+    const ev = F({ title: "Annual day", first: "2027-01-10", time: "10:00" });
+    const at = (day: string, h: number) => ({ day, minutes: h * 60 });
+    expect(whenProblem("event", ev, { mode: "day", day: "2027-01-05", time: "10:00", remind: false }, at("2027-01-02", 12))).toBeNull();
+    expect(whenProblem("event", ev, { mode: "day", day: "2027-01-01", time: "10:00", remind: false }, at("2027-01-02", 12))).toBe("past");
+    expect(whenProblem("event", ev, { mode: "day", day: "2027-01-02", time: "10:00", remind: false }, at("2027-01-02", 12))).toBe("past");
+    expect(whenProblem("event", ev, { mode: "day", day: "2027-01-11", time: "10:00", remind: false }, at("2027-01-02", 12))).toBe("after");
+    expect(whenProblem("event", ev, { mode: "now", day: "", time: "", remind: false }, at("2027-01-10", 22))).toBe("after"); // (at 22:00 it waits for 9 am next day: after the event)
+    expect(whenProblem("fee_due", EMPTY, { mode: "day", day: "", time: "10:00", remind: false }, at("2027-01-02", 12))).toBeNull();
   });
   it("an event and a meeting say the time in 12 hours and the place when given", () => {
     expect(compose("event", KINDS[1][1], "en")).toBe("Hello, Annual day is on 1 February at 10:30 am at the school hall. Parents are welcome. – {{business}}");

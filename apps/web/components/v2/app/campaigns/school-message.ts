@@ -1,4 +1,5 @@
 import { dayText } from "../date-words";
+import { hasBraces, mentionsMarks } from "./info-rules";
 
 /**
  * A school's message to parents, as ONE simple thing (31 Dec 2026; planner and owner): what to tell, who gets it, when, and the message exactly as a parent reads it. This module is the pure part: the questions of each kind, the check of the answers, the wording per language
@@ -20,14 +21,15 @@ export type Fields = {
   teacher: string; // meeting (optional)
   note: string; // exam: where the timetable is (optional); info: the text itself
   link: string; // info: one https link (optional)
+  resume: string; // holiday: the day classes start again (optional: nothing is said when it is empty)
 };
-export const EMPTY: Fields = { title: "", first: "", last: "", time: "", place: "", teacher: "", note: "", link: "" };
+export const EMPTY: Fields = { title: "", first: "", last: "", time: "", place: "", teacher: "", note: "", link: "", resume: "" };
 
 /** Which questions a kind asks (in this order); the form draws exactly these. */
 export const QUESTIONS: Record<MessageKind, readonly (keyof Fields)[]> = {
   exam: ["title", "first", "last", "note"],
   event: ["title", "first", "time", "place"],
-  holiday: ["title", "first", "last"],
+  holiday: ["title", "first", "last", "resume"],
   ptm: ["first", "time", "place", "teacher"],
   info: ["note", "link", "first"],
   fee_due: [],
@@ -37,17 +39,31 @@ const REQUIRED: Record<MessageKind, readonly (keyof Fields)[]> = { exam: ["title
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SHORTENERS = ["bit.ly", "tinyurl.com", "goo.gl", "t.co", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "ow.ly", "buff.ly", "tiny.cc", "rebrand.ly", "lnkd.in"];
-export type Problem = "required" | "day" | "time" | "order" | "too_long" | "link_https" | "link_short" | "link_bad" | "link_in_text";
+export type Problem = "required" | "day" | "resume" | "past" | "braces" | "marks" | "time" | "order" | "too_long" | "link_https" | "link_short" | "link_bad" | "link_in_text";
 export type Problems = Partial<Record<keyof Fields, Problem>>;
 
+/** A real calendar day: 2027-02-31 is not one. */
+export const realDay = (d: string): boolean => DAY.test(d) && new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)))).toISOString().slice(0, 10) === d;
 const dayNum = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86_400_000;
 export const addDays = (d: string, n: number): string => new Date((dayNum(d) + n) * 86_400_000).toISOString().slice(0, 10);
 
 /** The check of the answers, field by field (one closed word each, drawn in plain language by the form).  */
-export function check(kind: MessageKind, f: Fields): Problems {
+export function check(kind: MessageKind, f: Fields, today?: string): Problems {
   const out: Problems = {};
   for (const k of REQUIRED[kind]) if (f[k].trim() === "") out[k] = "required";
-  for (const k of ["first", "last"] as const) if (f[k] !== "" && !DAY.test(f[k])) out[k] = "day";
+  for (const k of ["first", "last", "resume"] as const) if (f[k] !== "" && !realDay(f[k])) out[k] = "day";
+  if (kind === "holiday" && !out.resume && f.resume !== "" && !out.first && !out.last && f.resume <= (f.last || f.first)) out.resume = "resume";
+  // every free field, on the server too: no marks (they have their own screen) and no {{ }} (it would be read as one of our own blanks)
+  for (const k of ["title", "place", "teacher", "note"] as const) {
+    if (out[k]) continue;
+    if (hasBraces(f[k]) || /[{}]/.test(f[k])) out[k] = "braces";
+    else if (mentionsMarks(f[k])) out[k] = "marks";
+  }
+  // a day that has gone by (India today): an event or meeting that was yesterday, an exam or holiday that is over
+  if (today && kind !== "fee_due") {
+    const lastDay = f.last !== "" && !out.last ? f.last : f.first;
+    if (f.first !== "" && !out.first && lastDay !== "" && lastDay < today) out[f.last !== "" && !out.last ? "last" : "first"] = "past";
+  }
   if (f.time !== "" && !TIME.test(f.time)) out.time = "time";
   if (!out.first && !out.last && f.first !== "" && f.last !== "" && f.last < f.first) out.last = "order";
   if (kind === "info") {
@@ -77,7 +93,15 @@ export function clock12(t: string): string {
 
 type Ctx = { f: Fields; className: string; lang: Lang };
 const cls = (c: Ctx, sep = " ") => (c.className ? `${c.className}${sep}` : "");
-const range = (c: Ctx) => (c.f.last && c.f.last !== c.f.first ? { from: dayWords(c.lang, c.f.first), to: dayWords(c.lang, c.f.last) } : { from: dayWords(c.lang, c.f.first), to: "" });
+// "14 to 16 January" when both days are in one month (the month is said once), "30 January to 2 February" otherwise
+const range = (c: Ctx) => (c.f.last && c.f.last !== c.f.first ? { from: c.f.first.slice(0, 7) === c.f.last.slice(0, 7) ? String(Number(c.f.first.slice(8, 10))) : dayWords(c.lang, c.f.first), to: dayWords(c.lang, c.f.last) } : { from: dayWords(c.lang, c.f.first), to: "" });
+const resumeOn = (c: Ctx) => (c.f.resume ? dayWords(c.lang, c.f.resume) : "");
+/** Hindi clock: "सुबह 10 बजे", "दोपहर 2 बजे", "शाम 5 बजे" (never "10 am बजे"). */
+export function clockHi(t: string): string {
+  const [h, m] = t.split(":").map(Number);
+  const part = h < 12 ? "सुबह" : h < 16 ? "दोपहर" : h < 20 ? "शाम" : "रात";
+  return `${part} ${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} बजे`;
+}
 
 type Make = (c: Ctx) => string;
 const SCHOOL = "{{business}}";
@@ -91,19 +115,19 @@ const WORDS: Record<Exclude<MessageKind, "info" | "fee_due">, Record<Lang, Make>
   event: {
     en: (c) => `Hello, ${c.f.title} is on ${dayWords("en", c.f.first)} at ${clock12(c.f.time)} ${c.f.place ? `at ${c.f.place}` : "in the school"}. Parents are welcome. – ${SCHOOL}`,
     te: (c) => `నమస్తే, ${c.f.title} ${dayWords("te", c.f.first)} ${clock12(c.f.time)} కి ${c.f.place ? c.f.place : "school"} లో ఉంది. Parents అందరూ రండి. – ${SCHOOL}`,
-    hi: (c) => `नमस्ते, ${c.f.title} ${dayWords("hi", c.f.first)} को ${clock12(c.f.time)} बजे ${c.f.place ? c.f.place : "स्कूल"} में है। सभी पेरेंट्स आइए। – ${SCHOOL}`,
+    hi: (c) => `नमस्ते, ${c.f.title} ${dayWords("hi", c.f.first)} को ${clockHi(c.f.time)} ${c.f.place ? c.f.place : "स्कूल"} में है। सभी पेरेंट्स आइए। – ${SCHOOL}`,
     kn: (c) => `ನಮಸ್ಕಾರ, ${c.f.title} ${dayWords("kn", c.f.first)} ${clock12(c.f.time)} ಕ್ಕೆ ${c.f.place ? c.f.place : "ಸ್ಕೂಲ್"}ನಲ್ಲಿ ಇದೆ. ಪೇರೆಂಟ್ಸ್ ಎಲ್ಲರೂ ಬನ್ನಿ. – ${SCHOOL}`,
   },
   holiday: {
-    en: (c) => { const r = range(c); return `Hello, the school is closed on ${r.to ? `${r.from} to ${r.to}` : r.from} for ${c.f.title}. Classes start again on ${dayWords("en", addDays(c.f.last || c.f.first, 1))}. – ${SCHOOL}`; },
-    te: (c) => { const r = range(c); return `నమస్తే, ${c.f.title} వల్ల ${r.to ? `${r.from} నుంచి ${r.to} వరకు` : r.from} school కి holiday. మళ్ళీ ${dayWords("te", addDays(c.f.last || c.f.first, 1))} నుంచి classes ఉంటాయి. – ${SCHOOL}`; },
-    hi: (c) => { const r = range(c); return `नमस्ते, ${c.f.title} की वजह से ${r.to ? `${r.from} से ${r.to} तक` : `${r.from} को`} स्कूल बंद रहेगा। ${dayWords("hi", addDays(c.f.last || c.f.first, 1))} से क्लास फिर शुरू होंगी। – ${SCHOOL}`; },
-    kn: (c) => { const r = range(c); return `ನಮಸ್ಕಾರ, ${c.f.title} ಕಾರಣ ${r.to ? `${r.from} ರಿಂದ ${r.to} ವರೆಗೆ` : r.from} ಸ್ಕೂಲ್‌ಗೆ ರಜೆ. ${dayWords("kn", addDays(c.f.last || c.f.first, 1))} ರಿಂದ ಮತ್ತೆ ಕ್ಲಾಸ್ ಇರುತ್ತೆ. – ${SCHOOL}`; },
+    en: (c) => { const r = range(c); return `Hello, the school is closed ${r.to ? `from ${r.from} to ${r.to}` : `on ${r.from}`} for ${c.f.title}.${c.f.resume ? ` Classes start again on ${resumeOn(c)}.` : ""} – ${SCHOOL}`; },
+    te: (c) => { const r = range(c); return `నమస్తే, ${c.f.title} వల్ల ${r.to ? `${r.from} నుంచి ${r.to} వరకు` : r.from} school కి holiday.${c.f.resume ? ` మళ్ళీ ${resumeOn(c)} నుంచి classes ఉంటాయి.` : ""} – ${SCHOOL}`; },
+    hi: (c) => { const r = range(c); return `नमस्ते, ${c.f.title} की वजह से ${r.to ? `${r.from} से ${r.to} तक` : `${r.from} को`} स्कूल बंद रहेगा।${c.f.resume ? ` ${resumeOn(c)} से क्लास फिर शुरू होंगी।` : ""} – ${SCHOOL}`; },
+    kn: (c) => { const r = range(c); return `ನಮಸ್ಕಾರ, ${c.f.title} ಕಾರಣ ${r.to ? `${r.from} ರಿಂದ ${r.to} ವರೆಗೆ` : r.from} ಸ್ಕೂಲ್‌ಗೆ ರಜೆ.${c.f.resume ? ` ${resumeOn(c)} ರಿಂದ ಮತ್ತೆ ಕ್ಲಾಸ್ ಇರುತ್ತೆ.` : ""} – ${SCHOOL}`; },
   },
   ptm: {
     en: (c) => `Hello, the parent-teacher meeting for ${c.className || "your child's class"} is on ${dayWords("en", c.f.first)} at ${clock12(c.f.time)}${c.f.place ? ` at ${c.f.place}` : ""}${c.f.teacher ? `, with ${c.f.teacher}` : ""}. Please come. – ${SCHOOL}`,
     te: (c) => `నమస్తే, ${cls(c)}parent-teacher meeting ${dayWords("te", c.f.first)} ${clock12(c.f.time)} కి ఉంది${c.f.place ? `, ${c.f.place} లో` : ""}${c.f.teacher ? `, ${c.f.teacher} గారితో` : ""}. తప్పకుండా రండి. – ${SCHOOL}`,
-    hi: (c) => `नमस्ते, ${c.className ? `${c.className} की ` : ""}पेरेंट-टीचर मीटिंग ${dayWords("hi", c.f.first)} को ${clock12(c.f.time)} बजे है${c.f.place ? `, ${c.f.place} में` : ""}${c.f.teacher ? `, ${c.f.teacher} के साथ` : ""}। ज़रूर आइए। – ${SCHOOL}`,
+    hi: (c) => `नमस्ते, ${c.className ? `${c.className} की ` : ""}पेरेंट-टीचर मीटिंग ${dayWords("hi", c.f.first)} को ${clockHi(c.f.time)} है${c.f.place ? `, ${c.f.place} में` : ""}${c.f.teacher ? `, ${c.f.teacher} के साथ` : ""}। ज़रूर आइए। – ${SCHOOL}`,
     kn: (c) => `ನಮಸ್ಕಾರ, ${cls(c)}ಪೇರೆಂಟ್-ಟೀಚರ್ ಮೀಟಿಂಗ್ ${dayWords("kn", c.f.first)} ${clock12(c.f.time)} ಕ್ಕೆ ಇದೆ${c.f.place ? `, ${c.f.place} ನಲ್ಲಿ` : ""}${c.f.teacher ? `, ${c.f.teacher} ಅವರೊಂದಿಗೆ` : ""}. ತಪ್ಪದೆ ಬನ್ನಿ. – ${SCHOOL}`,
   },
 };
@@ -192,6 +216,19 @@ export function plan(kind: MessageKind, f: Fields, when: When, nowIst: { day: st
   }
   if (steps.some((s) => s.offset_days < -60 || s.offset_days > 180)) return null;
   return { anchor, steps, firstDay: sendDay, firstTime: time, tomorrow, reminderDay };
+}
+
+/**
+ * What is wrong with WHEN, in words the person can fix: "past" (the chosen day and time have gone by), "after" (it would go after the day it is about: an event on the 10th cannot be told on the 11th). Null = fine. A fee reminder counts from each parent's own due day: nothing to check.
+ */
+export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | null {
+  if (kind === "fee_due") return null;
+  const p = plan(kind, f, when, nowIst);
+  if (!p) return null;
+  const [h, m] = p.firstTime.split(":").map(Number);
+  if (when.mode === "day" && (p.firstDay < nowIst.day || (p.firstDay === nowIst.day && h * 60 + m <= nowIst.minutes))) return "past";
+  if (f.first !== "" && p.firstDay > f.first) return "after";
+  return null;
 }
 
 /** The India clock now: today's day (YYYY-MM-DD) and the minutes since midnight (the same on the server and in the browser). */

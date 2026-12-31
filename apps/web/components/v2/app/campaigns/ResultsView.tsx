@@ -29,13 +29,16 @@ export function ResultsView({ results, words, simulations = [], simple = false }
       <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
     </div>
   );
+  // "Simulated" is decided by the COUNT of simulated steps in the results (beside the sent count), never by the second read: if that read failed the page still says so, without the list
+  const simN = num(s.simulated);
   const shown = simulations.slice(0, 20);
   return (
     <div data-part="results" className="flex flex-col gap-5">
-      {simulations.length > 0 ? (
+      {simN > 0 || simulations.length > 0 ? (
         <section aria-labelledby="res-sim" data-part="simulated" className={`${card} border-amber-text`}>
           <h2 id="res-sim" className="font-display text-xl font-bold">{say(words, "camp.sim.title")}</h2>
-          <p className="text-base">{say(words, "camp.sim.sub", { n: simulations.length })}</p>
+          <p className="text-base">{simulations.length > 0 ? say(words, "camp.sim.sub", { n: simulations.length }) : say(words, "camp.sim.count", { n: simN })}</p>
+          {shown.length > 0 ? (
           <ul className="flex flex-col gap-2 text-base">
             {shown.map((m) => (
               <li key={m.id} data-simulated={m.id} className="flex flex-col gap-0.5 rounded-lg bg-surface-2 p-2">
@@ -44,12 +47,14 @@ export function ResultsView({ results, words, simulations = [], simple = false }
               </li>
             ))}
           </ul>
+          ) : null}
           {simulations.length > shown.length ? <p className="text-sm text-muted">{say(words, "camp.sim.more", { n: simulations.length - shown.length })}</p> : null}
         </section>
       ) : null}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {cell(simple ? "parents" : "people", results.recipients)}
         {cell("sent", sentAll)}
+        {simN > 0 ? cell("simulated", simN) : null}
         {cell("delivered", deliveredAll)}
         {cell("read", num(s.read))}
         {cell("replied", results.replied)}

@@ -211,6 +211,13 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
     if (error instanceof ApiRequestError && error.status === 404) notFound();
     return signedOut(error);
   }
+  // ONE address for a message to parents (a school): under Messages to parents, with its own back link and title; any other campaign stays under Campaigns
+  if (hasModule(pack, "programmes")) {
+    const notice = MESSAGE_FORM_KINDS().includes(campaign.kind);
+    const query = [["tab", pick(raw.tab)], ["after", pick(raw.after)]].filter(([, v]) => typeof v === "string" && /^[a-z0-9]+$/i.test(v)).map(([k, v]) => `${k}=${v}`).join("&");
+    if (section === "campaigns" && notice) redirect(`${base}/announcements/${campaignId}${query ? `?${query}` : ""}`);
+    if (section === "announcements" && !notice) redirect(`${base}/campaigns/${campaignId}${query ? `?${query}` : ""}`);
+  }
   const canEdit = campaign.status === "draft" || campaign.status === "approved";
   type Data = { tab: "overview" } | { tab: "audience"; rows: Awaited<ReturnType<typeof listRecipients>>; programmes: Awaited<ReturnType<typeof listProgrammes>> } | { tab: "approve"; preview: Awaited<ReturnType<typeof getPreview>> } | { tab: "results"; results: Awaited<ReturnType<typeof getResults>>; simulations: Awaited<ReturnType<typeof listSimulations>> };
   let data: Data | null;

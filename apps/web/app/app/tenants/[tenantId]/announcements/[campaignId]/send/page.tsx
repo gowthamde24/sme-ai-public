@@ -1,12 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 
 import { MessageConfirm } from "@/components/v2/app/campaigns/MessageConfirm";
-import { clock12, type MessageKind } from "@/components/v2/app/campaigns/school-message";
+import { addDays, clock12, indiaClock, type MessageKind } from "@/components/v2/app/campaigns/school-message";
 import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
-import { ApiRequestError } from "@/lib/api/client";
+import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { getBillingAccess } from "@/lib/api/billing-access";
 import { getCampaign, getPreview } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
@@ -38,22 +38,30 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
   if (campaign.status !== "draft") redirect(`/app/tenants/${tenantId}/announcements/${campaignId}`);
   if (!KINDS.includes(campaign.kind)) notFound();
   const lang = await getLang();
-  const [preview, access] = await Promise.all([getPreview(accessToken, tenantId, campaignId), getBillingAccess(accessToken, tenantId).catch(() => null)]);
+  // a session that has ended goes to the sign-in page, never to an error page
+  const [preview, access] = await Promise.all([getPreview(accessToken, tenantId, campaignId), getBillingAccess(accessToken, tenantId).catch(() => null)]).catch((error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : Promise.reject(error)));
+  // the SAVED steps, as the days they really fall on (the first day plus each offset), and which of them have gone by right now (India): shown as they are, never worked out again in the browser
+  const nowIst = indiaClock();
+  const anchor = preview.first_due;
+  const saved = campaign.kind === "fee_due" || !anchor ? [] : campaign.steps.map((s) => ({ day: addDays(anchor, s.offset_days), time: s.time })).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).map((s) => ({ ...s, past: s.day < nowIst.day || (s.day === nowIst.day && Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)) <= nowIst.minutes) }));
   const bodies = [...new Set(preview.samples.map((s) => s.body))].slice(0, 3);
   return (
     <main className={pageMain} lang={lang}>
       <MessageConfirm
         base={`/app/tenants/${tenantId}`}
-        words={wordsFor(lang, ["msf.", "msg.title"], ["today.err.generic"])}
+        words={wordsFor(lang, ["msf.", "msg.title"], ["today.err.generic", "today.err.mfa", "today.err.mfa.link", "camp.ap.switchoff.now"])}
         campaignId={campaignId}
         kind={campaign.kind as MessageKind}
         lang={lang}
         parents={preview.recipients}
         bodies={bodies}
+        saved={saved}
+        today={nowIst.day}
         times={campaign.steps.map((s) => clock12(s.time))}
         sha={preview.samples_sha256}
         issues={preview.issues.map((i) => preview.issue_text[i] ?? i)}
         demo={access?.demo === true}
+        sendingOn={preview.sending_on}
         canSend={tenant.role === "owner"}
         approve={approveCampaignAction.bind(null, tenantId)}
       />

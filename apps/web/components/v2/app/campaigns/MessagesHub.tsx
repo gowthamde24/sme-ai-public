@@ -14,7 +14,7 @@ const TONE: Record<string, "green" | "info" | "neutral" | "amber"> = { draft: "n
  * "Messages to parents": what a school may tell (the tiles), and the messages made so far with their state. One way in for every kind; the class, the preview with the real text, the one approval and the result are the pages of the
  * campaign that a tile opens. Nothing here sends. For a real business sending stays off until it is switched on (the note says so); a demo business runs the whole way and its result says "Simulated".
  */
-export function MessagesHub({ title, base, words, tiles, campaigns, canMake, realOff }: { title: string; base: string; words: TodayWords; tiles: readonly MessageTile[]; campaigns: readonly CampaignOut[] | null; canMake: boolean; realOff: boolean }) {
+export function MessagesHub({ title, base, words, tiles, campaigns, canMake, realOff }: { title: string; base: string; words: TodayWords; tiles: readonly MessageTile[]; campaigns: readonly CampaignOut[] | null; canMake: boolean; realOff?: boolean }) {
   const mine = (campaigns ?? []).filter((c) => MESSAGE_KINDS.includes(c.kind)).slice(0, 12);
   return (
     <div data-screen="messages" className="flex flex-col gap-5">

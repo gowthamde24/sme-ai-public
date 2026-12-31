@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { MessagesHub } from "@/components/v2/app/campaigns/MessagesHub";
 import { messageTiles } from "@/components/v2/app/campaigns/messages-model";
@@ -6,6 +6,7 @@ import { pageMain } from "@/components/v2/app/ui";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { listCampaigns } from "@/lib/api/campaigns";
+import { ApiAuthError } from "@/lib/api/client";
 import { hasModule } from "@/lib/packs/has";
 import { marksScreens, schoolMessagesScreens } from "@/lib/screens/flag";
 
@@ -28,10 +29,10 @@ export default async function AnnouncementsRoute({ params, searchParams }: PageP
     const { accessToken, tenantId, tenant, pack } = got.ctx;
     const words = wordsFor(lang, ["msg.", "camp.kind.", "camp.status."]);
     const admin = tenant.role === "owner" || tenant.role === "admin";
-    const campaigns = await listCampaigns(accessToken, tenantId, {}).then((p) => p.items).catch(() => null);
+    const campaigns = await listCampaigns(accessToken, tenantId, {}).then((p) => p.items).catch((error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : null));
     return (
       <main className={pageMain} lang={lang}>
-        <MessagesHub title={words["msg.title"] ?? "Messages to parents"} base={`/app/tenants/${tenantId}`} words={{ ...words, "vi.lang.code": lang }} tiles={messageTiles(`/app/tenants/${tenantId}`, pack?.modules ?? [], { marks: admin && marksScreens() !== "off" })} campaigns={campaigns} canMake={tenant.role !== "viewer"} realOff={false} />
+        <MessagesHub title={words["msg.title"] ?? "Messages to parents"} base={`/app/tenants/${tenantId}`} words={{ ...words, "vi.lang.code": lang }} tiles={messageTiles(`/app/tenants/${tenantId}`, pack?.modules ?? [], { marks: admin && marksScreens() !== "off" })} campaigns={campaigns} canMake={tenant.role !== "viewer"} />
       </main>
     );
   }

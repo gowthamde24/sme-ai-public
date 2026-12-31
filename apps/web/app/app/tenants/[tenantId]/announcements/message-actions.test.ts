@@ -5,15 +5,16 @@ import { ApiRequestError } from "@/lib/api/client";
 import { CAMPAIGN, CAMPAIGN_JSON } from "@/lib/api/campaigns-fixtures";
 import { parseCampaign } from "@/lib/api/campaigns";
 
-const api = { put: vi.fn(), ledger: vi.fn(), audience: vi.fn(), programmes: vi.fn() };
+const api = { put: vi.fn(), ledger: vi.fn(), audience: vi.fn(), programmes: vi.fn(), get: vi.fn(), clear: vi.fn(), state: vi.fn() };
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`NEXT_REDIRECT:${to}`); } }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", email: "e@example.test", accessToken: "tok" }) }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
-vi.mock("@/lib/api/campaigns", async (orig) => ({ ...(await orig<typeof import("@/lib/api/campaigns")>()), putCampaign: (...a: unknown[]) => api.put(...a), addRecipientsFromLedger: (...a: unknown[]) => api.ledger(...a) }));
+vi.mock("@/lib/api/campaigns", async (orig) => ({ ...(await orig<typeof import("@/lib/api/campaigns")>()), putCampaign: (...a: unknown[]) => api.put(...a), addRecipientsFromLedger: (...a: unknown[]) => api.ledger(...a), getCampaign: (...a: unknown[]) => api.get(...a), clearRecipients: (...a: unknown[]) => api.clear(...a) }));
+vi.mock("../campaigns/actions", () => ({ campaignStateAction: (...a: unknown[]) => api.state(...a) }));
 vi.mock("@/lib/api/education", async (orig) => ({ ...(await orig<typeof import("@/lib/api/education")>()), listProgrammes: (...a: unknown[]) => api.programmes(...a), putAnnouncementAudience: (...a: unknown[]) => api.audience(...a) }));
 
-import { prepareMessageAction } from "./message-actions";
+import { prepareMessageAction, stopMessageAction } from "./message-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const P5 = "bb000000-0000-4000-8000-000000000005";
@@ -23,6 +24,11 @@ const EXAM = F({ title: "Term 2", first: "2027-01-05", last: "2027-01-16" });
 const NOW = { mode: "day" as const, day: "2027-01-02", time: "10:00", remind: false };
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-31T06:30:00Z")); // 12:00 in India
+  api.get.mockRejectedValue(new ApiRequestError(404, "not_found", "x")); // (a new draft: nothing there yet)
+  api.clear.mockResolvedValue(undefined);
+  api.state.mockResolvedValue({ ok: true });
   vi.stubEnv("SCHOOL_MESSAGES_SCREENS", "1");
   api.put.mockResolvedValue({ campaign: parseCampaign(CAMPAIGN_JSON), created: true, back_to_draft: false });
   api.audience.mockResolvedValue({ added: 31, skipped: [{ row: 1, reason: "no_phone" }, { row: 2, reason: "no_phone" }], recipients: 31 });
@@ -73,6 +79,53 @@ describe("Check and send makes the message on the server, from the answers", () 
     api.put.mockRejectedValueOnce(new ApiRequestError(409, "not_available_yet", "x"));
     const out = await prepareMessageAction(T, CAMPAIGN, { kind: "exam", fields: EXAM, when: NOW, audience: { mode: "all", programmeId: "", groupId: "" } });
     expect(out).toMatchObject({ ok: false, error: expect.stringContaining("not switched on") });
+  });
+  it("Change makes the SAME draft again: its list is cleared first, so the whole school then Class 5 never leaves both lists in it", async () => {
+    api.put.mockResolvedValue({ campaign: parseCampaign(CAMPAIGN_JSON), created: false, back_to_draft: false });
+    api.get.mockResolvedValue({ status: "draft", kind: "exam" });
+    const order: string[] = [];
+    api.clear.mockImplementation(async () => { order.push("clear"); });
+    api.audience.mockImplementation(async () => { order.push("audience"); return { added: 16, skipped: [], recipients: 16 }; });
+    const out = await prepareMessageAction(T, CAMPAIGN, { kind: "exam", fields: EXAM, when: NOW, audience: { mode: "class", programmeId: P5, groupId: G5A } });
+    expect(out).toMatchObject({ ok: true, added: 16 });
+    expect(order).toEqual(["clear", "audience"]);
+    api.put.mockResolvedValue({ campaign: parseCampaign(CAMPAIGN_JSON), created: true, back_to_draft: false });
+    api.get.mockRejectedValue(new ApiRequestError(404, "not_found", "x"));
+    api.clear.mockClear();
+    await prepareMessageAction(T, CAMPAIGN, { kind: "exam", fields: EXAM, when: NOW, audience: { mode: "all", programmeId: "", groupId: "" } });
+    expect(api.clear).not.toHaveBeenCalled(); // (a new draft has no list to clear)
+  });
+  it("a message that is already approved, running or of another kind is never changed from here", async () => {
+    for (const old of [{ status: "approved", kind: "exam" }, { status: "running", kind: "exam" }, { status: "draft", kind: "event" }]) {
+      api.get.mockResolvedValue(old);
+      expect((await prepareMessageAction(T, CAMPAIGN, { kind: "exam", fields: EXAM, when: NOW, audience: { mode: "all", programmeId: "", groupId: "" } })).ok).toBe(false);
+    }
+    expect(api.put).not.toHaveBeenCalled();
+    expect(api.clear).not.toHaveBeenCalled();
+  });
+  it("days that cannot be: an event that was yesterday, 31 February, a day after the event, a day that has gone by: each refused with its own words, nothing made", async () => {
+    const ask = (fields: Fields, when = NOW) => prepareMessageAction(T, CAMPAIGN, { kind: "event", fields, when, audience: { mode: "all", programmeId: "", groupId: "" } });
+    const EV = F({ title: "Annual day", first: "2027-01-10", time: "10:00" });
+    expect(await ask(F({ ...EV, first: "2026-12-30" }))).toMatchObject({ ok: false, field: "first", problem: "past" });
+    expect(await ask(F({ ...EV, first: "2027-02-31" }))).toMatchObject({ ok: false, field: "first", problem: "day" });
+    expect(await ask(EV, { ...NOW, day: "2027-01-11" })).toMatchObject({ ok: false, error: expect.stringContaining("after the day it is about") });
+    expect(await ask(EV, { ...NOW, day: "2026-12-31", time: "11:00" })).toMatchObject({ ok: false, error: expect.stringContaining("already gone by") });
+    expect(await ask(F({ ...EV, title: "Hi {{name}}" }))).toMatchObject({ ok: false, field: "title", problem: "braces" });
+    expect(await ask(F({ ...EV, place: "Maths marks hall" }))).toMatchObject({ ok: false, field: "place", problem: "marks" });
+    expect(api.put).not.toHaveBeenCalled();
+  });
+  it("a fee reminder lists only the parents whose due day has not gone by (from today, or tomorrow when today's time has passed)", async () => {
+    await prepareMessageAction(T, CAMPAIGN, { kind: "fee_due", fields: EMPTY, when: { mode: "day", day: "", time: "10:00", remind: false }, audience: { mode: "all", programmeId: "", groupId: "" } });
+    expect(api.ledger).toHaveBeenLastCalledWith("tok", T, CAMPAIGN_JSON.id, { due_from: "2027-01-01", due_to: "2028-01-01", party: "student" }); // 12:00 now: today's 10:00 has gone by, so a parent due today would get nothing: from tomorrow
+    vi.setSystemTime(new Date("2026-12-31T02:30:00Z")); // 08:00 in India
+    await prepareMessageAction(T, CAMPAIGN, { kind: "fee_due", fields: EMPTY, when: { mode: "day", day: "", time: "10:00", remind: false }, audience: { mode: "all", programmeId: "", groupId: "" } });
+    expect(api.ledger).toHaveBeenLastCalledWith("tok", T, CAMPAIGN_JSON.id, { due_from: "2026-12-31", due_to: "2027-12-31", party: "student" });
+  });
+  it("Stop this message cancels the campaign, nothing else", async () => {
+    expect(await stopMessageAction(T, CAMPAIGN)).toEqual({ ok: true });
+    expect(api.state).toHaveBeenCalledWith(T, CAMPAIGN, "cancel");
+    api.state.mockResolvedValueOnce({ ok: false, error: "Not allowed." });
+    expect(await stopMessageAction(T, CAMPAIGN)).toEqual({ ok: false, error: "Not allowed." });
   });
   it("the India clock: 31 Dec 20:30 UTC is 1 Jan 02:00 in India", () => {
     expect(indiaClock(new Date("2026-12-31T20:30:00Z"))).toEqual({ day: "2027-01-01", minutes: 120 });

@@ -3,20 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { addDays, check, compose, indiaClock, nameOf, plan, type Fields, type MessageKind, type When } from "@/components/v2/app/campaigns/school-message";
+import { addDays, check, compose, indiaClock, nameOf, plan, whenProblem, type Fields, type MessageKind, type Problem, type When } from "@/components/v2/app/campaigns/school-message";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
-import { ApiAuthError } from "@/lib/api/client";
-import { addRecipientsFromLedger, putCampaign } from "@/lib/api/campaigns";
+import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
+import { addRecipientsFromLedger, clearRecipients, getCampaign, putCampaign } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes, putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
 import { schoolMessagesScreens } from "@/lib/screens/flag";
 
+import { campaignStateAction } from "../campaigns/actions";
 import { campaignRefusalOf } from "../campaigns/campaign-refusals";
 
 const KINDS: readonly MessageKind[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
-type Failed = { ok: false; error: string; field?: keyof Fields };
+type Failed = { ok: false; error: string; field?: keyof Fields; problem?: Problem };
 export type PrepareInput = { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } };
 export type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className: string } | Failed;
 
@@ -30,9 +31,9 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
   const t = appT(lang);
   if (schoolMessagesScreens() === "off" || !isCanonicalUuid(tenantId) || !isCanonicalUuid(campaignId) || !KINDS.includes(input?.kind)) return { ok: false, error: t("camp.err.invalid") };
   const fields = input.fields as Fields;
-  const problems = check(input.kind, fields);
+  const problems = check(input.kind, fields, indiaClock().day);
   const bad = Object.keys(problems)[0] as keyof Fields | undefined;
-  if (bad) return { ok: false, error: t("msf.f.err"), field: bad };
+  if (bad) return { ok: false, error: t("msf.f.err"), field: bad, problem: problems[bad] };
   const mode = input.audience?.mode;
   if (input.kind !== "fee_due" && mode !== "all" && mode !== "class") return { ok: false, error: t("camp.err.invalid") };
   try {
@@ -48,17 +49,26 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
       className = group ? `${prog.name} ${group.label}` : prog.name;
       target = group ? { scope: "group", groupId: group.id } : { scope: "programme", programmeId: prog.id };
     }
+    // a message that is already approved, running or done is never changed from here: only a draft is made again
+    const existing = await getCampaign(user.accessToken, tenantId, campaignId).catch((e: unknown) => (e instanceof ApiRequestError && e.status === 404 ? null : Promise.reject(e)));
+    if (existing && (existing.status !== "draft" || existing.kind !== input.kind)) return { ok: false, error: t("camp.err.invalid") };
+    const wp = whenProblem(input.kind, fields, input.when, indiaClock());
+    if (wp) return { ok: false, error: t(`msf.err.${wp}` as "msf.err.past") };
     const p = plan(input.kind, fields, input.when, indiaClock());
     if (!p) return { ok: false, error: t("msf.f.err"), field: "first" };
     const text = compose(input.kind, fields, lang as "en" | "te" | "hi" | "kn", className);
     const name = nameOf(input.kind, fields, className, t(`msg.kind.${input.kind}` as "msg.title"));
     const saved = await putCampaign(user.accessToken, tenantId, campaignId, { name, kind: input.kind, language: lang as "en", waTemplateId: null, messageText: text, steps: p.steps, callAfterStep: null, callWaitHours: 24 });
+    // the same draft is prepared again after "Change": its list is made anew, never added to (a second press with another class or day would leave the first list in it)
+    if (!saved.created) await clearRecipients(user.accessToken, tenantId, saved.campaign.id);
     let added = 0;
     let skipped = 0;
     if (input.kind === "fee_due") {
-      // the parents who still owe: every open fee, each counted from its own due day
-      const today = indiaClock().day;
-      const out = await addRecipientsFromLedger(user.accessToken, tenantId, saved.campaign.id, { due_from: addDays(today, -365), due_to: addDays(today, 365), party: "student" });
+      // the parents who still owe AND whose due day has not gone by: a reminder goes ON or BEFORE the due day, so a parent already past it would get nothing (and must not be counted). The day counts from today, or from tomorrow when today's time has gone by.
+      const clock = indiaClock();
+      const [h, m] = (p.steps[p.steps.length - 1]?.time ?? "10:00").split(":").map(Number);
+      const from = clock.minutes < h * 60 + m ? clock.day : addDays(clock.day, 1);
+      const out = await addRecipientsFromLedger(user.accessToken, tenantId, saved.campaign.id, { due_from: from, due_to: addDays(from, 365), party: "student" });
       added = out.added;
       skipped = out.skipped.length;
     } else {
@@ -77,4 +87,14 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
       throw e;
     }
   }
+}
+
+/** "Stop this message": a planned or running message is cancelled (messages not yet sent do not go; nothing sent is taken back). The same call as the campaign page's Cancel, kept to the Owner by the API. */
+export async function stopMessageAction(tenantId: string, campaignId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const out = await campaignStateAction(tenantId, campaignId, "cancel");
+  if (out.ok) {
+    revalidatePath(`/app/tenants/${tenantId}/announcements`);
+    return { ok: true };
+  }
+  return { ok: false, error: out.error };
 }

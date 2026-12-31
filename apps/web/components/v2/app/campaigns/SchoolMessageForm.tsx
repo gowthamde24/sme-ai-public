@@ -8,9 +8,9 @@ import type { ProgrammeOut } from "@contracts/education";
 import { dayText } from "../date-words";
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, label, primary } from "../visits/styles";
-import { EMPTY, INFO_MAX, QUESTIONS, bubble, check, clock12, compose, indiaClock, plan, type Fields, type Lang, type MessageKind, type Problems, type When } from "./school-message";
+import { EMPTY, INFO_MAX, QUESTIONS, bubble, check, clock12, compose, indiaClock, plan, whenProblem, type Fields, type Lang, type MessageKind, type Problem, type Problems, type When } from "./school-message";
 
-type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className?: string } | { ok: false; error: string; field?: keyof Fields };
+type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className?: string } | { ok: false; error: string; field?: keyof Fields; problem?: Problem };
 export type PrepareAction = (campaignId: string, input: { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } }) => Promise<Prepared>;
 export const LANG_NAMES: Record<Lang, string> = { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
 const REMIND_KINDS: readonly MessageKind[] = ["exam", "event", "ptm", "fee_due"];
@@ -68,21 +68,23 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
     if (p.tomorrow) return t("msf.goes.tomorrow", { time: clock12(p.firstTime) });
     return t("msf.goes.day", { day: dayWords(lang, p.firstDay), time: clock12(p.firstTime) });
   })();
-  const ready = Object.keys(check(kind, f)).length === 0;
+  const ready = Object.keys(check(kind, f, now?.day)).length === 0;
   const text = ready || kind === "fee_due" ? bubble(compose(kind, f, shown, className), school, fee ? { amount: "₹4,500", due: dayWords(shown, "2027-01-10") } : undefined) : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const problems = check(kind, f);
+    const problems = check(kind, f, now?.day);
     if (!fee && when.mode === "day" && !/^\d{4}-\d{2}-\d{2}$/.test(when.day)) (problems as Record<string, string>).first = problems.first ?? "day";
     setErrors(problems);
     if (Object.keys(problems).length > 0 || (!fee && when.mode === "day" && when.day === "")) return setFailed(t("msf.f.err"));
+    const wp = !fee && now ? whenProblem(kind, f, when, now) : null;
+    if (wp) return setFailed(t(`msf.err.${wp}`));
     setBusy(true);
     setFailed(null);
     const out = await action(campaignId, { kind, fields: f, when, audience: aud }).catch(() => ({ ok: false as const, error: t("today.err.generic"), field: undefined }));
     if (!out.ok) {
       setBusy(false);
-      if (out.field) setErrors({ [out.field]: "required" });
+      if (out.field) setErrors({ [out.field]: out.problem ?? "required" });
       return setFailed(out.error);
     }
     try {
@@ -112,7 +114,7 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
                       <p className="text-sm text-muted" data-part="count">{t("msf.f.count", { n: f.note.length, max: INFO_MAX })}</p>
                     </>
                   ) : (
-                    <input id={`msf-${k}`} type={k === "first" || k === "last" ? "date" : k === "time" ? "time" : "text"} value={f[k]} onChange={set(k)} placeholder={k === "title" ? words[`msf.f.ph.${kind}`] : undefined} aria-invalid={!!errors[k]} className={box} />
+                    <input id={`msf-${k}`} type={k === "first" || k === "last" || k === "resume" ? "date" : k === "time" ? "time" : "text"} value={f[k]} onChange={set(k)} placeholder={k === "title" ? words[`msf.f.ph.${kind}`] : undefined} aria-invalid={!!errors[k]} className={box} />
                   )}
                   {bad(k)}
                 </div>

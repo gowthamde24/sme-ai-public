@@ -16,7 +16,7 @@ Where the timetable is (if you want)
 The whole school
 <radio name=msf-who label="One class">
 One class
-31 students here. Their parents get one message each; a parent with no number is skipped and counted.
+31 students here. Their parents get this message; a parent with no number is skipped and counted.
 {label="3. When does it go?"}
 ## 3. When does it go?
 <radio name=msf-when label="Now">

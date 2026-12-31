@@ -138,7 +138,7 @@ function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null
         </div>
       ) : null}
       <RentLine t={t} c={c} locale={locale} fallbackPrice={fallbackPrice} releasePart={releasePart} />
-      {renewNow && plan && (plan.state === "due_soon" || plan.state === "grace" || plan.state === "held" || plan.lifecycle === "held") ? <RenewNowAct words={words} id={plan.id} renew={renewNow} price={plan.rentText} locale={locale} /> : null}
+      {renewNow && plan && (plan.state === "due_soon" || plan.state === "grace" || plan.state === "held" || plan.lifecycle === "held") ? <RenewNowAct words={words} id={plan.id} renew={renewNow} price={plan.rentText} locale={locale} stopped={plan.renewal === "off"} /> : null}
       {renew && plan?.lifecycle === "ending" ? <RenewalAct words={words} id={plan.id} ending until="" renew={renew} /> : null}
       <CardFoot number={c.number} words={{ copy: t("nrow.copy"), copied: t("lsrc.copied"), failed: t("lsrc.copy.fail"), more: t("frame.more") }}>
         {more}
@@ -155,7 +155,7 @@ function RentLine({ t, c: { own, plan }, locale, fallbackPrice, releasePart = fa
     </p>
   );
   if (plan) {
-    const said = plan.lifecycle === "released" ? t("ren.released") : plan.lifecycle === "ending" ? t("ren.ends", { date: day(plan.endsOn, locale) }) : plan.lifecycle === "held" ? (releasePart && plan.releaseOn ? t("ren.held.until", { date: day(plan.releaseOn, locale) }) : t("ren.held")) : t("ren.renews", { date: day(plan.renewsOn, locale), rent: plan.rentText });
+    const said = plan.lifecycle === "released" ? t("ren.released") : plan.lifecycle === "ending" ? t("ren.ends", { date: day(plan.endsOn, locale) }) : plan.lifecycle === "held" ? (releasePart && plan.releaseOn ? t("ren.held.until", { date: day(plan.releaseOn, locale) }) : t("ren.held")) : plan.state === "grace" ? t("ren.grace", { rent: plan.rentText }) : t("ren.renews", { date: day(plan.renewsOn, locale), rent: plan.rentText });
     return line("renewal-line", said);
   }
   if (!own) return null;
