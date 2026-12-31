@@ -10,7 +10,7 @@ import { say, type TodayWords } from "../today/today-words";
 import { errorLine, label, primary } from "../visits/styles";
 import { EMPTY, INFO_MAX, QUESTIONS, bubble, check, clock12, compose, indiaClock, plan, type Fields, type Lang, type MessageKind, type Problems, type When } from "./school-message";
 
-type Prepared = { ok: true; campaignId: string; added: number; skipped: number } | { ok: false; error: string; field?: keyof Fields };
+type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className?: string } | { ok: false; error: string; field?: keyof Fields };
 export type PrepareAction = (campaignId: string, input: { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } }) => Promise<Prepared>;
 export const LANG_NAMES: Record<Lang, string> = { en: "English", te: "తెలుగు", hi: "हिन्दी", kn: "ಕನ್ನಡ" };
 const REMIND_KINDS: readonly MessageKind[] = ["exam", "event", "ptm", "fee_due"];
@@ -86,7 +86,7 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
       return setFailed(out.error);
     }
     try {
-      sessionStorage.setItem(`msg:${out.campaignId}`, JSON.stringify({ kind, fields: f, when, audience: aud, added: out.added, skipped: out.skipped }));
+      sessionStorage.setItem(`msg:${out.campaignId}`, JSON.stringify({ kind, fields: f, when, audience: aud, added: out.added, skipped: out.skipped, className: out.className ?? "" }));
     } catch {
       // (a browser that keeps nothing: the confirm page still works)
     }
@@ -195,8 +195,6 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
             {when.remind && fee ? <p className="text-base text-muted" data-part="goes-remind">{t("msf.goes.remind.fee")}</p> : null}
           </section>
 
-          {failed ? <p role="alert" className={errorLine}>{failed}</p> : null}
-          <div><button type="submit" disabled={busy} className={`${primary} min-h-11`}>{busy ? t("msf.working") : t("msf.check")}</button></div>
         </div>
 
         <aside aria-labelledby="msf-bubble" className="flex flex-col gap-3 lg:sticky lg:top-4 lg:self-start" data-part="bubble-card">
@@ -211,6 +209,8 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
           </div>
         </aside>
       </div>
+      {failed ? <p role="alert" className={errorLine}>{failed}</p> : null}
+      <div><button type="submit" disabled={busy} className={`${primary} min-h-11`}>{busy ? t("msf.working") : t("msf.check")}</button></div>
     </form>
   );
 }

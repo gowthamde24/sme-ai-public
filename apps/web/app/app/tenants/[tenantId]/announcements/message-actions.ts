@@ -18,7 +18,7 @@ import { campaignRefusalOf } from "../campaigns/campaign-refusals";
 const KINDS: readonly MessageKind[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
 type Failed = { ok: false; error: string; field?: keyof Fields };
 export type PrepareInput = { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } };
-export type Prepared = { ok: true; campaignId: string; added: number; skipped: number } | Failed;
+export type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className: string } | Failed;
 
 /**
  * "Check and send" of the simple message form (31 Dec 2026): the campaign is made HERE from the answers, with the same functions the form drew the bubble with (the browser's own text is never used): its name, its words in the school's language (C1's fixed texts), its steps from
@@ -67,7 +67,7 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
       skipped = out.skipped.length;
     }
     revalidatePath(`/app/tenants/${tenantId}/announcements`);
-    return { ok: true, campaignId: saved.campaign.id, added, skipped };
+    return { ok: true, campaignId: saved.campaign.id, added, skipped, className };
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     try {

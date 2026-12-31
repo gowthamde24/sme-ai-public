@@ -83,10 +83,10 @@ type Make = (c: Ctx) => string;
 const SCHOOL = "{{business}}";
 const WORDS: Record<Exclude<MessageKind, "info" | "fee_due">, Record<Lang, Make>> = {
   exam: {
-    en: (c) => `Hello, ${cls(c)}${c.f.title} exams start on ${dayWords("en", c.f.first)}. ${c.f.note ? `The timetable: ${c.f.note}.` : `The last exam is on ${dayWords("en", c.f.last)}.`} All the best! – ${SCHOOL}`,
-    te: (c) => `నమస్తే, ${cls(c)}${c.f.title} exams ${dayWords("te", c.f.first)} నుంచి start అవుతాయి. ${c.f.note ? `Timetable: ${c.f.note}.` : `చివరి exam ${dayWords("te", c.f.last)} న.`} All the best! – ${SCHOOL}`,
-    hi: (c) => `नमस्ते, ${c.className ? `${c.className} की ` : ""}${c.f.title} परीक्षा ${dayWords("hi", c.f.first)} से शुरू होगी। ${c.f.note ? `टाइमटेबल: ${c.f.note}.` : `आख़िरी परीक्षा ${dayWords("hi", c.f.last)} को है।`} ऑल द बेस्ट! – ${SCHOOL}`,
-    kn: (c) => `ನಮಸ್ಕಾರ, ${cls(c)}${c.f.title} ಪರೀಕ್ಷೆ ${dayWords("kn", c.f.first)} ರಿಂದ ಶುರು ಆಗುತ್ತೆ. ${c.f.note ? `ಟೈಮ್‌ಟೇಬಲ್: ${c.f.note}.` : `ಕೊನೆಯ ಪರೀಕ್ಷೆ ${dayWords("kn", c.f.last)} ರಂದು.`} ಆಲ್ ದಿ ಬೆಸ್ಟ್! – ${SCHOOL}`,
+    en: (c) => `Hello, ${cls(c, ": ")}${c.f.title} exams start on ${dayWords("en", c.f.first)}. ${c.f.note ? `The timetable: ${c.f.note}.` : `The last exam is on ${dayWords("en", c.f.last)}.`} All the best! – ${SCHOOL}`,
+    te: (c) => `నమస్తే, ${cls(c, ": ")}${c.f.title} exams ${dayWords("te", c.f.first)} నుంచి start అవుతాయి. ${c.f.note ? `Timetable: ${c.f.note}.` : `చివరి exam ${dayWords("te", c.f.last)} న.`} All the best! – ${SCHOOL}`,
+    hi: (c) => `नमस्ते, ${cls(c, ": ")}${c.f.title} परीक्षा ${dayWords("hi", c.f.first)} से शुरू होगी। ${c.f.note ? `टाइमटेबल: ${c.f.note}.` : `आख़िरी परीक्षा ${dayWords("hi", c.f.last)} को है।`} ऑल द बेस्ट! – ${SCHOOL}`,
+    kn: (c) => `ನಮಸ್ಕಾರ, ${cls(c, ": ")}${c.f.title} ಪರೀಕ್ಷೆ ${dayWords("kn", c.f.first)} ರಿಂದ ಶುರು ಆಗುತ್ತೆ. ${c.f.note ? `ಟೈಮ್‌ಟೇಬಲ್: ${c.f.note}.` : `ಕೊನೆಯ ಪರೀಕ್ಷೆ ${dayWords("kn", c.f.last)} ರಂದು.`} ಆಲ್ ದಿ ಬೆಸ್ಟ್! – ${SCHOOL}`,
   },
   event: {
     en: (c) => `Hello, ${c.f.title} is on ${dayWords("en", c.f.first)} at ${clock12(c.f.time)} ${c.f.place ? `at ${c.f.place}` : "in the school"}. Parents are welcome. – ${SCHOOL}`,

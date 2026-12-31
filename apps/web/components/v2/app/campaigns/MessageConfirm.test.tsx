@@ -10,7 +10,7 @@ import { MessageResult } from "./MessageResult";
 const WORDS: Record<string, string> = {
   "msg.title": "Messages to parents", "msg.back": "Messages to parents", "msf.c.title": "Check and send", "msf.c.sub": "You send it once.", "msf.c.parents": "{n} parents get this message.", "msf.c.skipped": "{n} parents have no number and are skipped.", "msf.c.when": "When", "msf.c.text": "The message",
   "msf.c.send": "Send to {n} parents", "msf.c.send.demo": "Try it, nothing is really sent", "msf.c.change": "Change", "msf.c.owner": "Only the Owner sends.", "msf.c.none": "No parent could be reached.", "msf.c.fix": "Not ready: {why}",
-  "msf.goes.fee": "Goes on each parent's own due day at {time}.", "msf.goes.today": "Goes today at {time}.", "msf.goes.day": "Goes on {day} at {time}.", "msf.goes.tomorrow": "Goes tomorrow at {time}.", "today.err.generic": "Something went wrong.",
+  "msf.goes.fee": "Goes on each parent's own due day at {time}.", "msf.goes.today": "Goes today at {time}.", "msf.goes.day": "Goes on {day} at {time}.", "msf.goes.tomorrow": "Goes tomorrow at {time}.", "msf.c.to": "To", "msf.c.once": "and once more on {day} at 9 am.", "msf.c.once.fee": "and once more the day before, at 9 am.", "msf.who.all": "The whole school", "msf.who.fee.short": "The parents who still owe a fee", "today.err.generic": "Something went wrong.",
   "msf.r.result": "What happened", "msf.r.texts": "The message", "msf.r.who": "Who gets it", "msg.parents": "{n} parents", "camp.status.done": "Done", "camp.kind.exam": "Exam", "camp.sim.more": "and {n} more", "vi.lang.code": "en",
   "camp.sim.title": "Simulated, nothing was sent", "camp.sim.sub": "Demo: {n} messages.", "camp.sim.unknown": "A parent", "camp.sim.nowords": "Never kept.", "camp.res.people": "People", "camp.res.sent": "Sent", "camp.res.delivered": "Delivered", "camp.res.read": "Read", "camp.res.replied": "Replied", "camp.res.paid": "Paid", "camp.res.steps": "Steps", "camp.res.none": "Nothing yet",
 };
@@ -52,6 +52,24 @@ describe("the page before a message goes", () => {
     expect(screen.getByText("Only the Owner sends.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/app/tenants/t1/announcements/new?kind=exam&from=c1");
   });
+  it("says to whom (the class) and the reminder: 'and once more on 4 January 2027 at 9 am'", async () => {
+    sessionStorage.setItem("msg:c1", JSON.stringify({ fields: { title: "Term 2", first: "2027-01-05", last: "2027-01-16", time: "", place: "", teacher: "", note: "", link: "" }, when: { mode: "day", day: "2027-01-02", time: "10:00", remind: true }, skipped: 2, className: "Class 5 A" }));
+    draw();
+    await waitFor(() => expect(document.querySelector("[data-part=to]")).toHaveTextContent("To: Class 5 A"));
+    expect(document.querySelector("[data-part=when]")).toHaveTextContent("Goes on 2 January 2027 at 10 am. and once more on 4 January 2027 at 9 am.");
+  });
+  it("the whole school when no class was chosen, and the parents who owe for a fee reminder", () => {
+    draw();
+    expect(document.querySelector("[data-part=to]")).toHaveTextContent("To: The whole school");
+    cleanup();
+    draw({ kind: "fee_due", times: ["9 am", "10 am"] });
+    expect(document.querySelector("[data-part=to]")).toHaveTextContent("To: The parents who still owe a fee");
+    expect(document.querySelector("[data-part=when]")).toHaveTextContent("and once more the day before, at 9 am.");
+  });
+  it("no second back link on this page (the app's own back button is the one)", () => {
+    draw();
+    expect(screen.queryByRole("link", { name: "Messages to parents" })).toBeNull();
+  });
   it("a fee reminder goes on each parent's own due day", () => {
     draw({ kind: "fee_due", times: ["10 am"] });
     expect(document.querySelector("[data-part=when]")).toHaveTextContent("Goes on each parent's own due day at 10 am.");
@@ -65,8 +83,7 @@ describe("the page before a message goes", () => {
     expect(screen.getByRole("heading", { name: "Simulated, nothing was sent" })).toBeInTheDocument();
     expect(document.querySelector("[data-screen=message-result] [data-part=msg-bubble]")).toHaveTextContent("– Vidya Public School");
     expect(screen.getAllByText("Meena's parent").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Messages to parents" })).toHaveAttribute("href", "/app/tenants/t1/announcements");
-    expect(screen.queryByRole("link", { name: /Overview|People|Check and approve/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Overview|People|Check and approve|All messages|Messages to parents/ })).toBeNull(); // (no tabs, and no second back link: the app's own back button is the one)
     expect(document.body.textContent).toContain("5 Jan 2027");
   });
 });

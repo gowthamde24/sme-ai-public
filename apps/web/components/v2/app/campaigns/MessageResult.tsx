@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import type { CampaignDetailOut, RecipientOut, ResultsOut } from "@contracts";
 
 import type { SimulationOut } from "@/lib/api/campaigns";
@@ -7,7 +5,6 @@ import type { SimulationOut } from "@/lib/api/campaigns";
 import { eduDay } from "../education/day";
 import { Pill } from "../parts";
 import { say, type TodayWords } from "../today/today-words";
-import { backLink } from "../ui";
 import { ResultsView } from "./ResultsView";
 import { bubble } from "./school-message";
 
@@ -20,7 +17,6 @@ export function MessageResult({ base, words, campaign, results, simulations, who
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   return (
     <div data-screen="message-result" className="flex flex-col gap-5">
-      <p><Link href={`${base}/announcements`} className={backLink}>{t("msg.back")}</Link></p>
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-[26px] font-semibold leading-[1.15] [overflow-wrap:anywhere] md:text-4xl md:leading-[1.1]">{campaign.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-base text-muted">

@@ -33,10 +33,10 @@ beforeEach(() => {
 describe("Check and send makes the message on the server, from the answers", () => {
   it("an exam for a class: the campaign's name, words (the school's language), steps and audience are made here; the counts come back", async () => {
     const out = await prepareMessageAction(T, CAMPAIGN, { kind: "exam", fields: EXAM, when: NOW, audience: { mode: "class", programmeId: P5, groupId: G5A } });
-    expect(out).toEqual({ ok: true, campaignId: CAMPAIGN_JSON.id, added: 31, skipped: 2 });
+    expect(out).toEqual({ ok: true, campaignId: CAMPAIGN_JSON.id, added: 31, skipped: 2, className: "Class 5 A" });
     expect(api.put).toHaveBeenCalledWith("tok", T, CAMPAIGN, expect.objectContaining({
       name: "Exam dates, Term 2, Class 5 A", kind: "exam", language: "en", waTemplateId: null, callAfterStep: null,
-      messageText: "Hello, Class 5 A Term 2 exams start on 5 January. The last exam is on 16 January. All the best! – {{business}}",
+      messageText: "Hello, Class 5 A: Term 2 exams start on 5 January. The last exam is on 16 January. All the best! – {{business}}",
       steps: [{ offset_days: -3, time: "10:00" }],
     }));
     expect(api.audience).toHaveBeenCalledWith("tok", T, CAMPAIGN_JSON.id, { scope: "group", groupId: G5A, date: "2027-01-05" });

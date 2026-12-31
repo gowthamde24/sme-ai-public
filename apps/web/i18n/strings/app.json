@@ -187552,5 +187552,49 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "msf.c.to": {
+  "en": "To",
+  "te": "ఎవరికి",
+  "hi": "किसे",
+  "kn": "ಯಾರಿಗೆ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.once": {
+  "en": "and once more on {day} at 9 am.",
+  "te": "మళ్లీ {day} న ఉదయం 9 కి ఒకసారి.",
+  "hi": "और एक बार {day} को सुबह 9 बजे।",
+  "kn": "ಮತ್ತು ಇನ್ನೊಮ್ಮೆ {day} ರಂದು ಬೆಳಿಗ್ಗೆ 9 ಕ್ಕೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.once.fee": {
+  "en": "and once more the day before, at 9 am.",
+  "te": "మళ్లీ ముందు రోజు ఉదయం 9 కి ఒకసారి.",
+  "hi": "और एक बार एक दिन पहले सुबह 9 बजे।",
+  "kn": "ಮತ್ತು ಹಿಂದಿನ ದಿನ ಬೆಳಿಗ್ಗೆ 9 ಕ್ಕೆ ಇನ್ನೊಮ್ಮೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.who.fee.short": {
+  "en": "The parents who still owe a fee",
+  "te": "ఇంకా ఫీజు కట్టని తల్లిదండ్రులు",
+  "hi": "जिन पेरेंट्स की फ़ीस बाकी है",
+  "kn": "ಇನ್ನೂ ಫೀಸ್ ಕಟ్టದ ಪೋಷಕರು",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

@@ -21,26 +21,26 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [kept, setKept] = React.useState<{ fields: Fields; when: When; skipped: number } | null>(null);
+  // (the India clock is read in the browser after the first paint, so the server and the browser draw the same first page)
+  const [clock, setClock] = React.useState<{ day: string; minutes: number } | null>(null);
+  const [kept, setKept] = React.useState<{ fields: Fields; when: When; skipped: number; className?: string } | null>(null);
   React.useEffect(() => {
     try {
-      const raw = JSON.parse(sessionStorage.getItem(`msg:${campaignId}`) ?? "null") as { fields: Fields; when: When; skipped: number } | null;
+      const raw = JSON.parse(sessionStorage.getItem(`msg:${campaignId}`) ?? "null") as { fields: Fields; when: When; skipped: number; className?: string } | null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setKept(raw); // (what the form kept in this browser: read after the first paint)
+      if (raw) { setKept(raw); setClock(indiaClock()); } // (what the form kept in this browser: read after the first paint)
     } catch {
       // (nothing kept: the times of the steps are shown)
     }
   }, [campaignId]);
+  const kp = kept && clock && kind !== "fee_due" ? plan(kind, kept.fields, kept.when, clock) : null;
   const goes = (() => {
     if (kind === "fee_due") return t("msf.goes.fee", { time: times[times.length - 1] ?? "" });
-    if (kept) {
-      const now = indiaClock();
-      const today = now.day;
-      const p = plan(kind, kept.fields, kept.when, now);
-      if (p) return p.firstDay === today ? t("msf.goes.today", { time: clock12(p.firstTime) }) : p.tomorrow ? t("msf.goes.tomorrow", { time: clock12(p.firstTime) }) : t("msf.goes.day", { day: dayWords(lang, p.firstDay), time: clock12(p.firstTime) });
-    }
+    if (kp) return kp.firstDay === clock?.day ? t("msf.goes.today", { time: clock12(kp.firstTime) }) : kp.tomorrow ? t("msf.goes.tomorrow", { time: clock12(kp.firstTime) }) : t("msf.goes.day", { day: dayWords(lang, kp.firstDay), time: clock12(kp.firstTime) });
     return times.map((x) => x).join(", ");
   })();
+  const once = kind === "fee_due" ? (times.length > 1 ? t("msf.c.once.fee") : "") : kp?.reminderDay ? t("msf.c.once", { day: dayWords(lang, kp.reminderDay) }) : "";
+  const to = kind === "fee_due" ? t("msf.who.fee.short") : kept?.className ? kept.className : t("msf.who.all");
   const blocked = issues.length > 0 || parents === 0;
   const send = async () => {
     setBusy(true);
@@ -52,13 +52,13 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   };
   return (
     <div data-screen="message-confirm" className="flex flex-col gap-5">
-      <p><Link href={`${base}/announcements`} className="inline-flex min-h-11 items-center text-base font-semibold text-brand-text hover:underline">{t("msg.title")}</Link></p>
       <h1 className="font-display text-[26px] font-semibold leading-[1.15] md:text-4xl md:leading-[1.1]">{t("msf.c.title")}</h1>
       <p className="text-base text-muted">{t("msf.c.sub")}</p>
       <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4" data-part="summary">
         <p className="m-0 text-lg font-semibold" data-part="parents">{t("msf.c.parents", { n: parents })}</p>
         {kept && kept.skipped > 0 ? <p className="m-0 text-base text-muted" data-part="skipped">{t("msf.c.skipped", { n: kept.skipped })}</p> : null}
-        <p className="m-0 text-base" data-part="when"><span className="font-semibold">{t("msf.c.when")}: </span>{goes}</p>
+        <p className="m-0 text-base" data-part="to"><span className="font-semibold">{t("msf.c.to")}: </span>{to}</p>
+        <p className="m-0 text-base" data-part="when"><span className="font-semibold">{t("msf.c.when")}: </span>{goes}{once ? ` ${once}` : ""}</p>
       </section>
       <section aria-labelledby="mc-text" className="flex flex-col gap-2">
         <h2 id="mc-text" className="font-display text-lg font-bold">{t("msf.c.text")}</h2>

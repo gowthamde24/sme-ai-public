@@ -40,6 +40,12 @@ describe("the simple message form", () => {
     fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "2027-01-16" } });
     expect(document.querySelector("[data-part=msg-bubble]")).toHaveTextContent("Hello, Term 2 exams start on 5 January. The last exam is on 16 January. All the best! – Vidya Public School");
   });
+  it("the message bubble comes before the Check and send button (on a phone it is read first)", () => {
+    draw("exam");
+    const bubble = document.querySelector("[data-part=bubble-card]") as HTMLElement;
+    const button = screen.getByRole("button", { name: "Check and send" });
+    expect(bubble.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   it("every field has its own id, so each label opens its own field (an event's Time and the Time it goes are different)", () => {
     render(<SchoolMessageForm base="/app/tenants/t1" words={{ ...WORDS, "msf.title.event": "New event message", "msf.f.time": "Time of the event" }} kind="event" programmes={PROGRAMMES} school="S" lang="en" campaignId="c1" action={vi.fn() as never} />);
     const ids = [...document.querySelectorAll("input[id], textarea[id], select[id]")].map((e) => e.id);

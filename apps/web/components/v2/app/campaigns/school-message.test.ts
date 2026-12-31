@@ -41,7 +41,7 @@ describe("the message as a parent reads it, in each language", () => {
     }
   });
   it("the exam text says the first day and the timetable note, or else the last exam day", () => {
-    expect(compose("exam", F({ ...EXAM, note: "on the notice board" }), "en", "Class 5")).toBe("Hello, Class 5 Term 2 exams start on 5 January. The timetable: on the notice board. All the best! – {{business}}");
+    expect(compose("exam", F({ ...EXAM, note: "on the notice board" }), "en", "Class 5")).toBe("Hello, Class 5: Term 2 exams start on 5 January. The timetable: on the notice board. All the best! – {{business}}");
     expect(compose("exam", EXAM, "en")).toContain("The last exam is on 16 January.");
   });
   it("a holiday says when classes start again (the day after the last day)", () => {

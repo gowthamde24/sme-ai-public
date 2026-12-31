@@ -12,6 +12,8 @@ export const BACK_TABLE: readonly (readonly [RegExp, string, string])[] = [
   [/^\/settings\/calls\/text-retention$/, "/settings/calls", "calls_settings"],
   [/^\/admissions\/new$/, "/admissions", "admissions"],
   [/^\/announcements\/new$/, "/announcements", "announcements"],
+  [/^\/announcements\/[^/]+\/send$/, "/announcements", "announcements"],
+  [/^\/announcements\/(?!new$)[^/]+$/, "/announcements", "announcements"],
   [/^\/billing\/invoices\/[^/]+$/, "/billing", "billing"],
   [/^\/calls\/(?!search$)[^/]+$/, "/calls", "calls"],
   [/^\/campaigns\/(?:new|new-offer)$/, "/campaigns", "campaigns"],
