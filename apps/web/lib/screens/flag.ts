@@ -375,6 +375,8 @@ export const numberRelease = (value: string | undefined = process.env.NUMBER_REL
 /** Renewing numbers (owner, 15 Dec 2026; C1's Release D): per number "Renews on" / "Stop renewing", "Ends on" / "Keep this number", "Get another number" during the overlap, and "Tell me when mobile numbers are available". `mock` = a made-up answer; `1` = the API; unset = the page as it was. */
 export const numberRenewal = (value: string | undefined = process.env.NUMBER_RENEWAL): ScreenMode => screenMode(value);
 /** "Renew now" on a number that is due, in grace or held (31 Dec 2026; C1's docs/contracts/number-renewal.md, `POST /numbers/{id}/renew-now`). `1` = on, `mock` = a made-up answer (nothing is taken), unset = no button. Only with NUMBER_RENEWAL. */
+/** C1's release part of number renewal works (docs/contracts/number-renewal.md, part 5): only then do the texts say "then it is released" and "answers calls until <day>". `1` = on; unset = the texts say only what is true without it. */
+export const numberReleasePart = (value: string | undefined = process.env.NUMBER_RELEASE_PART): boolean => value === "1";
 export const numberRenewNow = (value: string | undefined = process.env.NUMBER_RENEW_NOW): ScreenMode => screenMode(value);
 /** Each number's history on Phone numbers (C1's #1499, 16 Dec 2026): bought on, rent paid until, and its calls (counts only). `mock` = a made-up history; `1` = the API; unset = not shown. */
 export const numberHistory = (value: string | undefined = process.env.NUMBER_HISTORY): ScreenMode => screenMode(value);

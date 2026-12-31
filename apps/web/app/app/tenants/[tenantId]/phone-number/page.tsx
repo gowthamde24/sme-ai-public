@@ -23,7 +23,7 @@ import { answeredByAction, loadLinesAction } from "../employees/actions";
 import { PLAN_FACTS, rupees } from "@/lib/site/plans";
 import { readPhoneLines } from "@/lib/phone-lines/source";
 import { tiles } from "@/lib/phone-lines/types";
-import { callsPanel, employeeCopyScreens, extraLines, kycPerClient, phonePicker, numberRelease, numberRenewNow } from "@/lib/screens/flag";
+import { callsPanel, employeeCopyScreens, extraLines, kycPerClient, phonePicker, numberRelease, numberReleasePart, numberRenewNow } from "@/lib/screens/flag";
 import { requireUser } from "@/lib/auth/session";
 import { PhoneNumberSimple } from "@/components/v2/app/phone/PhoneNumberSimple";
 import { WhatsappNumberRow } from "@/components/v2/app/phone/WhatsappNumberRow";
@@ -349,6 +349,7 @@ export default async function PhoneNumberPage({ params, searchParams }: PageProp
               history,
               renew: isOwner ? renewalAction.bind(null, tenantId) : null,
               renewNow: isOwner && numberRenewNow() !== "off" ? renewNowAction.bind(null, tenantId) : null,
+              releasePart: numberReleasePart(),
               // NUMBER_RELEASE (owner, 15 Dec 2026; C1's Release D): the Owner can give the number back; the move is for the business's first number, so it is on that card
               release: isOwner && numberRelease() !== "off" ? { number: own.number, act: releaseNumberAction.bind(null, tenantId) } : null,
               poll: pickerActions.poll,

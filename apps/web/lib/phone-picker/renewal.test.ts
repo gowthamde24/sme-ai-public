@@ -65,10 +65,32 @@ describe("the renewal states and Renew now (C1's docs/contracts/number-renewal.m
     expect(request).toHaveBeenCalledWith(`/v1/tenants/${T}/numbers/${ID}/renew-now`, "tok", { method: "POST", body: "{}" });
     request.mockRejectedValueOnce(new ApiRequestError(402, "credits_needed", "x", "credits_short"));
     expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "credits" });
+    request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "released"));
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "released" });
+    request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "no_rent"));
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "no_rent" }); // (not "already released")
     request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "held"));
-    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "held" });
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "down" }); // (renew now makes a held number active: it is never refused for being held)
     request.mockRejectedValueOnce(new ApiRequestError(403, "step_up_required", "x"));
     expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "step_up" });
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("what the API sends for a number (31 Dec 2026)", () => {
+  it("a stopped renewal reads as stopped, never as renewing; a price comes from rent_paise when there is no rent_text", async () => {
+    const { parsePlanned } = await import("./renewal");
+    expect(parsePlanned({ ...ROW, renewal: "stopped" })?.renewal).toBe("off");
+    expect(parsePlanned({ ...ROW, renewal: "on" })?.renewal).toBe("on");
+    const { rent_text: _drop, ...noText } = ROW as Record<string, unknown>;
+    void _drop;
+    expect(parsePlanned({ ...noText, rent_paise: 49900 })?.rentText).toBe("₹499");
+    expect(parsePlanned({ ...noText })?.rentText).toBe("");
+  });
+  it("stop and keep: no rent is said as no rent (not 'already released')", async () => {
+    vi.stubEnv("NUMBER_RENEWAL", "1");
+    request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "no_rent"));
+    expect(await setRenewal("tok", T, ID, false)).toEqual({ ok: false, error: "no_rent" });
     vi.unstubAllEnvs();
   });
 });

@@ -277,7 +277,9 @@ describe("renewal and history (the API's own part)", () => {
     expect(root.querySelector('[data-part="add-number"]')).toBeNull();
     fireEvent.click(within(card(root, "01")).getByRole("button", { name: /^More/ }));
     fireEvent.click(screen.getByRole("button", { name: "Stop renewing" }));
-    expect(screen.getByText(/It keeps answering calls until 15 January 2027, then it is released\. Nothing more is taken/)).toBeInTheDocument();
+    // (C1's release part is not on: the step says only what is true, never "then it is released")
+    expect(screen.getByText(/It keeps working until 15 January 2027\. Nothing more is taken/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/then it is released/);
     expect(api.renew).not.toHaveBeenCalled();
     fireEvent.click(root.querySelector('[data-part="stop-now"]') as HTMLElement);
     expect(await screen.findByRole("alert")).toHaveTextContent("Add credits first");
@@ -306,7 +308,10 @@ describe("renewal and history (the API's own part)", () => {
     vi.stubEnv("NUMBER_RENEW_NOW", "1");
     Object.assign(api, { plan: plan({ state: "due_soon" } as Partial<PlannedNumber>), history: { [P().id]: HISTORY } });
     await draw();
-    fireEvent.click(screen.getByRole("button", { name: "Renew now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Renew now · ₹499" })); // (the price is on the button, nothing is taken yet)
+    expect(api.renewNow).not.toHaveBeenCalled();
+    expect(screen.getByText(/Take ₹499 from your credits now/)).toBeInTheDocument();
+    fireEvent.click(document.querySelector('[data-part="renew-now-yes"]') as HTMLElement);
     expect(await screen.findByRole("alert")).toHaveTextContent("Your credits are too low. Add credits first, then renew.");
     expect(api.renewNow).toHaveBeenCalledWith(P().id);
     cleanup();
@@ -316,7 +321,8 @@ describe("renewal and history (the API's own part)", () => {
     Object.assign(api, { plan: plan({ lifecycle: "held", state: "held", releaseOn: "2027-01-31" } as Partial<PlannedNumber>) });
     const held = await draw();
     expect(held.querySelector('[data-part="renew-now"]')).not.toBeNull();
-    expect(held).toHaveTextContent("It still answers calls until 31 January 2027; add credits before then to keep it.");
+    expect(held).toHaveTextContent("Your credits are too low to renew this number. It still answers calls; add credits to keep it."); // (no date until C1's release part works)
+    expect(held).not.toHaveTextContent("31 January 2027");
     cleanup();
     vi.stubEnv("NUMBER_RENEW_NOW", "");
     Object.assign(api, { plan: plan({ state: "due_soon" } as Partial<PlannedNumber>) });

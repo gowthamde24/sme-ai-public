@@ -47,6 +47,8 @@ export type CardsProps = {
   renew?: ((id: string, on: boolean) => Promise<RenewalResult>) | null;
   /** "Renew now" (NUMBER_RENEW_NOW; the Owner): for a number that is due soon, in grace or held. */
   renewNow?: ((id: string) => Promise<RenewNowResult>) | null;
+  /** C1's release part works (NUMBER_RELEASE_PART): the sentences about release and "answers calls until" are said only then */
+  releasePart?: boolean;
   /** "Release this number": the number it is for, and the move (Owner only) */
   release?: { number: string; act: (typed: string) => Promise<ReleaseResult> } | null;
   poll?: (number?: string) => Promise<OwnNumber | null>;
@@ -81,7 +83,7 @@ export function NumberCards(p: CardsProps) {
   );
 }
 
-function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null, verifyHref, who = null, paused = null, rent = null, history = {}, renew = null, renewNow = null, release = null, poll }: CardsProps & { c: CardNumber }) {
+function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null, verifyHref, who = null, paused = null, rent = null, history = {}, renew = null, renewNow = null, release = null, poll, releasePart = false }: CardsProps & { c: CardNumber }) {
   const t = makeT(words);
   const { own, plan, line } = c;
   const h = plan ? history[plan.id] : undefined;
@@ -100,7 +102,7 @@ function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null
           </p>
         ) : null}
         {h ? <History t={t} h={h} locale={locale} /> : null}
-        {canStop && plan ? <RenewalAct words={words} id={plan.id} ending={false} until={day(plan.renewsOn, locale)} renew={renew} /> : null}
+        {canStop && plan ? <RenewalAct words={words} id={plan.id} ending={false} until={day(plan.paidUntil ?? plan.renewsOn, locale)} renew={renew} releases={releasePart} /> : null}
         {canRelease ? <ReleaseNumber words={words} display={c.display} release={release.act} /> : null}
       </>
     ) : null;
@@ -135,8 +137,8 @@ function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null
           <WhoLine first={{ lines: [whoLine.line], callsAtOnce: 1 }} single={whoLine.line.id} team={whoLine.team} mainName={whoLine.mainName} words={words} canEdit actions={whoLine.actions} paused={paused !== null} />
         </div>
       ) : null}
-      <RentLine t={t} c={c} locale={locale} fallbackPrice={fallbackPrice} />
-      {renewNow && plan && (plan.state === "due_soon" || plan.state === "grace" || plan.state === "held" || plan.lifecycle === "held") ? <RenewNowAct words={words} id={plan.id} renew={renewNow} /> : null}
+      <RentLine t={t} c={c} locale={locale} fallbackPrice={fallbackPrice} releasePart={releasePart} />
+      {renewNow && plan && (plan.state === "due_soon" || plan.state === "grace" || plan.state === "held" || plan.lifecycle === "held") ? <RenewNowAct words={words} id={plan.id} renew={renewNow} price={plan.rentText} locale={locale} /> : null}
       {renew && plan?.lifecycle === "ending" ? <RenewalAct words={words} id={plan.id} ending until="" renew={renew} /> : null}
       <CardFoot number={c.number} words={{ copy: t("nrow.copy"), copied: t("lsrc.copied"), failed: t("lsrc.copy.fail"), more: t("frame.more") }}>
         {more}
@@ -146,14 +148,14 @@ function NumberCard({ c, words, cards, locale, fallbackPrice, proven, kyc = null
 }
 
 /** What it costs and until when, in one small line. With the renewal part of the API (`plan`) its own words; a number our support stopped renewing (C1's PR-3) is not charged again, so it says no price and no "Renews on". */
-function RentLine({ t, c: { own, plan }, locale, fallbackPrice }: { t: ReturnType<typeof makeT>; c: CardNumber; locale: string; fallbackPrice: string | null }): React.ReactNode {
+function RentLine({ t, c: { own, plan }, locale, fallbackPrice, releasePart = false }: { t: ReturnType<typeof makeT>; c: CardNumber; locale: string; fallbackPrice: string | null; releasePart?: boolean }): React.ReactNode {
   const line = (part: string, text: string) => (
     <p data-part={part} className="m-0 mt-3 text-[15px] text-muted">
       {text}
     </p>
   );
   if (plan) {
-    const said = plan.lifecycle === "released" ? t("ren.released") : plan.lifecycle === "ending" ? t("ren.ends", { date: day(plan.endsOn, locale) }) : plan.lifecycle === "held" ? (plan.releaseOn ? t("ren.held.until", { date: day(plan.releaseOn, locale) }) : t("ren.held")) : t("ren.renews", { date: day(plan.renewsOn, locale), rent: plan.rentText });
+    const said = plan.lifecycle === "released" ? t("ren.released") : plan.lifecycle === "ending" ? t("ren.ends", { date: day(plan.endsOn, locale) }) : plan.lifecycle === "held" ? (releasePart && plan.releaseOn ? t("ren.held.until", { date: day(plan.releaseOn, locale) }) : t("ren.held")) : t("ren.renews", { date: day(plan.renewsOn, locale), rent: plan.rentText });
     return line("renewal-line", said);
   }
   if (!own) return null;

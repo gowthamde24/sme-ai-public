@@ -187640,5 +187640,104 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "ren.err.stepup": {
+  "en": "Sign in again with your second code, then press the button again.",
+  "te": "రెండో కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, తర్వాత బటన్ మళ్లీ నొక్కండి.",
+  "hi": "अपने दूसरे कोड से फिर साइन इन कीजिए, फिर बटन दोबारा दबाइए।",
+  "kn": "ಎರಡನೇ ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ನಂತರ ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.forbidden": {
+  "en": "Only the owner can renew a number or stop renewing it.",
+  "te": "నంబర్ రిన్యూ చేయడం లేదా ఆపడం ఓనర్ మాత్రమే చేయగలరు.",
+  "hi": "नंबर रिन्यू करना या रोकना सिर्फ़ ओनर कर सकते हैं।",
+  "kn": "ನಂಬರ್ ರಿನ್ಯೂ ಮಾಡುವುದು ಅಥವಾ ನಿಲ್ಲಿಸುವುದು ಓನರ್ ಮಾತ್ರ ಮಾಡಬಹುದು.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.err.norent": {
+  "en": "This number has no monthly rent, so there is nothing to renew.",
+  "te": "ఈ నంబర్‌కి నెలవారీ అద్దె లేదు, రిన్యూ చేయడానికి ఏమీ లేదు.",
+  "hi": "इस नंबर का मासिक किराया नहीं है, इसलिए रिन्यू करने को कुछ नहीं।",
+  "kn": "ಈ ನಂಬರ್‌ಗೆ ತಿಂಗಳ ಬಾಡಿಗೆ ಇಲ್ಲ, ರಿನ್ಯೂ ಮಾಡಲು ಏನೂ ಇಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.stop.warn.soft": {
+  "en": "It keeps working until {date}. Nothing more is taken from your credits, and the month you paid is not refunded.",
+  "te": "{date} వరకు పనిచేస్తూనే ఉంటుంది. మీ క్రెడిట్స్ నుంచి ఇంకేమీ తీసుకోము, చెల్లించిన నెల డబ్బు తిరిగి రాదు.",
+  "hi": "{date} तक चलता रहेगा। आपके क्रेडिट से और कुछ नहीं लिया जाएगा, और भरे हुए महीने के पैसे वापस नहीं होते।",
+  "kn": "{date} ವರೆಗೆ ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತದೆ. ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ಇನ್ನೇನೂ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ, ಕಟ್ಟಿದ ತಿಂಗಳ ಹಣ ವಾಪಸ್ ಬರುವುದಿಲ್ಲ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.price": {
+  "en": "Renew now · {price}",
+  "te": "ఇప్పుడే రిన్యూ చేయండి · {price}",
+  "hi": "अभी रिन्यू कीजिए · {price}",
+  "kn": "ಈಗಲೇ ರಿನ್ಯೂ ಮಾಡಿ · {price}",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.confirm": {
+  "en": "Take {price} from your credits now and renew this number for another month?",
+  "te": "{price} ఇప్పుడే మీ క్రెడిట్స్ నుంచి తీసుకుని, ఈ నంబర్‌ని మరో నెలకు రిన్యూ చేయమంటారా?",
+  "hi": "अभी आपके क्रेडिट से {price} लेकर इस नंबर को एक और महीने के लिए रिन्यू करें?",
+  "kn": "{price} ಅನ್ನು ಈಗ ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ಸ್‌ನಿಂದ ತೆಗೆದು, ಈ ನಂಬರ್ ಅನ್ನು ಇನ್ನೊಂದು ತಿಂಗಳಿಗೆ ರಿನ್ಯೂ ಮಾಡಬೇಕೇ?",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.yes": {
+  "en": "Yes, renew now",
+  "te": "అవును, ఇప్పుడే రిన్యూ చేయండి",
+  "hi": "हाँ, अभी रिन्यू कीजिए",
+  "kn": "ಹೌದು, ಈಗಲೇ ರಿನ್ಯೂ ಮಾಡಿ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.no": {
+  "en": "Not now",
+  "te": "ఇప్పుడు వద్దు",
+  "hi": "अभी नहीं",
+  "kn": "ಈಗ ಬೇಡ",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "ren.now.done": {
+  "en": "Renewed. Paid until {date}.",
+  "te": "రిన్యూ అయింది. {date} వరకు కట్టారు.",
+  "hi": "रिन्यू हो गया। {date} तक भरा है।",
+  "kn": "ರಿನ್ಯೂ ಆಯಿತು. {date} ವರೆಗೆ ಕಟ್ಟಿದೆ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }
