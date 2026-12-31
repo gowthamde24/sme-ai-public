@@ -25,7 +25,7 @@ export async function saveTextRetentionAction(tenantId: string, days: unknown): 
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     if (error instanceof ApiRequestError) {
-      if ((error.reason ?? error.code) === "mfa_required") return { ok: false, error: "mfa" };
+      if (error.code === "mfa_required" || error.reason === "mfa_required") return { ok: false, error: "mfa" };
       if (error.status === 403) return { ok: false, error: "forbidden" };
       if (error.status === 422) return { ok: false, error: "invalid" };
     }

@@ -35,7 +35,6 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   // the saved steps, as the server read them just now: the ones whose time has gone by are never sent
   const tomorrow = addDays(today, 1);
   const open = saved.filter((s) => !s.past);
-  const gone = saved.length - open.length;
   const first = open[0] ?? null;
   const goes = (() => {
     if (kind === "fee_due") return t("msf.goes.fee", { time: times[times.length - 1] ?? "" });

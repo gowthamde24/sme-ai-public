@@ -214,7 +214,7 @@ export async function CampaignPage({ accessToken, tenantId, tenant, pack, campai
   // ONE address for a message to parents (a school): under Messages to parents, with its own back link and title; any other campaign stays under Campaigns
   if (hasModule(pack, "programmes")) {
     const notice = MESSAGE_FORM_KINDS().includes(campaign.kind);
-    const query = [["tab", pick(raw.tab)], ["after", pick(raw.after)]].filter(([, v]) => typeof v === "string" && /^[a-z0-9]+$/i.test(v)).map(([k, v]) => `${k}=${v}`).join("&");
+    const query = [["tab", pick(raw.tab)], ["after", pick(raw.after)], ["saved", pick(raw.saved)], ["back", pick(raw.back)]].filter(([, v]) => typeof v === "string" && /^[a-z0-9]+$/i.test(v)).map(([k, v]) => `${k}=${v}`).join("&");
     if (section === "campaigns" && notice) redirect(`${base}/announcements/${campaignId}${query ? `?${query}` : ""}`);
     if (section === "announcements" && !notice) redirect(`${base}/campaigns/${campaignId}${query ? `?${query}` : ""}`);
   }

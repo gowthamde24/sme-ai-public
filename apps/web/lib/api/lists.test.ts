@@ -36,6 +36,8 @@ describe("lists: C1's answers, checked", () => {
   });
   it("a refusal is a closed word and the fields it names; anything else is 'unavailable'", () => {
     expect(refusalOf(new ApiRequestError(409, "list_limit", "x"))).toEqual({ ok: false, error: "list_limit" });
+    expect(refusalOf(new ApiRequestError(403, "mfa_required", "x", "second_factor"))).toEqual({ ok: false, error: "step_up_required" }); // (the second factor is not "forbidden")
+    expect(refusalOf(new ApiRequestError(403, "mfa_required", "x"))).toEqual({ ok: false, error: "step_up_required" });
     expect(refusalOf(new ApiRequestError(409, "conflict", "x", "one_default_price", undefined, undefined, { fields: ["retail"] } as never))).toEqual({ ok: false, error: "one_default_price", fields: ["retail"] });
     expect(refusalOf(new ApiRequestError(403, "weird", "x"))).toEqual({ ok: false, error: "forbidden" });
     expect(refusalOf(new Error("boom"))).toEqual({ ok: false, error: "unavailable" });

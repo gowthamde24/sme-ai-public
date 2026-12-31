@@ -38,6 +38,8 @@ describe("Save: What it may do on its own", () => {
   it("each refusal is a closed word: the second factor, 'not saved yet' (nothing written), forbidden, invalid", async () => {
     h.put.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
     expect(await saveAutonomyAction(T, "routine")).toEqual({ ok: false, error: "mfa" });
+    h.put.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x", "second_factor")); // (what the API really sends: the reason is second_factor)
+    expect(await saveAutonomyAction(T, "routine")).toEqual({ ok: false, error: "mfa" });
     h.put.mockRejectedValueOnce(new ApiRequestError(409, "not_saved", "x"));
     expect(await saveAutonomyAction(T, "routine")).toEqual({ ok: false, error: "not_saved" });
     h.put.mockRejectedValueOnce(new ApiRequestError(403, "forbidden", "x"));
