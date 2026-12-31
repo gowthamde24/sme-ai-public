@@ -8,12 +8,11 @@ import { pageMain } from "@/components/v2/app/ui";
 import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
-import { getBillingAccess } from "@/lib/api/billing-access";
 import { getCampaign } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
-import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
+import { billingAccessOnce, schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { CampaignFormPage } from "../../campaigns/pages";
 import { campaignContext } from "../../campaigns/prelude";
@@ -47,7 +46,7 @@ export default async function NewAnnouncementRoute({ params, searchParams }: Pag
   }
   const words = wordsFor(lang, ["msf.", "msg.title", "msg.back", "msg.real.off"], ["today.err.generic", "camp.err.invalid"]);
   // a real business is told BEFORE it fills in the form that sending to real parents is not available yet (a demo business runs the whole way, simulated)
-  const access = await getBillingAccess(got.ctx.accessToken, tenantId).catch(() => null);
+  const access = await billingAccessOnce(got.ctx.accessToken, tenantId).catch(() => null);
   const realOff = access?.demo === false;
   return (
     <main className={pageMain} lang={lang}>
