@@ -10,8 +10,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`NEXT_REDIRECT:${to}`); } }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", email: "e@example.test", accessToken: "tok" }) }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
-vi.mock("@/lib/api/campaigns", async (orig) => ({ ...(await orig<typeof import("@/lib/api/campaigns")>()), putCampaign: (...a: unknown[]) => api.put(...a), addRecipientsFromLedger: (...a: unknown[]) => api.ledger(...a), getCampaign: (...a: unknown[]) => api.get(...a), clearRecipients: (...a: unknown[]) => api.clear(...a) }));
-vi.mock("../campaigns/actions", () => ({ campaignStateAction: (...a: unknown[]) => api.state(...a), approveCampaignAction: (...a: unknown[]) => api.approve(...a) }));
+vi.mock("@/lib/api/campaigns", async (orig) => ({ ...(await orig<typeof import("@/lib/api/campaigns")>()), putCampaign: (...a: unknown[]) => api.put(...a), addRecipientsFromLedger: (...a: unknown[]) => api.ledger(...a), getCampaign: (...a: unknown[]) => api.get(...a), clearRecipients: (...a: unknown[]) => api.clear(...a), approveCampaign: (...a: unknown[]) => api.approve(...a) }));
+vi.mock("../campaigns/actions", () => ({ campaignStateAction: (...a: unknown[]) => api.state(...a) }));
 vi.mock("@/lib/api/education", async (orig) => ({ ...(await orig<typeof import("@/lib/api/education")>()), listProgrammes: (...a: unknown[]) => api.programmes(...a), putAnnouncementAudience: (...a: unknown[]) => api.audience(...a) }));
 
 import { approveMessageAction, prepareMessageAction, stopMessageAction } from "./message-actions";
@@ -29,7 +29,7 @@ beforeEach(() => {
   api.get.mockRejectedValue(new ApiRequestError(404, "not_found", "x")); // (a new draft: nothing there yet)
   api.clear.mockResolvedValue(undefined);
   api.state.mockResolvedValue({ ok: true });
-  api.approve.mockResolvedValue({ ok: true, planned: 2, past: 0, sendingOn: true });
+  api.approve.mockResolvedValue({ planned_steps: 2, past_steps: 0, sending_on: true });
   vi.stubEnv("SCHOOL_MESSAGES_SCREENS", "1");
   api.put.mockResolvedValue({ campaign: parseCampaign(CAMPAIGN_JSON), created: true, back_to_draft: false });
   api.audience.mockResolvedValue({ added: 31, skipped: [{ row: 1, reason: "no_phone" }, { row: 2, reason: "no_phone" }], recipients: 31 });
@@ -142,7 +142,7 @@ describe("Check and send makes the message on the server, from the answers", () 
     const SHA = "b".repeat(64);
     api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "group", group_id: G5A, date: "2027-01-05" } });
     expect(await approveMessageAction(T, CAMPAIGN, SHA)).toMatchObject({ ok: true, planned: 2 });
-    expect(api.approve).toHaveBeenLastCalledWith(T, CAMPAIGN, SHA);
+    expect(api.approve).toHaveBeenLastCalledWith("tok", T, CAMPAIGN, SHA);
     api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "all", date: "2027-01-05" } });
     expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(true);
     api.get.mockResolvedValue({ status: "draft", kind: "fee_due", audience_filter: { due_from: "2027-01-01", due_to: "2028-01-01" } });
@@ -155,6 +155,14 @@ describe("Check and send makes the message on the server, from the answers", () 
     vi.stubEnv("SCHOOL_MESSAGES_SCREENS", "");
     api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "all" } });
     expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(false);
+    expect(api.approve).not.toHaveBeenCalled();
+  });
+  it("a class list that cannot be read says 'try again' (not 'choose it again'); an ended session goes to sign-in; the screens' own approval does not need the old campaign page", async () => {
+    api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "programme", programme_id: P5 } });
+    api.programmes.mockRejectedValueOnce(new Error("down"));
+    expect(await approveMessageAction(T, CAMPAIGN, "c".repeat(64))).toMatchObject({ ok: false, error: expect.stringContaining("Please try again") });
+    api.programmes.mockRejectedValueOnce(new (await import("@/lib/api/client")).ApiAuthError("expired"));
+    await expect(approveMessageAction(T, CAMPAIGN, "c".repeat(64))).rejects.toThrow("NEXT_REDIRECT:/login");
     expect(api.approve).not.toHaveBeenCalled();
   });
   it("Stop this message cancels the campaign, nothing else", async () => {

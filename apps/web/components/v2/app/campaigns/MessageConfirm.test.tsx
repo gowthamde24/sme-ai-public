@@ -16,7 +16,7 @@ const dict = app as unknown as Record<string, Record<string, string>>;
 const WORDS: Record<string, string> = { ...Object.fromEntries(Object.entries(dict).filter(([k]) => /^(msf\.|msg\.|camp\.|today\.err\.)/.test(k)).map(([k, v]) => [k, v.en])), "vi.lang.code": "en" };
 const SAVED = [{ day: "2027-01-02", time: "10:00", past: false }, { day: "2027-01-04", time: "09:00", past: false }];
 const draw = (over: Partial<React.ComponentProps<typeof MessageConfirm>> = {}) =>
-  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" toUnknown={false} realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
+  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
 afterEach(() => { cleanup(); push.mockClear(); refresh.mockClear(); sessionStorage.clear(); });
 
 describe("the page before a message goes", () => {
@@ -113,9 +113,13 @@ describe("the page before a message goes", () => {
     expect(document.body.textContent).not.toMatch(/will wait/);
   });
   it("a saved audience that cannot be shown says so and Send waits (never 'The whole school' by guess)", () => {
-    draw({ toUnknown: true });
+    draw({ toProblem: "gone" });
     expect(document.querySelector("[data-part=to]")).toHaveTextContent("The class can't be shown. Press Change and choose it again.");
     expect(document.querySelector("[data-part=to]")).not.toHaveTextContent("The whole school");
+    expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+    cleanup();
+    draw({ toProblem: "retry" }); // (the class list could not be read: it may be a slow moment)
+    expect(document.querySelector("[data-part=to]")).toHaveTextContent("Please try again.");
     expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
   });
   it("Send waits for the check of the names: 'We are still checking the names…'; it opens when the check answers, or after 8 seconds with 'We could not check every name'", async () => {

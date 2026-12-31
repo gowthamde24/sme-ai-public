@@ -35,7 +35,7 @@ export const hasBraces = (text: string): boolean => /[{}]/.test(text);
  */
 /** Case endings that make a name a different spelling of itself (Ravi + ki = రవికి): a name plus one of these is still that name. వారం (Sunday) is not one. */
 const TELUGU_ENDINGS = ["గారిని", "గారికి", "గారు", "గారి", "తోనే", "తో", "లోనే", "లో", "యొక్క", "ని", "ను", "కి", "కు", "ది", "దే", "ఏ"].join("|");
-const KANNADA_ENDINGS = ["ಅವರಿಗೆ", "ಅವರನ್ನು", "ಅವರು", "ಅವರ", "ಅನ್ನು", "ಇಂದ", "ಜೊತೆ", "ಗೆ", "ನು", "ನ", "ರ"].join("|");
+const KANNADA_ENDINGS = ["ಅವರಿಗೆ", "ಅವರನ್ನು", "ಅವರು", "ಅವರ", "ಯನ್ನು", "ಯಿಂದ", "ನನ್ನು", "ನಿಗೆ", "ಅನ್ನು", "ಇಂದ", "ಜೊತೆ", "ಗೆ", "ನು", "ನ", "ಯ", "ರ"].join("|");
 export function mentionsChildName(text: string, names: readonly string[]): boolean {
   const lower = text.toLowerCase();
   return names.some((raw) => {

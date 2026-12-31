@@ -49,7 +49,7 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
   const anchor = preview.first_due;
   const saved = campaign.kind === "fee_due" || !anchor ? [] : campaign.steps.map((s) => ({ day: addDays(anchor, s.offset_days), time: s.time })).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).map((s) => ({ ...s, past: s.day < nowIst.day || (s.day === nowIst.day && Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)) <= nowIst.minutes) }));
   // WHO gets it is read from what was SAVED (the campaign's own audience, by id, against the school's class list), never from the browser or the name
-  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch(() => null);
+  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch((e: unknown) => (e instanceof ApiAuthError ? redirect("/login") : null));
   const to = campaign.kind === "fee_due" ? ({ kind: "all" } as const) : audienceTo(campaign.audience_filter, programmes ?? []);
   // "Is this about one child?" streams in behind the page (it reads the students page by page): only a warning
   const scope = to.kind === "class" ? { programmeId: to.programmeId, ...(to.groupId ? { groupId: to.groupId } : {}) } : to.kind === "all" && campaign.kind !== "fee_due" ? {} : null;
@@ -71,7 +71,7 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
         issues={preview.issues.map((i) => preview.issue_text[i] ?? i)}
         demo={access?.demo === true}
         toClass={to.kind === "class" ? to.name : ""}
-        toUnknown={to.kind === "unknown"}
+        toProblem={to.kind === "unknown" ? (programmes === null ? "retry" : "gone") : null}
         nameCheck={scope !== null}
         nameNote={scope ? <Suspense fallback={null}><NameNote accessToken={accessToken} tenantId={tenantId} scope={scope} text={campaign.message_text} /></Suspense> : null}
         realOff={access?.demo === false}

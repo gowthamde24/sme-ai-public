@@ -8,13 +8,13 @@ import { addDays, check, compose, indiaClock, nameOf, plan, whenProblem, type Fi
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { addRecipientsFromLedger, clearRecipients, getCampaign, putCampaign } from "@/lib/api/campaigns";
+import { addRecipientsFromLedger, approveCampaign, clearRecipients, getCampaign, putCampaign } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes, putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
 import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
-import { approveCampaignAction, campaignStateAction } from "../campaigns/actions";
+import { campaignStateAction } from "../campaigns/actions";
 import { campaignRefusalOf } from "../campaigns/campaign-refusals";
 
 const KINDS: readonly MessageKind[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
@@ -111,12 +111,29 @@ export async function approveMessageAction(tenantId: string, campaignId: string,
     const campaign = await getCampaign(user.accessToken, tenantId, campaignId);
     if (campaign.status !== "draft" || !KINDS.includes(campaign.kind as MessageKind)) return { ok: false, error: t("camp.err.invalid") };
     if (campaign.kind !== "fee_due") {
-      const programmes = await listProgrammes(user.accessToken, tenantId).catch(() => []);
-      if (audienceTo(campaign.audience_filter, programmes).kind === "unknown") return { ok: false, error: t("msf.c.class.unknown") };
+      // a class list that cannot be read is "try again" (it may be only a slow moment); an id that is not in it is "choose it again"
+      const programmes = await listProgrammes(user.accessToken, tenantId).catch((e: unknown) => { if (e instanceof ApiAuthError) throw e; return null; });
+      const to = audienceTo(campaign.audience_filter, programmes ?? []);
+      if (to.kind === "unknown") return { ok: false, error: t(programmes === null ? "msf.c.class.retry" : "msf.c.class.unknown") };
     }
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     return { ok: false, error: t("today.err.generic") };
   }
-  return approveCampaignAction(tenantId, campaignId, samplesSha256);
+  if (typeof samplesSha256 !== "string" || !/^[0-9a-f]{64}$/.test(samplesSha256)) return { ok: false, error: t("camp.err.invalid") };
+  try {
+    const out = await approveCampaign(user.accessToken, tenantId, campaignId, samplesSha256);
+    revalidatePath(`/app/tenants/${tenantId}/campaigns`);
+    revalidatePath(`/app/tenants/${tenantId}/campaigns/${campaignId}`);
+    revalidatePath(`/app/tenants/${tenantId}/announcements`);
+    return { ok: true, planned: out.planned_steps, past: out.past_steps, sendingOn: out.sending_on };
+  } catch (error) {
+    try {
+      const r = campaignRefusalOf(error);
+      return { ok: false, error: t(r.key as "today.err.generic"), ...(r.mfa ? { mfa: true } : {}), ...(r.changed ? { changed: true } : {}) };
+    } catch (e) {
+      if (e instanceof ApiAuthError) redirect("/login");
+      throw e;
+    }
+  }
 }

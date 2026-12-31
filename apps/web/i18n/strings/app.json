@@ -188080,5 +188080,27 @@
    "hi": "draft",
    "kn": "draft"
   }
+ },
+ "camp.err.usenew": {
+  "en": "This message is checked and sent from Messages to parents. Open it there.",
+  "te": "ఈ మెసేజ్‌ని Messages to parents నుంచి చెక్ చేసి పంపాలి. అక్కడ తెరవండి.",
+  "hi": "इस मैसेज को Messages to parents से जाँचकर भेजा जाता है। वहीं खोलिए।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು Messages to parents ನಿಂದ ಪರಿಶೀಲಿಸಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಅಲ್ಲೇ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.class.retry": {
+  "en": "We could not read the school's classes just now. Please try again.",
+  "te": "ఇప్పుడు స్కూల్ క్లాసులను చదవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी स्कूल की क्लास पढ़ी नहीं जा सकीं। कृपया फिर कोशिश कीजिए।",
+  "kn": "ಈಗ ಸ್ಕೂಲ್ ಕ್ಲಾಸ್‌ಗಳನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
  }
 }

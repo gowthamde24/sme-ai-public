@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { parseApproved, parseCampaign } from "@/lib/api/campaigns";
+vi.mock("@/lib/packs/read", () => ({ readPackCached: (...a: unknown[]) => pack(...a) }));
+vi.mock("@/lib/screens/school-messages", () => ({ schoolMessagesEnabled: (...a: unknown[]) => enabled(...a) }));
 import { APPROVED_JSON, CAMPAIGN, CAMPAIGN_JSON, RECIPIENT, SHA } from "@/lib/api/campaigns-fixtures";
 
-const api = { put: vi.fn(), ledger: vi.fn(), add: vi.fn(), clear: vi.fn(), remove: vi.fn(), approve: vi.fn(), state: vi.fn(), outcome: vi.fn(), connect: vi.fn() };
+const api = { put: vi.fn(), ledger: vi.fn(), add: vi.fn(), clear: vi.fn(), remove: vi.fn(), approve: vi.fn(), state: vi.fn(), outcome: vi.fn(), connect: vi.fn(), get: vi.fn() };
+const pack = vi.fn();
+const enabled = vi.fn();
 const revalidatePath = vi.fn();
 const redirectMock = vi.fn((to: string) => {
   throw new Error(`NEXT_REDIRECT:${to}`);
@@ -21,6 +25,7 @@ vi.mock("@/lib/api/campaigns", async (importOriginal) => ({
   clearRecipients: (...a: unknown[]) => api.clear(...a),
   removeRecipient: (...a: unknown[]) => api.remove(...a),
   approveCampaign: (...a: unknown[]) => api.approve(...a),
+  getCampaign: (...a: unknown[]) => api.get(...a),
   setCampaignState: (...a: unknown[]) => api.state(...a),
   recordOutcome: (...a: unknown[]) => api.outcome(...a),
   connectCall: (...a: unknown[]) => api.connect(...a),
@@ -91,6 +96,32 @@ describe("the people of a campaign", () => {
     expect(await clearRecipientsAction(T, CAMPAIGN)).toEqual({ ok: true, removed: 4 });
     expect(await removeRecipientAction(T, CAMPAIGN, RECIPIENT)).toEqual({ ok: true });
     expect(await removeRecipientAction(T, CAMPAIGN, "x")).toMatchObject({ ok: false });
+  });
+});
+
+describe("an old tab or the old campaign page cannot approve a school message that the check page looks after", () => {
+  beforeEach(() => { api.get.mockReset(); pack.mockReset(); enabled.mockReset(); api.approve.mockReset(); });
+  it("refused when the screens are on for this school; nothing is approved", async () => {
+    api.get.mockResolvedValue({ kind: "exam", status: "draft" });
+    pack.mockResolvedValue({ modules: ["programmes"] });
+    enabled.mockResolvedValue(true);
+    expect(await approveCampaignAction(T, CAMPAIGN, SHA)).toEqual({ ok: false, error: expect.stringContaining("Messages to parents") });
+    expect(api.approve).not.toHaveBeenCalled();
+  });
+  it("still approved: screens off for this business, a business that is not a school, an offer, a campaign that cannot be read", async () => {
+    api.approve.mockResolvedValue(parseApproved(APPROVED_JSON));
+    api.get.mockResolvedValue({ kind: "exam", status: "draft" });
+    pack.mockResolvedValue({ modules: ["programmes"] });
+    enabled.mockResolvedValue(false);
+    expect((await approveCampaignAction(T, CAMPAIGN, SHA)).ok).toBe(true);
+    enabled.mockResolvedValue(true);
+    pack.mockResolvedValue({ modules: ["materials"] });
+    expect((await approveCampaignAction(T, CAMPAIGN, SHA)).ok).toBe(true);
+    pack.mockResolvedValue({ modules: ["programmes"] });
+    api.get.mockResolvedValue({ kind: "offer", status: "draft" });
+    expect((await approveCampaignAction(T, CAMPAIGN, SHA)).ok).toBe(true);
+    api.get.mockRejectedValue(new Error("down"));
+    expect((await approveCampaignAction(T, CAMPAIGN, SHA)).ok).toBe(true);
   });
 });
 

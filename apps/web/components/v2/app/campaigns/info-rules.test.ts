@@ -45,7 +45,8 @@ describe("a text that seems to name one child is only a warning", () => {
     expect(mentionsChildName("రవికి ఈ మెసేజ్", ["రవి"])).toBe(true);
     expect(mentionsChildName("రవిని పంపండి", ["రవి"])).toBe(true);
     expect(mentionsChildName("ರವಿಗೆ ಹೇಳಿ", ["ರವಿ"])).toBe(true);
-    expect(mentionsChildName("ರವಿಯನ್ನು ಕರೆಯಿರಿ", ["ರವಿ"])).toBe(false); // (a stem change we do not guess)
+    for (const w of ["ರವಿಯನ್ನು ಕರೆಯಿರಿ", "ರವಿಯಿಂದ ಹೇಳಿ", "ರವಿಯ ಅಮ್ಮ", "ರವಿಗೆ ಹೇಳಿ"]) expect(mentionsChildName(w, ["ರವಿ"]), w).toBe(true);
+    for (const w of ["ಕಾರ್ತಿಕನಿಗೆ ಹೇಳಿ", "ಕಾರ್ತಿಕನನ್ನು ಕರೆಯಿರಿ"]) expect(mentionsChildName(w, ["ಕಾರ್ತಿಕ"]), w).toBe(true); // (a name ending in ಕ takes ನಿಗೆ / ನನ್ನು)
     expect(mentionsChildName("రవివారం సెలవు", ["రవి"])).toBe(false);
     expect(mentionsChildName("ರವಿವಾರ ರಜೆ", ["ರವಿ"])).toBe(false);
   });
