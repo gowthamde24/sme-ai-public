@@ -222,7 +222,7 @@ export function plan(kind: MessageKind, f: Fields, when: When, nowIst: { day: st
 /**
  * What is wrong with WHEN, in words the person can fix: "past" (the chosen day and time have gone by), "after" (it would go after the day it is about: an event on the 10th cannot be told on the 11th). Null = fine. A fee reminder counts from each parent's own due day: nothing to check.
  */
-export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | "late" | null {
+export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | "late" | "started" | null {
   if (kind === "fee_due") return null;
   const p = plan(kind, f, when, nowIst);
   if (!p) return null;
@@ -232,7 +232,14 @@ export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { 
   const lastDay = kind === "exam" || kind === "holiday" ? f.last || f.first : f.first;
   if (lastDay !== "" && p.firstDay > lastDay) return "after";
   // an event or meeting on the first day itself: the message must go BEFORE it starts (messages wait for 9 am: 'now' at 21:00 for 08:00 tomorrow would go at 9 am, after the start)
-  if ((kind === "event" || kind === "ptm") && f.first !== "" && p.firstDay === f.first && TIME.test(f.time) && p.firstTime >= f.time) return "late";
+  if ((kind === "event" || kind === "ptm") && f.first !== "" && TIME.test(f.time)) {
+    // the moment asked for (before the quiet hours move it): on the event day at or after its start = it has simply started; only the wait for 9 am pushing it past the start = 'late'
+    const rawDay = when.mode === "now" ? nowIst.day : when.day;
+    const rawMin = when.mode === "now" ? nowIst.minutes + 15 : Number(when.time.slice(0, 2)) * 60 + Number(when.time.slice(3, 5));
+    const startMin = Number(f.time.slice(0, 2)) * 60 + Number(f.time.slice(3, 5));
+    if (rawDay === f.first && rawMin >= startMin) return "started";
+    if (p.firstDay === f.first && p.firstTime >= f.time) return "late";
+  }
   return null;
 }
 
