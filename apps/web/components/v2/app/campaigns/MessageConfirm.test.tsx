@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import app from "@/i18n/strings/app.json";
@@ -9,13 +9,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 import { MessageConfirm } from "./MessageConfirm";
 import { MessageResult } from "./MessageResult";
+import { NAME_CHECK_WAIT_MS, NameCheckDone } from "./name-check";
 
 /** The REAL words of the app (every msf., msg., camp. and today.err. word, English): a word a screen needs that is not among them would show as a raw key, so these tests never add a word of their own. */
 const dict = app as unknown as Record<string, Record<string, string>>;
 const WORDS: Record<string, string> = { ...Object.fromEntries(Object.entries(dict).filter(([k]) => /^(msf\.|msg\.|camp\.|today\.err\.)/.test(k)).map(([k, v]) => [k, v.en])), "vi.lang.code": "en" };
 const SAVED = [{ day: "2027-01-02", time: "10:00", past: false }, { day: "2027-01-04", time: "09:00", past: false }];
 const draw = (over: Partial<React.ComponentProps<typeof MessageConfirm>> = {}) =>
-  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" toUnknown={false} warnName={false} namePartial={false} realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
+  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
 afterEach(() => { cleanup(); push.mockClear(); refresh.mockClear(); sessionStorage.clear(); });
 
 describe("the page before a message goes", () => {
@@ -102,7 +103,7 @@ describe("the page before a message goes", () => {
     expect(document.querySelector("[data-part=first-gone]")).toBeNull();
     expect(document.querySelector("[data-part=name-warning]")).toBeNull();
     cleanup();
-    draw({ warnName: true });
+    draw({ nameNote: <p role="note" data-part="name-warning">{WORDS["msf.c.name.warn"]}</p> }); // (the page streams its own note in this place)
     expect(document.querySelector("[data-part=name-warning]")).toHaveTextContent("Is this about one child? This goes to every parent of the class.");
     expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled(); // (only a warning)
     cleanup();
@@ -112,10 +113,35 @@ describe("the page before a message goes", () => {
     expect(document.body.textContent).not.toMatch(/will wait/);
   });
   it("a saved audience that cannot be shown says so and Send waits (never 'The whole school' by guess)", () => {
-    draw({ toUnknown: true });
+    draw({ toProblem: "gone" });
     expect(document.querySelector("[data-part=to]")).toHaveTextContent("The class can't be shown. Press Change and choose it again.");
     expect(document.querySelector("[data-part=to]")).not.toHaveTextContent("The whole school");
     expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+    cleanup();
+    draw({ toProblem: "retry" }); // (the class list could not be read: it may be a slow moment)
+    expect(document.querySelector("[data-part=to]")).toHaveTextContent("Please try again.");
+    expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+  });
+  it("Send waits for the check of the names: 'We are still checking the names…'; it opens when the check answers, or after 8 seconds with 'We could not check every name'", async () => {
+    vi.useFakeTimers();
+    try {
+      draw({ nameCheck: true, nameNote: null });
+      expect(document.querySelector("[data-part=name-checking]")).toHaveTextContent("We are still checking the names…");
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+      act(() => { vi.advanceTimersByTime(NAME_CHECK_WAIT_MS - 100); });
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled();
+      expect(document.querySelector("[data-part=name-checking]")).toBeNull();
+      expect(document.querySelector("[data-part=name-unchecked]")).toHaveTextContent("We could not check every name");
+      cleanup();
+      draw({ nameCheck: true, nameNote: <NameCheckDone /> }); // (the streamed note answered: nothing to say, Send opens at once)
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled();
+      expect(document.querySelector("[data-part=name-checking]")).toBeNull();
+      expect(document.querySelector("[data-part=name-unchecked]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("no second back link on this page (the app's own back button is the one)", () => {
     draw();

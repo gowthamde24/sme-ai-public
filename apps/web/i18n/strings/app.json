@@ -188016,10 +188016,10 @@
   }
  },
  "msf.c.name.partial": {
-  "en": "We could not check every student's name against this message (a big school). Please read it once more.",
-  "te": "ఈ మెసేజ్‌ని ప్రతి స్టూడెంట్ పేరుతో చెక్ చేయలేకపోయాం (పెద్ద స్కూల్). దయచేసి ఒకసారి చదవండి.",
-  "hi": "इस मैसेज को हर स्टूडेंट के नाम से जाँचा नहीं जा सका (बड़ा स्कूल)। कृपया एक बार पढ़ लीजिए।",
-  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು ಪ್ರತಿ ಸ್ಟೂಡೆಂಟ್ ಹೆಸರಿನೊಂದಿಗೆ ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ (ದೊಡ್ಡ ಸ್ಕೂಲ್). ದಯವಿಟ್ಟು ಒಮ್ಮೆ ಓದಿ.",
+  "en": "We could not check every name against this message (a big school, or a slow answer). Please read it once more.",
+  "te": "ఈ మెసేజ్‌ని ప్రతి పేరుతో చెక్ చేయలేకపోయాం (పెద్ద స్కూల్, లేదా ఆలస్యం). దయచేసి ఒకసారి చదవండి.",
+  "hi": "इस मैसेज को हर नाम से जाँचा नहीं जा सका (बड़ा स्कूल, या देर)। कृपया एक बार पढ़ लीजिए।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು ಎಲ್ಲಾ ಹೆಸರುಗಳೊಂದಿಗೆ ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ (ದೊಡ್ಡ ಸ್ಕೂಲ್, ಅಥವಾ ತಡ). ದಯವಿಟ್ಟು ಒಮ್ಮೆ ಓದಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",
@@ -188031,6 +188031,72 @@
   "te": "ఇది ఈ రోజే మొదలైంది, కాబట్టి ఈ మెసేజ్ ఆలస్యంగా వెళ్తుంది. ముందు రోజు ఎంచుకోండి.",
   "hi": "यह आज शुरू हो चुका है, इसलिए यह मैसेज देर से जाएगा। पहले का दिन चुनिए।",
   "kn": "ಇದು ಇವತ್ತೇ ಶುರುವಾಗಿದೆ, ಆದ್ದರಿಂದ ಈ ಮೆಸೇಜ್ ತಡವಾಗಿ ಹೋಗುತ್ತದೆ. ಮೊದಲಿನ ದಿನ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "emp.err.mfa_required": {
+  "en": "Enter your authenticator code first: sign in again with the code, then press the button again.",
+  "te": "ముందు మీ authenticator కోడ్ ఇవ్వండి: కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, బటన్ మళ్లీ నొక్కండి.",
+  "hi": "पहले अपना authenticator कोड दीजिए: कोड से फिर साइन इन कीजिए, फिर बटन दोबारा दबाइए।",
+  "kn": "ಮೊದಲು ನಿಮ್ಮ authenticator ಕೋಡ್ ಕೊಡಿ: ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಬಟನ್ ಮತ್ತೆ ಒತ್ತಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.err.afterstart": {
+  "en": "This would go after it has started. Choose a time before it starts.",
+  "te": "ఇది మొదలైన తర్వాత వెళ్తుంది. మొదలయ్యే ముందు సమయం ఎంచుకోండి.",
+  "hi": "यह शुरू होने के बाद जाएगा। शुरू होने से पहले का समय चुनिए।",
+  "kn": "ಇದು ಶುರುವಾದ ನಂತರ ಹೋಗುತ್ತದೆ. ಶುರುವಾಗುವ ಮೊದಲಿನ ಸಮಯ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "asg.err.mfa_required": {
+  "en": "Nothing was changed. Enter your authenticator code first: sign in again with the code, then choose again.",
+  "te": "ఏమీ మారలేదు. ముందు మీ authenticator కోడ్ ఇవ్వండి: కోడ్‌తో మళ్లీ సైన్ ఇన్ చేసి, మళ్లీ ఎంచుకోండి.",
+  "hi": "कुछ नहीं बदला। पहले अपना authenticator कोड दीजिए: कोड से फिर साइन इन कीजिए, फिर दोबारा चुनिए।",
+  "kn": "ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಮೊದಲು ನಿಮ್ಮ authenticator ಕೋಡ್ ಕೊಡಿ: ಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ, ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.name.checking": {
+  "en": "We are still checking the names…",
+  "te": "పేర్లు ఇంకా చెక్ చేస్తున్నాం…",
+  "hi": "हम अभी नाम जाँच रहे हैं…",
+  "kn": "ನಾವು ಇನ್ನೂ ಹೆಸರುಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ…",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "camp.err.usenew": {
+  "en": "This message is checked and sent from Messages to parents. Open it there.",
+  "te": "ఈ మెసేజ్‌ని Messages to parents నుంచి చెక్ చేసి పంపాలి. అక్కడ తెరవండి.",
+  "hi": "इस मैसेज को Messages to parents से जाँचकर भेजा जाता है। वहीं खोलिए।",
+  "kn": "ಈ ಮೆಸೇಜ್ ಅನ್ನು Messages to parents ನಿಂದ ಪರಿಶೀಲಿಸಿ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಅಲ್ಲೇ ತೆರೆಯಿರಿ.",
+  "status": {
+   "te": "draft",
+   "hi": "draft",
+   "kn": "draft"
+  }
+ },
+ "msf.c.class.retry": {
+  "en": "We could not read the school's classes just now. Please try again.",
+  "te": "ఇప్పుడు స్కూల్ క్లాసులను చదవలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.",
+  "hi": "अभी स्कूल की क्लास पढ़ी नहीं जा सकीं। कृपया फिर कोशिश कीजिए।",
+  "kn": "ಈಗ ಸ್ಕೂಲ್ ಕ್ಲಾಸ್‌ಗಳನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "status": {
    "te": "draft",
    "hi": "draft",

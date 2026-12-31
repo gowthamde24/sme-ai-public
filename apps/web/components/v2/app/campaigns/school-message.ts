@@ -222,7 +222,7 @@ export function plan(kind: MessageKind, f: Fields, when: When, nowIst: { day: st
 /**
  * What is wrong with WHEN, in words the person can fix: "past" (the chosen day and time have gone by), "after" (it would go after the day it is about: an event on the 10th cannot be told on the 11th). Null = fine. A fee reminder counts from each parent's own due day: nothing to check.
  */
-export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | "late" | "started" | null {
+export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { day: string; minutes: number }): "past" | "after" | "late" | "started" | "afterstart" | null {
   if (kind === "fee_due") return null;
   const p = plan(kind, f, when, nowIst);
   if (!p) return null;
@@ -237,7 +237,8 @@ export function whenProblem(kind: MessageKind, f: Fields, when: When, nowIst: { 
     const rawDay = when.mode === "now" ? nowIst.day : when.day;
     const rawMin = when.mode === "now" ? nowIst.minutes + 15 : Number(when.time.slice(0, 2)) * 60 + Number(when.time.slice(3, 5));
     const startMin = Number(f.time.slice(0, 2)) * 60 + Number(f.time.slice(3, 5));
-    if (rawDay === f.first && rawMin >= startMin) return "started";
+    // it has REALLY started (now is past its start) = "started"; the chosen time is only later than its start (it has not begun yet) = "afterstart"
+    if (rawDay === f.first && rawMin >= startMin) return nowIst.day === f.first && nowIst.minutes >= startMin ? "started" : "afterstart";
     if (p.firstDay === f.first && p.firstTime >= f.time) return "late";
   }
   return null;

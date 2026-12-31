@@ -46,6 +46,10 @@ describe("Who does it", () => {
     assign.mockResolvedValueOnce({ ok: false, error: "unconfirmed" });
     await press();
     expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm it was saved. Pressing Save again is safe");
+    assign.mockResolvedValueOnce({ ok: false, error: "mfa_required" });
+    await press();
+    expect(screen.getByRole("alert")).toHaveTextContent("Nothing was changed. Enter your authenticator code first"); // (the real words of the picker: it was refused BEFORE anything was saved)
+    expect(screen.getByRole("alert").textContent).not.toMatch(/could not confirm/i);
     assign.mockRejectedValueOnce(new Error("lost"));
     await press();
     expect(screen.getByRole("alert")).toHaveTextContent("We could not confirm it was saved.");

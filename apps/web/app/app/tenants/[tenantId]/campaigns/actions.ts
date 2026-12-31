@@ -10,12 +10,15 @@ import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError } from "@/lib/api/client";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import {
-  KINDS, LANGUAGES, MAX_PAISE, MAX_ROWS, OUTCOMES, addConsentedRecipients, addRecipients, addRecipientsFromLedger, approveCampaign, clearRecipients, connectCall, putCampaign, recordOutcome, removeRecipient, setCampaignState,
+  KINDS, LANGUAGES, getCampaign, MAX_PAISE, MAX_ROWS, OUTCOMES, addConsentedRecipients, addRecipients, addRecipientsFromLedger, approveCampaign, clearRecipients, connectCall, putCampaign, recordOutcome, removeRecipient, setCampaignState,
   type LedgerFilter, type Outcome, type RecipientRow,
 } from "@/lib/api/campaigns";
 import { putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
+import { hasModule } from "@/lib/packs/has";
+import { readPackCached } from "@/lib/packs/read";
 import { offerScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { campaignRefusalOf } from "./campaign-refusals";
 
@@ -23,6 +26,7 @@ type Failed = { ok: false; error: string; mfa?: boolean; changed?: boolean };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const validDay = (v: unknown): v is string => typeof v === "string" && DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const SCHOOL_MESSAGE_KINDS: readonly string[] = ["event", "exam", "holiday", "ptm", "info", "fee_due"];
 
 async function context() {
   const user = await requireUser();
@@ -145,6 +149,12 @@ export async function approveCampaignAction(tenantId: string, campaignId: string
   const { user, t } = await context();
   if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(campaignId) || typeof samplesSha256 !== "string" || !/^[0-9a-f]{64}$/.test(samplesSha256)) return { ok: false, error: t("camp.err.invalid") };
   try {
+    // a school's message is checked and sent from Messages to parents (its check page looks at who gets it, on the server, before it approves): an old tab or the old campaign page cannot go past that check
+    const campaign = await getCampaign(user.accessToken, tenantId, campaignId).catch((e: unknown) => { if (e instanceof ApiAuthError) throw e; return null; });
+    if (campaign && SCHOOL_MESSAGE_KINDS.includes(campaign.kind)) {
+      const pack = await readPackCached(user.accessToken, tenantId).catch(() => null);
+      if (hasModule(pack, "programmes") && (await schoolMessagesEnabled(user.accessToken, tenantId))) return { ok: false, error: t("camp.err.usenew") };
+    }
     const out = await approveCampaign(user.accessToken, tenantId, campaignId, samplesSha256);
     refresh(tenantId, campaignId);
     return { ok: true, planned: out.planned_steps, past: out.past_steps, sendingOn: out.sending_on };
