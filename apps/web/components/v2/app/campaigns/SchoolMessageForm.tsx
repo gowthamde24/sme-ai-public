@@ -186,8 +186,8 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
                   </div>
                 )}
                 <div className="flex flex-col gap-1">
-                  <label htmlFor="msf-time" className={label}>{t("msf.when.time")}</label>
-                  <input id="msf-time" type="time" value={when.time} onChange={(e) => setWhen((w) => ({ ...w, time: e.target.value }))} className={box} />
+                  <label htmlFor="msf-when-time" className={label}>{t("msf.when.time")}</label>
+                  <input id="msf-when-time" type="time" value={when.time} onChange={(e) => setWhen((w) => ({ ...w, time: e.target.value }))} className={box} />
                 </div>
               </div>
             ) : null}
