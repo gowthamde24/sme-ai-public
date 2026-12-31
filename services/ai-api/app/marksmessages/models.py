@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Kind = Literal["marks", "report_ready"]
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
-LogStatus = Literal["pending", "sent", "blocked", "failed"]
+LogStatus = Literal["pending", "sent", "blocked", "failed", "simulated"]   # simulated: a demo business (998898): nothing went out, no text kept
 Reason = Literal["suppressed", "consent_withdrawn", "erased", "provider_refused", "provider_unreachable"]
 # a problem with the FILE, never a copy of what the file says
 IssueCode = Literal[
@@ -75,6 +75,7 @@ class SendOut(_Out):
     blocked: int
     already_handled: int
     skipped: int
+    simulated: int = 0   # (998898) a demo business: what WOULD have gone out; nothing is sent and no text is kept
     # nothing is kept of the file: it was read for this request only
     file_kept: Literal[False] = False
 

@@ -38,6 +38,7 @@ DELIVERY: dict[str, Explain] = {
 }
 BLOCKED: dict[str, Explain] = {
     "no_inbound_window": ("It is a reply, and a reply goes only within 24 hours of the customer's own message.", "Send an approved template instead.", "send_template"),
+    "demo": ("This is a test business: nothing is sent to customers from it.", "Nothing to do: it never goes out.", "none"),
     "stopped": ("The customer asked us to stop. Nothing more is sent.", "Do not message them; they can write to you first.", "none"),
     "erased": ("The customer's record was erased. Nothing more is sent.", "Nothing to do.", "none"),
     "no_opt_in": ("The customer has not agreed to WhatsApp messages and has never written to us.", "Get their consent first (Contacts, consent), or wait for them to write.", "open_consent"),

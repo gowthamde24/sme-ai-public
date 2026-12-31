@@ -211,6 +211,8 @@ insert into exempt (tbl, why) values
   ('admin.access_requests', 'support asks the Owner for a visit: a staff reason and the answer (admin ledger, no client privilege, core, no module)'),
   ('public.ai_employees', 'the AI employees of a business: core for every business type (no module)'), ('public.ai_employee_voices', 'the voice each AI employee speaks each language with: core, no module'),
   ('public.sell_lists', 'what you sell, the named lists a business shapes itself: core for every business type (no module)'), ('public.sell_list_columns', 'the columns of a list: core, no module'), ('public.sell_list_rows', 'the items of a list: core, no module'), ('public.sell_list_imports', 'a remembered heading-to-column mapping of an import: core, no module'),
+  ('workspace.message_simulations', 'what a demo business would have sent (998898): written only by the campaign runner and marks_send_finish, which check their own modules'),
+  ('workspace.absent_batches', 'counts of finished absent batches (998898): written only by app.absent_close_batches'),
   ('workspace.price_saves', 'the repeat memory of the one save for prices (998865): core for every business type (no module)'),
   ('workspace.enquiry_not_asking', 'ids only: an enquiry that was a stop (998895): core for every business type, written by the intake (no module)'),
   ('public.sell_categories', 'the shop''s own categories of what it sells: core for every business type (no module)'),

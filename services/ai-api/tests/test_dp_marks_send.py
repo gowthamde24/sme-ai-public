@@ -423,3 +423,22 @@ def test_the_reader_is_pure_and_keeps_no_state_between_calls() -> None:
     assert first == second
     state = {k: v for k, v in vars(reader).items() if isinstance(v, (list, dict, set, bytearray)) and not k.startswith("__")}
     assert set(state) == {"ALIASES", "REQUIRED"}, "only the closed header words live at module level"
+
+
+# ------------------------------------------------------------------------------------------------ demo businesses simulate (998898)
+def test_a_demo_school_simulates_the_send_nothing_reaches_the_channel() -> None:
+    client, repo, sender, _ = world()
+    repo.demo = True
+    r = send(client)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["simulated"] == 2 and body["sent"] == 0 and sender.sent == 0, "nothing went to the channel"
+    finished = [x for c in repo.calls if c[0] == "finish" for x in c[1]]
+    assert finished and all(x["status"] == "simulated" for x in finished)
+
+
+def test_a_real_school_with_real_messages_off_hears_not_available_yet() -> None:
+    client, repo, sender, _ = world()
+    repo.real_flag = False
+    r = send(client)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "not_available_yet" and sender.sent == 0

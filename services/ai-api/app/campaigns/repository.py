@@ -12,7 +12,7 @@ import httpx
 
 from app.campaigns.errors import CampaignNotReadyError, CampaignStaleError, CampaignStateError
 from app.crm.repository import ContactSuppressedError
-from app.packs.errors import ModuleOffError
+from app.packs.errors import ModuleOffError, NotAvailableYetError
 from app.rpc_base import RpcClient
 
 
@@ -43,7 +43,7 @@ class PostgrestCampaignsRepository:
         self._rpc = RpcClient(
             rest_url,
             anon_key,
-            {"SM701": ModuleOffError, "SM801": CampaignStateError, "SM802": CampaignStaleError, "SM803": CampaignNotReadyError, "SM002": ContactSuppressedError},
+            {"SM701": ModuleOffError, "SM709": NotAvailableYetError, "SM801": CampaignStateError, "SM802": CampaignStaleError, "SM803": CampaignNotReadyError, "SM002": ContactSuppressedError},
             client=client,
         )
 
@@ -96,6 +96,11 @@ class PostgrestCampaignsRepository:
 
     def results(self, token: str, tenant_id: uuid.UUID, campaign_id: uuid.UUID) -> dict[str, Any]:
         return self._rpc.object(token, "campaign_results", self._ids(tenant_id, campaign_id))
+
+    def simulations(self, token: str, tenant_id: uuid.UUID, campaign_id: uuid.UUID | None, batch_id: uuid.UUID | None) -> list[dict[str, Any]]:
+        from app import simulations
+
+        return simulations.read(self._rpc, token, tenant_id, campaign_id, batch_id)
 
     def call_list(self, token: str, tenant_id: uuid.UUID, status: str, limit: int, after: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
         return self._rpc.array(

@@ -53,6 +53,7 @@ Reason = Literal[
     "wholesale",
     "other_unit",   # the customer asked for another unit or period than the saved price
     "changed",   # the shop's prices changed between reading and sending
+    "demo",   # a test business (demo): never sent, ended at once (migration 20261231998905)
 ]
 Flag = Literal["money", "commitment", "complaint"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=3000)]
@@ -89,6 +90,7 @@ REASON_TEXT: dict[str, str] = {
     "uncertain": "The assistant was not sure about it. A person decides.",
     "category_other": "It is not one of the kinds that go automatically. A person decides.",
     "no_inbound_window": "A reply is automatic only within 24 hours of the customer's own message.",
+    "demo": "Not sent: this is a test business. Nothing goes to customers from it.",
     "auto_off": "Automatic sending is switched off for this business. A person decides.",
     "switch_off": "Sending is switched off for the whole system.",
     "no_contact": "This lead has no contact to message.",

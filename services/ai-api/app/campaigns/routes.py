@@ -25,7 +25,7 @@ import base64
 import json
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Query
 
@@ -63,6 +63,7 @@ from app.campaigns.models import (
 from app.campaigns.repository import CampaignsRepository
 from app.crm.models import parse_uuid
 from app.errors import ApiError, not_found
+from app.simulations import SimulationOut, SimulationReader, SimulationsOut
 from app.tenancy.models import Role
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}", tags=["campaigns"])
@@ -252,6 +253,13 @@ def cancel(campaign_id: str, ctx: OwnerAdmin, runtime: RuntimeDep) -> CampaignOu
 @router.get("/campaigns/{campaign_id}/results", response_model=ResultsOut)
 def results(campaign_id: str, ctx: Reader, runtime: RuntimeDep) -> ResultsOut:
     return ResultsOut.model_validate(_repo(runtime).results(ctx.principal.token, ctx.tenant.id, _row_id(campaign_id)))
+
+
+@router.get("/campaigns/{campaign_id}/simulations", response_model=SimulationsOut)
+def simulations(campaign_id: str, ctx: Reader, runtime: RuntimeDep) -> SimulationsOut:
+    """(998898) what this campaign WOULD have sent, in a demo business (nothing was sent)."""
+    rows = cast(SimulationReader, _repo(runtime)).simulations(ctx.principal.token, ctx.tenant.id, _row_id(campaign_id), None)
+    return SimulationsOut(items=[SimulationOut.model_validate(r) for r in rows])
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------------ the call list

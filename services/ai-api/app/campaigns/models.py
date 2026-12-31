@@ -23,7 +23,7 @@ from pydantic import (
 
 from app.whatsapp.first_templates import offer_label_problem
 
-Kind = Literal["payment_due", "delivery_update", "fee_due", "event", "exam", "holiday", "offer"]
+Kind = Literal["payment_due", "delivery_update", "fee_due", "event", "exam", "holiday", "offer", "ptm", "info"]   # ptm, info: school messages (998898; real ones only with the platform flag, demo always simulated)
 Status = Literal["draft", "approved", "running", "paused", "done", "cancelled"]
 Language = Literal["en", "te", "hi", "kn", "ta", "ml", "mr"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -189,7 +189,7 @@ class RemovedOut(_Strict):
 class StepStateOut(_Strict):
     step_no: int
     scheduled_for: datetime
-    status: Literal["planned", "submitted", "skipped"]
+    status: Literal["planned", "submitted", "skipped", "simulated"]   # simulated: a demo business (998898), nothing was sent
     reason: str | None
 
 

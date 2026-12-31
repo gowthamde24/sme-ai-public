@@ -11,6 +11,7 @@ from typing import Any
 from pydantic import BaseModel
 from pydantic.json_schema import models_json_schema
 
+from app import simulations as sim
 from app.campaigns import models as c
 from app.dues import models as u
 from app.packs.contracts import _ts_type
@@ -37,6 +38,7 @@ RESPONSES: list[type[BaseModel]] = [
     c.CallItemOut,
     c.CallListOut,
     c.OutcomeRecordedOut,
+    sim.SimulationsOut,
     u.EntryRecordedOut,
     u.EntryVoidedOut,
     u.EntriesOut,
