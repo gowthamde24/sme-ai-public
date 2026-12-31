@@ -5,16 +5,16 @@ import { ApiRequestError } from "@/lib/api/client";
 import { CAMPAIGN, CAMPAIGN_JSON } from "@/lib/api/campaigns-fixtures";
 import { parseCampaign } from "@/lib/api/campaigns";
 
-const api = { put: vi.fn(), ledger: vi.fn(), audience: vi.fn(), programmes: vi.fn(), get: vi.fn(), clear: vi.fn(), state: vi.fn() };
+const api = { put: vi.fn(), ledger: vi.fn(), audience: vi.fn(), programmes: vi.fn(), get: vi.fn(), clear: vi.fn(), state: vi.fn(), approve: vi.fn() };
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`NEXT_REDIRECT:${to}`); } }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u", email: "e@example.test", accessToken: "tok" }) }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
 vi.mock("@/lib/api/campaigns", async (orig) => ({ ...(await orig<typeof import("@/lib/api/campaigns")>()), putCampaign: (...a: unknown[]) => api.put(...a), addRecipientsFromLedger: (...a: unknown[]) => api.ledger(...a), getCampaign: (...a: unknown[]) => api.get(...a), clearRecipients: (...a: unknown[]) => api.clear(...a) }));
-vi.mock("../campaigns/actions", () => ({ campaignStateAction: (...a: unknown[]) => api.state(...a) }));
+vi.mock("../campaigns/actions", () => ({ campaignStateAction: (...a: unknown[]) => api.state(...a), approveCampaignAction: (...a: unknown[]) => api.approve(...a) }));
 vi.mock("@/lib/api/education", async (orig) => ({ ...(await orig<typeof import("@/lib/api/education")>()), listProgrammes: (...a: unknown[]) => api.programmes(...a), putAnnouncementAudience: (...a: unknown[]) => api.audience(...a) }));
 
-import { prepareMessageAction, stopMessageAction } from "./message-actions";
+import { approveMessageAction, prepareMessageAction, stopMessageAction } from "./message-actions";
 
 const T = "22222222-2222-4222-8222-222222222222";
 const P5 = "bb000000-0000-4000-8000-000000000005";
@@ -29,6 +29,7 @@ beforeEach(() => {
   api.get.mockRejectedValue(new ApiRequestError(404, "not_found", "x")); // (a new draft: nothing there yet)
   api.clear.mockResolvedValue(undefined);
   api.state.mockResolvedValue({ ok: true });
+  api.approve.mockResolvedValue({ ok: true, planned: 2, past: 0, sendingOn: true });
   vi.stubEnv("SCHOOL_MESSAGES_SCREENS", "1");
   api.put.mockResolvedValue({ campaign: parseCampaign(CAMPAIGN_JSON), created: true, back_to_draft: false });
   api.audience.mockResolvedValue({ added: 31, skipped: [{ row: 1, reason: "no_phone" }, { row: 2, reason: "no_phone" }], recipients: 31 });
@@ -125,6 +126,36 @@ describe("Check and send makes the message on the server, from the answers", () 
     vi.setSystemTime(new Date("2026-12-31T02:30:00Z")); // 08:00 in India
     await prepareMessageAction(T, CAMPAIGN, { kind: "fee_due", fields: EMPTY, when: { mode: "day", day: "", time: "10:00", remind: false }, audience: { mode: "all", programmeId: "", groupId: "" } });
     expect(api.ledger).toHaveBeenLastCalledWith("tok", T, CAMPAIGN_JSON.id, { due_from: "2026-12-31", due_to: "2027-12-31", party: "student" });
+  });
+  it("approval looks at the saved audience on the SERVER too: a class that is gone, nothing saved or an unknown scope is refused and nothing is approved", async () => {
+    const SHA = "a".repeat(64);
+    const draft = (filter: unknown, kind = "exam") => api.get.mockResolvedValue({ status: "draft", kind, audience_filter: filter });
+    draft({ scope: "programme", programme_id: "bb000000-0000-4000-8000-0000000000ee" });
+    expect(await approveMessageAction(T, CAMPAIGN, SHA)).toMatchObject({ ok: false, error: expect.stringContaining("The class can't be shown") });
+    draft(null);
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(false);
+    draft({ scope: "everyone" });
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(false);
+    expect(api.approve).not.toHaveBeenCalled();
+  });
+  it("approval of a message whose audience can be shown goes on to the campaign approval with the hash the Owner saw; a fee reminder has no class to check; an approved one or the screens off are refused", async () => {
+    const SHA = "b".repeat(64);
+    api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "group", group_id: G5A, date: "2027-01-05" } });
+    expect(await approveMessageAction(T, CAMPAIGN, SHA)).toMatchObject({ ok: true, planned: 2 });
+    expect(api.approve).toHaveBeenLastCalledWith(T, CAMPAIGN, SHA);
+    api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "all", date: "2027-01-05" } });
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(true);
+    api.get.mockResolvedValue({ status: "draft", kind: "fee_due", audience_filter: { due_from: "2027-01-01", due_to: "2028-01-01" } });
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(true);
+    api.approve.mockClear();
+    api.get.mockResolvedValue({ status: "approved", kind: "exam", audience_filter: { scope: "all" } });
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(false);
+    api.get.mockResolvedValue({ status: "draft", kind: "offer", audience_filter: { scope: "all" } });
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(false);
+    vi.stubEnv("SCHOOL_MESSAGES_SCREENS", "");
+    api.get.mockResolvedValue({ status: "draft", kind: "exam", audience_filter: { scope: "all" } });
+    expect((await approveMessageAction(T, CAMPAIGN, SHA)).ok).toBe(false);
+    expect(api.approve).not.toHaveBeenCalled();
   });
   it("Stop this message cancels the campaign, nothing else", async () => {
     expect(await stopMessageAction(T, CAMPAIGN)).toEqual({ ok: true });

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { audienceTo } from "@/components/v2/app/campaigns/audience-to";
 import { addDays, check, compose, indiaClock, nameOf, plan, whenProblem, type Fields, type MessageKind, type Problem, type When } from "@/components/v2/app/campaigns/school-message";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
@@ -13,7 +14,7 @@ import { listProgrammes, putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
 import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
-import { campaignStateAction } from "../campaigns/actions";
+import { approveCampaignAction, campaignStateAction } from "../campaigns/actions";
 import { campaignRefusalOf } from "../campaigns/campaign-refusals";
 
 const KINDS: readonly MessageKind[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
@@ -97,4 +98,25 @@ export async function stopMessageAction(tenantId: string, campaignId: string): P
     return { ok: true };
   }
   return { ok: false, error: out.error };
+}
+
+/**
+ * "Send to N parents" (the Owner): the SERVER looks at who the saved message goes to once more before it approves, not only the button on the page: a message of a school (flag on) that is still a draft, and whose saved audience can be shown (the whole school, or a class or section that is still in the school's list), is approved with the hash the Owner saw; anything else is refused in plain words and nothing is approved. A fee reminder has the ledger's own audience (no class). Everything else (the second code, a changed message) is the campaign approval's own.
+ */
+export async function approveMessageAction(tenantId: string, campaignId: string, samplesSha256: string): Promise<{ ok: true; planned: number; past: number; sendingOn: boolean } | { ok: false; error: string; mfa?: boolean; changed?: boolean }> {
+  const user = await requireUser();
+  const t = appT(await getLang());
+  if (!isCanonicalUuid(tenantId) || !isCanonicalUuid(campaignId) || !(await schoolMessagesEnabled(user.accessToken, tenantId))) return { ok: false, error: t("camp.err.invalid") };
+  try {
+    const campaign = await getCampaign(user.accessToken, tenantId, campaignId);
+    if (campaign.status !== "draft" || !KINDS.includes(campaign.kind as MessageKind)) return { ok: false, error: t("camp.err.invalid") };
+    if (campaign.kind !== "fee_due") {
+      const programmes = await listProgrammes(user.accessToken, tenantId).catch(() => []);
+      if (audienceTo(campaign.audience_filter, programmes).kind === "unknown") return { ok: false, error: t("msf.c.class.unknown") };
+    }
+  } catch (error) {
+    if (error instanceof ApiAuthError) redirect("/login");
+    return { ok: false, error: t("today.err.generic") };
+  }
+  return approveCampaignAction(tenantId, campaignId, samplesSha256);
 }

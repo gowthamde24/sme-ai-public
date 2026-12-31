@@ -16,9 +16,9 @@ import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
 import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
-import { approveCampaignAction } from "../../../campaigns/actions";
 import { campaignContext } from "../../../campaigns/prelude";
 import { studentFirstNames } from "../../child-names";
+import { approveMessageAction } from "../../message-actions";
 
 export const metadata = { title: `Check and send · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -81,7 +81,7 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
         realOff={access?.demo === false}
         sendingOn={preview.sending_on}
         canSend={tenant.role === "owner"}
-        approve={approveCampaignAction.bind(null, tenantId)}
+        approve={approveMessageAction.bind(null, tenantId)}
       />
     </main>
   );
