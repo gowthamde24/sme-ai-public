@@ -15,7 +15,7 @@ const dict = app as unknown as Record<string, Record<string, string>>;
 const WORDS: Record<string, string> = { ...Object.fromEntries(Object.entries(dict).filter(([k]) => /^(msf\.|msg\.|camp\.|today\.err\.)/.test(k)).map(([k, v]) => [k, v.en])), "vi.lang.code": "en" };
 const SAVED = [{ day: "2027-01-02", time: "10:00", past: false }, { day: "2027-01-04", time: "09:00", past: false }];
 const draw = (over: Partial<React.ComponentProps<typeof MessageConfirm>> = {}) =>
-  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
+  render(<MessageConfirm base="/app/tenants/t1" words={WORDS} campaignId="c1" kind="exam" lang="en" parents={31} bodies={["Hello, Term 2 exams start on 5 January. – Vidya Public School"]} saved={SAVED} today="2026-12-31" times={["10 am"]} sha={"a".repeat(64)} issues={[]} demo={false} toClass="" warnName={false} realOff={false} sendingOn canSend approve={vi.fn(async () => ({ ok: true as const }))} {...over} />);
 afterEach(() => { cleanup(); push.mockClear(); refresh.mockClear(); sessionStorage.clear(); });
 
 describe("the page before a message goes", () => {
@@ -78,9 +78,9 @@ describe("the page before a message goes", () => {
     expect(screen.getByText(/^Only the Owner sends\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/app/tenants/t1/announcements/new?kind=exam&from=c1");
   });
-  it("says to whom: the class kept by the form, else the whole school; a fee reminder says who is on the list and why", async () => {
-    sessionStorage.setItem("msg:c1", JSON.stringify({ skipped: 2, className: "Class 5 A" }));
-    draw();
+  it("says to whom: the class read from what was SAVED (not from this browser), else the whole school; a fee reminder says who is on the list and why", async () => {
+    sessionStorage.setItem("msg:c1", JSON.stringify({ skipped: 2 }));
+    draw({ toClass: "Class 5 A" });
     await waitFor(() => expect(document.querySelector("[data-part=to]")).toHaveTextContent("To: Class 5 A"));
     expect(document.querySelector("[data-part=skipped]")).toHaveTextContent("2 parents have no number");
     cleanup();
@@ -93,6 +93,23 @@ describe("the page before a message goes", () => {
     expect(document.querySelector("[data-part=when]")).toHaveTextContent("Goes on each parent's own due day at 10 am. and once more the day before, at 9 am.");
     expect(document.querySelector("[data-part=fee-note]")).toHaveTextContent("already past the due day is not");
     expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled();
+  });
+  it("the first time has gone by but the reminder has not: said BEFORE the press, with both days; a child's name and a real business are said too", () => {
+    draw({ saved: [{ day: "2026-12-31", time: "10:00", past: true }, { day: "2027-01-04", time: "09:00", past: false }] });
+    expect(document.querySelector("[data-part=first-gone]")).toHaveTextContent("The first time (31 December 2026 at 10 am) has gone by, so that message will not go. Only the reminder will go: 4 January 2027 at 9 am.");
+    cleanup();
+    draw();
+    expect(document.querySelector("[data-part=first-gone]")).toBeNull();
+    expect(document.querySelector("[data-part=name-warning]")).toBeNull();
+    cleanup();
+    draw({ warnName: true });
+    expect(document.querySelector("[data-part=name-warning]")).toHaveTextContent("Is this about one child? This goes to every parent of the class.");
+    expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled(); // (only a warning)
+    cleanup();
+    draw({ realOff: true, sendingOn: false });
+    expect(document.querySelector("[data-part=real-off]")).toHaveTextContent("not switched on for real businesses yet");
+    expect(document.querySelector("[data-part=sending-off]")).toBeNull(); // ('the messages will wait' is untrue for a real business here)
+    expect(document.body.textContent).not.toMatch(/will wait/);
   });
   it("no second back link on this page (the app's own back button is the one)", () => {
     draw();
@@ -115,8 +132,14 @@ describe("a message after it was sent", () => {
     expect(document.body.textContent).not.toMatch(/5 Jan 2027|Paid|Steps|Planned|Day by day/);
     expect(screen.getByText("Parents")).toBeInTheDocument();
   });
-  it("'Simulated' is decided by the simulated COUNT beside the sent count; the list is a bonus: when it could not be read the page still says it, without the sentence about the list", () => {
+  it("when some were really sent, it says 'N of these were simulated' (never 'nothing was sent')", () => {
     show("done", { ...RESULTS, by_state: { sent: 3, simulated: 2 } }, []);
+    expect(screen.getByRole("heading", { name: "2 of these were simulated" })).toBeInTheDocument();
+    expect(document.querySelector("[data-part=simulated]")).not.toHaveTextContent("Nothing left");
+    expect(screen.queryByRole("heading", { name: "Simulated, nothing was sent" })).toBeNull();
+  });
+  it("'Simulated' is decided by the simulated COUNT beside the sent count; the list is a bonus: when it could not be read the page still says it, without the sentence about the list", () => {
+    show("done", { ...RESULTS, by_state: { simulated: 2 } }, []);
     expect(screen.getByRole("heading", { name: "Simulated, nothing was sent" })).toBeInTheDocument();
     expect(document.querySelector("[data-part=simulated]")).toHaveTextContent("2 messages were simulated.");
     expect(document.querySelector("[data-part=simulated]")).not.toHaveTextContent("This is how they would have read");
@@ -135,7 +158,7 @@ describe("a message after it was sent", () => {
     expect(document.querySelector("[data-part=past]")).toHaveTextContent("2 planned messages had already passed their time and were not sent.");
     fireEvent.click(screen.getByRole("button", { name: "Stop this message" }));
     expect(stop).not.toHaveBeenCalled();
-    expect(screen.getByText(/Messages already sent cannot be taken back/)).toBeInTheDocument();
+    expect(screen.getByText(/Planned messages will not go\. Messages already sent cannot be taken back/)).toBeInTheDocument();
     fireEvent.click(document.querySelector("[data-part=stop-yes]") as HTMLElement);
     await waitFor(() => expect(stop).toHaveBeenCalledWith("c1"));
     await waitFor(() => expect(refresh).toHaveBeenCalled());

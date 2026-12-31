@@ -16,16 +16,16 @@ const dayWords = (lang: string, d: string) => dayText(lang, Number(d.slice(0, 4)
  * The one page before a message goes (31 Dec 2026): how many parents get it, when, and the message exactly as they read it, then "Send to N parents" (a demo business: "Try it, nothing is really sent"). Only the Owner sends (the API asks for the second code); everyone else reads it.
  * "Change" opens the form again with the answers kept in this browser. Anything that stands in the way is said in plain words and the button waits.
  */
-export function MessageConfirm({ base, words, campaignId, kind, lang, parents, bodies, saved, today, times, sha, issues, demo, sendingOn, canSend, approve }: { base: string; words: TodayWords; campaignId: string; kind: MessageKind; lang: string; parents: number; bodies: readonly string[]; saved: readonly { day: string; time: string; past: boolean }[]; today: string; times: readonly string[]; sha: string; issues: readonly string[]; demo: boolean; /** the API's own answer: real sending is switched on (preview.sending_on) */ sendingOn: boolean; canSend: boolean; approve: Approve }) {
+export function MessageConfirm({ base, words, campaignId, kind, lang, parents, bodies, saved, today, times, sha, issues, demo, sendingOn, toClass, warnName, realOff, canSend, approve }: { base: string; words: TodayWords; campaignId: string; kind: MessageKind; lang: string; parents: number; bodies: readonly string[]; saved: readonly { day: string; time: string; past: boolean }[]; today: string; times: readonly string[]; sha: string; issues: readonly string[]; demo: boolean; /** the class it goes to, read from what was saved ("" = the whole school) */ toClass: string; /** a word of the typed text is a first name of that class (a warning) */ warnName: boolean; /** a real business and sending to real parents is not available yet */ realOff: boolean; /** the API's own answer: real sending is switched on (preview.sending_on) */ sendingOn: boolean; canSend: boolean; approve: Approve }) {
   const router = useRouter();
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [mfa, setMfa] = React.useState(false);
-  const [kept, setKept] = React.useState<{ skipped: number; className?: string } | null>(null);
+  const [kept, setKept] = React.useState<{ skipped: number } | null>(null);
   React.useEffect(() => {
     try {
-      const raw = JSON.parse(sessionStorage.getItem(`msg:${campaignId}`) ?? "null") as { skipped: number; className?: string } | null;
+      const raw = JSON.parse(sessionStorage.getItem(`msg:${campaignId}`) ?? "null") as { skipped: number } | null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw) setKept(raw); // (what the form kept in this browser, read after the first paint: the class name and how many were skipped)
     } catch {
@@ -36,13 +36,15 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   const tomorrow = addDays(today, 1);
   const open = saved.filter((s) => !s.past);
   const first = open[0] ?? null;
+  // the first time has gone by but a later one has not (the reminder): said BEFORE the press, so nobody expects the first message
+  const firstGone = kind !== "fee_due" && saved.length > 1 && saved[0]?.past && first ? saved[0] : null;
   const goes = (() => {
     if (kind === "fee_due") return t("msf.goes.fee", { time: times[times.length - 1] ?? "" });
     if (!first) return t("msf.c.passed");
     return first.day === today ? t("msf.goes.today", { time: clock12(first.time) }) : first.day === tomorrow ? t("msf.goes.tomorrow", { time: clock12(first.time) }) : t("msf.goes.day", { day: dayWords(lang, first.day), time: clock12(first.time) });
   })();
   const once = kind === "fee_due" ? (times.length > 1 ? t("msf.c.once.fee") : "") : open.length > 1 ? t("msf.c.once", { day: dayWords(lang, open[1].day) }) : "";
-  const to = kind === "fee_due" ? t("msf.who.fee.short") : kept?.className ? kept.className : t("msf.who.all");
+  const to = kind === "fee_due" ? t("msf.who.fee.short") : toClass ? toClass : t("msf.who.all");
   const blocked = issues.length > 0 || parents === 0 || (kind !== "fee_due" && !first);
   const send = async () => {
     setBusy(true);
@@ -70,7 +72,9 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
         {bodies.map((b, i) => (<div key={i} data-part="msg-bubble" className="max-w-xl p-4 text-base leading-relaxed [overflow-wrap:anywhere]">{b}</div>))}
       </section>
       {issues.length > 0 ? <p role="alert" data-part="issues" className={errorLine}>{t("msf.c.fix", { why: issues.join(" ") })}</p> : null}
-      {!sendingOn && !demo ? <p role="note" data-part="sending-off" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("camp.ap.switchoff.now")}</p> : null}
+      {warnName ? <p role="note" data-part="name-warning" className="rounded-lg border border-amber-text p-3 text-base">{t("msf.c.name.warn")}</p> : null}
+      {firstGone ? <p role="note" data-part="first-gone" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("msf.c.firstgone", { day: dayWords(lang, firstGone.day), time: clock12(firstGone.time), next: dayWords(lang, first?.day ?? firstGone.day), nexttime: clock12(first?.time ?? firstGone.time) })}</p> : null}
+      {realOff ? <p role="note" data-part="real-off" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("msg.real.off")}</p> : !sendingOn && !demo ? <p role="note" data-part="sending-off" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("camp.ap.switchoff.now")}</p> : null}
       {parents === 0 ? <p role="note" className="text-base">{t("msf.c.none")}</p> : null}
       {error ? (
         <p role="alert" className={errorLine}>

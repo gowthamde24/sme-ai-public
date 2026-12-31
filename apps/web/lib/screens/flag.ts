@@ -388,3 +388,6 @@ export const couldNotAnswer = (value: string | undefined = process.env.COULD_NOT
 export const hungUpCallBack = (value: string | undefined = process.env.HUNG_UP_CALL_BACK): boolean => value === "1";
 /** "The assistant calls back people who hung up" (owner, 25 Dec 2026; docs/contracts/hung-up-auto-call.md): the Owner's switch in Settings > AI assistant. `1` = shown, and only where the API says it can place such calls (its switch has the same name); unset = not there. */
 export const hungUpAutoCall = (value: string | undefined = process.env.HUNG_UP_AUTO_CALL): boolean => value === "1";
+
+/** Sending a school's messages to REAL parents works (C1's part is live): `SCHOOL_MESSAGES_REAL=1`. Unset: a real business is told BEFORE it fills in the form that this is not available yet (a demo business runs the whole way, simulated). */
+export const schoolMessagesReal = (): boolean => process.env.SCHOOL_MESSAGES_REAL === "1";

@@ -10,8 +10,9 @@ import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { getBillingAccess } from "@/lib/api/billing-access";
 import { getCampaign, getPreview } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
+import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
-import { schoolMessagesScreens } from "@/lib/screens/flag";
+import { schoolMessagesReal, schoolMessagesScreens } from "@/lib/screens/flag";
 
 import { approveCampaignAction } from "../../../campaigns/actions";
 import { campaignContext } from "../../../campaigns/prelude";
@@ -21,8 +22,9 @@ export const dynamic = "force-dynamic";
 const KINDS: readonly string[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
 
 /** /app/tenants/[tenantId]/announcements/[campaignId]/send: the one page before a message goes (31 Dec 2026): how many parents, when, the message as they read it, "Send to N parents". Only the Owner sends. */
-export default async function SendMessageRoute({ params }: PageProps<"/app/tenants/[tenantId]/announcements/[campaignId]/send">) {
+export default async function SendMessageRoute({ params, searchParams }: PageProps<"/app/tenants/[tenantId]/announcements/[campaignId]/send">) {
   const { tenantId, campaignId } = await params;
+  const warnName = (await searchParams).warn === "name";
   if (schoolMessagesScreens() === "off" || !isCanonicalUuid(campaignId)) notFound();
   const got = await campaignContext(tenantId);
   if (!got.ok) return got.page;
@@ -44,12 +46,16 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
   const nowIst = indiaClock();
   const anchor = preview.first_due;
   const saved = campaign.kind === "fee_due" || !anchor ? [] : campaign.steps.map((s) => ({ day: addDays(anchor, s.offset_days), time: s.time })).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).map((s) => ({ ...s, past: s.day < nowIst.day || (s.day === nowIst.day && Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)) <= nowIst.minutes) }));
+  // WHO gets it is read from what was SAVED (the class is the last part of the saved name, matched against the school's own class list), never from the browser that filled in the form
+  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch(() => []);
+  const classes = programmes.flatMap((p) => [p.name, ...p.groups.map((g) => `${p.name} ${g.label}`)]).sort((a, b) => b.length - a.length);
+  const className = classes.find((c) => campaign.name.endsWith(`, ${c}`)) ?? "";
   const bodies = [...new Set(preview.samples.map((s) => s.body))].slice(0, 3);
   return (
     <main className={pageMain} lang={lang}>
       <MessageConfirm
         base={`/app/tenants/${tenantId}`}
-        words={wordsFor(lang, ["msf.", "msg.title"], ["today.err.generic", "today.err.mfa", "today.err.mfa.link", "camp.ap.switchoff.now"])}
+        words={wordsFor(lang, ["msf.", "msg.title"], ["msg.real.off", "today.err.generic", "today.err.mfa", "today.err.mfa.link", "camp.ap.switchoff.now"])}
         campaignId={campaignId}
         kind={campaign.kind as MessageKind}
         lang={lang}
@@ -61,6 +67,9 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
         sha={preview.samples_sha256}
         issues={preview.issues.map((i) => preview.issue_text[i] ?? i)}
         demo={access?.demo === true}
+        toClass={className}
+        warnName={warnName}
+        realOff={access?.demo === false && !schoolMessagesReal()}
         sendingOn={preview.sending_on}
         canSend={tenant.role === "owner"}
         approve={approveCampaignAction.bind(null, tenantId)}

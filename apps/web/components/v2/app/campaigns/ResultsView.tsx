@@ -36,8 +36,8 @@ export function ResultsView({ results, words, simulations = [], simple = false }
     <div data-part="results" className="flex flex-col gap-5">
       {simN > 0 || simulations.length > 0 ? (
         <section aria-labelledby="res-sim" data-part="simulated" className={`${card} border-amber-text`}>
-          <h2 id="res-sim" className="font-display text-xl font-bold">{say(words, "camp.sim.title")}</h2>
-          <p className="text-base">{simulations.length > 0 ? say(words, "camp.sim.sub", { n: simulations.length }) : say(words, "camp.sim.count", { n: simN })}</p>
+          <h2 id="res-sim" className="font-display text-xl font-bold">{sentAll === 0 ? say(words, "camp.sim.title") : say(words, "camp.sim.some", { n: simN > 0 ? simN : simulations.length })}</h2>
+          <p className="text-base">{sentAll > 0 ? say(words, "camp.sim.some.sub") : simulations.length > 0 ? say(words, "camp.sim.sub", { n: simulations.length }) : say(words, "camp.sim.count", { n: simN })}</p>
           {shown.length > 0 ? (
           <ul className="flex flex-col gap-2 text-base">
             {shown.map((m) => (

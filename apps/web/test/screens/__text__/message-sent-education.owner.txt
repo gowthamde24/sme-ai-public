@@ -2,9 +2,9 @@
 Running Event · 18 parents
 {label="What happened"}
 ## What happened
-{label="Simulated, nothing was sent"}
-## Simulated, nothing was sent
-This is a demo business. Nothing left, nothing was charged and nobody was called. This is how they would have read:
+{label="1 of these were simulated"}
+## 1 of these were simulated
+Those were not really sent and nobody was charged or called for them. The others were sent.
 - Ravi's parent (synthetic) · EN Hello, the parents meeting is on 10 Oct 2026.
 Parents
 18
