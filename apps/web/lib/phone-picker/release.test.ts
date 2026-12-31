@@ -36,6 +36,8 @@ describe("Release this number (C1's Release D)", () => {
     expect(await releaseNumber("tok", T, OWN, "7969531357")).toEqual({ ok: true, state: "release_pending" });
     request.mockRejectedValueOnce(new ApiRequestError(403, "step_up_required", "x"));
     expect(await releaseNumber("tok", T, OWN, "7969531357")).toEqual({ ok: false, error: "step_up" });
+    request.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x")); // (the code the API really sends)
+    expect(await releaseNumber("tok", T, OWN, "7969531357")).toEqual({ ok: false, error: "step_up" });
     expect(await releaseNumber("tok", T, { ...OWN, id: null }, "7969531357")).toEqual({ ok: false, error: "unavailable" });
   });
 });

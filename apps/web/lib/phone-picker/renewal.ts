@@ -101,7 +101,7 @@ export async function setRenewal(token: string, tenantId: string, id: string, re
   } catch (error) {
     if (error instanceof ApiAuthError) throw error;
     if (error instanceof ApiRequestError) {
-      if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
+      if (error.status === 403) return { ok: false, error: (error.code === "mfa_required" || error.code === "step_up_required") ? "step_up" : "forbidden" };
       if (error.status === 409) return { ok: false, error: error.reason === "held" ? "held" : error.reason === "no_rent" ? "no_rent" : "released" };
     }
     return { ok: false, error: "down" };
@@ -131,7 +131,7 @@ export async function renewNow(token: string, tenantId: string, id: string): Pro
     if (error instanceof ApiAuthError) throw error;
     if (error instanceof ApiRequestError) {
       if (error.status === 402) return { ok: false, error: "credits" };
-      if (error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
+      if (error.status === 403) return { ok: false, error: (error.code === "mfa_required" || error.code === "step_up_required") ? "step_up" : "forbidden" };
       if (error.status === 409) return { ok: false, error: error.reason === "released" ? "released" : error.reason === "no_rent" ? "no_rent" : "down" }; // (a held number is made active by this very press: no "held" here)
     }
     return { ok: false, error: "down" };

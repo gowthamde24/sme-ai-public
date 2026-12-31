@@ -19,7 +19,7 @@ export function parseSupportAccess(json: unknown): SupportAccess | null {
 const path = (tenantId: string) => `/v1/tenants/${tenantId}/support-access`;
 const failed = (error: unknown): SupportAccessResult => {
   if (error instanceof ApiAuthError) throw error;
-  if (error instanceof ApiRequestError && error.status === 403) return { ok: false, error: error.code === "step_up_required" ? "step_up" : "forbidden" };
+  if (error instanceof ApiRequestError && error.status === 403) return { ok: false, error: (error.code === "mfa_required" || error.code === "step_up_required") ? "step_up" : "forbidden" };
   return { ok: false, error: "down" };
 };
 

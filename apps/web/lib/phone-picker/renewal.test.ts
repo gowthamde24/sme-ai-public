@@ -35,6 +35,9 @@ describe("renewing numbers (C1's Release D contract)", () => {
     expect(request).toHaveBeenLastCalledWith(`/v1/tenants/${T}/numbers/${ID}/renewal`, "tok", { method: "POST", body: JSON.stringify({ renew: false }) });
     request.mockRejectedValueOnce(new ApiRequestError(403, "step_up_required", "x"));
     expect(await setRenewal("tok", T, ID, false)).toEqual({ ok: false, error: "step_up" });
+    // the API's own code for a missing second factor is mfa_required (errors.mfa_required); step_up_required is the older name: both mean "enter your code"
+    request.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
+    expect(await setRenewal("tok", T, ID, false)).toEqual({ ok: false, error: "step_up" });
     request.mockRejectedValueOnce(new ApiRequestError(409, "numbers_unavailable", "x", "held"));
     expect(await setRenewal("tok", T, ID, false)).toEqual({ ok: false, error: "held" });
     request.mockResolvedValueOnce({ type: "mobile", enabled: true });
@@ -72,6 +75,8 @@ describe("the renewal states and Renew now (C1's docs/contracts/number-renewal.m
     request.mockRejectedValueOnce(new ApiRequestError(409, "renewal_refused", "x", "held"));
     expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "down" }); // (renew now makes a held number active: it is never refused for being held)
     request.mockRejectedValueOnce(new ApiRequestError(403, "step_up_required", "x"));
+    expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "step_up" });
+    request.mockRejectedValueOnce(new ApiRequestError(403, "mfa_required", "x"));
     expect(await renewNow("tok", T, ID)).toEqual({ ok: false, error: "step_up" });
     vi.unstubAllEnvs();
   });
