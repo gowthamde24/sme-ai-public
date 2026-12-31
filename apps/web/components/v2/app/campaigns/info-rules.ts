@@ -33,12 +33,16 @@ export const hasBraces = (text: string): boolean => /[{}]/.test(text);
 /**
  * A text that seems to name one child: a WARNING ("Is this about one child? This goes to every parent"), never a refusal. `names` = the first names of the students of the class it goes to; a name under three letters is ignored so that "Ai" does not flag every sentence. Whole words only, in any script.
  */
+/** Case endings that make a name a different spelling of itself (Ravi + ki = రవికి): a name plus one of these is still that name. వారం (Sunday) is not one. */
+const TELUGU_ENDINGS = ["గారిని", "గారికి", "గారు", "గారి", "తోనే", "తో", "లోనే", "లో", "యొక్క", "ని", "ను", "కి", "కు", "ది", "దే", "ఏ"].join("|");
+const KANNADA_ENDINGS = ["ಅವರಿಗೆ", "ಅವರನ್ನು", "ಅವರು", "ಅವರ", "ಯನ್ನು", "ಯಿಂದ", "ನನ್ನು", "ನಿಗೆ", "ಅನ್ನು", "ಇಂದ", "ಜೊತೆ", "ಗೆ", "ನು", "ನ", "ಯ", "ರ"].join("|");
 export function mentionsChildName(text: string, names: readonly string[]): boolean {
   const lower = text.toLowerCase();
   return names.some((raw) => {
     const n = raw.trim().toLowerCase();
     if (n.length < 3) return false;
-    // a WHOLE word in any script (రవి is not రవివారం)
-    return new RegExp(`(?<![\\p{L}\\p{M}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "u").test(lower);
+    // a WHOLE word in any script (రవి is not రవివారం); in Telugu and Kannada the common case endings count as the same word (రవికి, ರವಿಗೆ)
+    const ends = /[\u0C00-\u0C7F]/.test(n) ? TELUGU_ENDINGS : /[\u0C80-\u0CFF]/.test(n) ? KANNADA_ENDINGS : "";
+    return new RegExp(`(?<![\\p{L}\\p{M}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${ends ? `(?:${ends})?` : ""}(?![\\p{L}\\p{M}])`, "u").test(lower);
   });
 }

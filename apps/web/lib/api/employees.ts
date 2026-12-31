@@ -113,7 +113,8 @@ export function parseActivity(json: unknown): ActivityCall[] {
 export function refusalOf(error: unknown): Fail {
   if (error instanceof ApiAuthError) throw error;
   if (error instanceof ApiRequestError) {
-    const word = error.reason ?? error.code;
+    // the missing second factor is code mfa_required with reason second_factor: the code wins
+    const word = error.code === "mfa_required" ? "mfa_required" : (error.reason ?? error.code);
     const found: Refusal = (REFUSALS as readonly string[]).includes(word) ? (word as Refusal) : error.status === 403 ? "forbidden" : error.status === 404 ? "not_found" : error.status === 422 ? "validation_error" : error.status >= 400 && error.status < 500 ? "refused" : "unavailable";
     return { ok: false, error: found };
   }

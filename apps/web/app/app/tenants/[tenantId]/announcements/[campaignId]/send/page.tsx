@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { audienceTo } from "@/components/v2/app/campaigns/audience-to";
-import { mentionsChildName } from "@/components/v2/app/campaigns/info-rules";
 import { MessageConfirm } from "@/components/v2/app/campaigns/MessageConfirm";
 import { addDays, clock12, indiaClock, type MessageKind } from "@/components/v2/app/campaigns/school-message";
 import { pageMain } from "@/components/v2/app/ui";
@@ -9,16 +9,15 @@ import { BRAND_NAME } from "@/design/brand";
 import { wordsFor } from "@/i18n/app-words";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
-import { getBillingAccess } from "@/lib/api/billing-access";
 import { getCampaign, getPreview } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes } from "@/lib/api/education";
 import { hasModule } from "@/lib/packs/has";
-import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
+import { billingAccessOnce, schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
-import { approveCampaignAction } from "../../../campaigns/actions";
 import { campaignContext } from "../../../campaigns/prelude";
-import { studentFirstNames } from "../../child-names";
+import { approveMessageAction } from "../../message-actions";
+import { NameNote } from "./name-note";
 
 export const metadata = { title: `Check and send · ${BRAND_NAME}` };
 export const dynamic = "force-dynamic";
@@ -44,19 +43,16 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
   if (!KINDS.includes(campaign.kind)) notFound();
   const lang = await getLang();
   // a session that has ended goes to the sign-in page, never to an error page
-  const [preview, access] = await Promise.all([getPreview(accessToken, tenantId, campaignId), getBillingAccess(accessToken, tenantId).catch(() => null)]).catch((error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : Promise.reject(error)));
+  const [preview, access] = await Promise.all([getPreview(accessToken, tenantId, campaignId), billingAccessOnce(accessToken, tenantId).catch(() => null)]).catch((error: unknown) => (error instanceof ApiAuthError ? redirect("/login") : Promise.reject(error)));
   // the SAVED steps, as the days they really fall on (the first day plus each offset), and which of them have gone by right now (India): shown as they are, never worked out again in the browser
   const nowIst = indiaClock();
   const anchor = preview.first_due;
   const saved = campaign.kind === "fee_due" || !anchor ? [] : campaign.steps.map((s) => ({ day: addDays(anchor, s.offset_days), time: s.time })).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).map((s) => ({ ...s, past: s.day < nowIst.day || (s.day === nowIst.day && Number(s.time.slice(0, 2)) * 60 + Number(s.time.slice(3, 5)) <= nowIst.minutes) }));
   // WHO gets it is read from what was SAVED (the campaign's own audience, by id, against the school's class list), never from the browser or the name
-  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch(() => null);
+  const programmes = campaign.kind === "fee_due" ? [] : await listProgrammes(accessToken, tenantId).catch((e: unknown) => (e instanceof ApiAuthError ? redirect("/login") : null));
   const to = campaign.kind === "fee_due" ? ({ kind: "all" } as const) : audienceTo(campaign.audience_filter, programmes ?? []);
-  // "Is this about one child?": a whole word of the saved message that is a first name of the students it goes to (the class or section by id, or the whole school), worked out HERE so the Owner sees it on any phone; only a warning
+  // "Is this about one child?" streams in behind the page (it reads the students page by page): only a warning
   const scope = to.kind === "class" ? { programmeId: to.programmeId, ...(to.groupId ? { groupId: to.groupId } : {}) } : to.kind === "all" && campaign.kind !== "fee_due" ? {} : null;
-  const found = scope ? await studentFirstNames(accessToken, tenantId, scope) : null;
-  const warnName = found ? mentionsChildName(campaign.message_text, found.names) : false;
-  const namePartial = found ? !found.complete && !warnName : false;
   const bodies = [...new Set(preview.samples.map((s) => s.body))].slice(0, 3);
   return (
     <main className={pageMain} lang={lang}>
@@ -75,13 +71,13 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
         issues={preview.issues.map((i) => preview.issue_text[i] ?? i)}
         demo={access?.demo === true}
         toClass={to.kind === "class" ? to.name : ""}
-        toUnknown={to.kind === "unknown"}
-        warnName={warnName}
-        namePartial={namePartial}
+        toProblem={to.kind === "unknown" ? (programmes === null ? "retry" : "gone") : null}
+        nameCheck={scope !== null}
+        nameNote={scope ? <Suspense fallback={null}><NameNote accessToken={accessToken} tenantId={tenantId} scope={scope} text={campaign.message_text} /></Suspense> : null}
         realOff={access?.demo === false}
         sendingOn={preview.sending_on}
         canSend={tenant.role === "owner"}
-        approve={approveCampaignAction.bind(null, tenantId)}
+        approve={approveMessageAction.bind(null, tenantId)}
       />
     </main>
   );
