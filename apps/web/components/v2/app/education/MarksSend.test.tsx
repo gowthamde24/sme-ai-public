@@ -130,7 +130,7 @@ describe("Send marks to parents", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/3 MB at most/);
   });
   it("the log of earlier sends is counts and a time, and says 'Not available yet' when it could not be read", () => {
-    const { unmount } = draw({ log: [{ batchId: "b", at: "2026-10-26T10:00:00Z", sent: 5, failed: 1, blocked: 2 }] });
+    const { unmount } = draw({ log: [{ batchId: "b", at: "2026-10-26T10:00:00Z", sent: 5, failed: 1, blocked: 2, simulated: 0 }] });
     expect(screen.getByText(/5 sent, 1 failed, 2 blocked/)).toBeInTheDocument();
     unmount();
     draw({ log: null });
