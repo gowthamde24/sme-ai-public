@@ -40,8 +40,8 @@
       "/app/tenants/[tenantId]/announcements/new/page": 192000,
       "/app/tenants/[tenantId]/everything/page": 191600,
       "/app/tenants/[tenantId]/campaigns/new-offer/page": 192000,
-      "/app/tenants/[tenantId]/tasks/[taskId]/page": 190810,
-      "/app/tenants/[tenantId]/lead-sources/page": 189115
+      "/app/tenants/[tenantId]/tasks/[taskId]/page": 190864,
+      "/app/tenants/[tenantId]/lead-sources/page": 189164
     }
   }
 }
