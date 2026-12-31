@@ -4,7 +4,7 @@ Running Event · 18 parents
 ## What happened
 {label="1 of these were simulated"}
 ## 1 of these were simulated
-Those were not really sent and nobody was charged or called for them. The others were sent.
+Those were not really sent, and nobody was charged or called for them. The numbers below show what happened to the rest.
 - Ravi's parent (synthetic) · EN Hello, the parents meeting is on 10 Oct 2026.
 Parents
 18

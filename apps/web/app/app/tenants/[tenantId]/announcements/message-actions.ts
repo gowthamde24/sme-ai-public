@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { mentionsChildName } from "@/components/v2/app/campaigns/info-rules";
 import { addDays, check, compose, indiaClock, nameOf, plan, whenProblem, type Fields, type MessageKind, type Problem, type When } from "@/components/v2/app/campaigns/school-message";
 import { appT } from "@/i18n/app";
 import { getLang } from "@/i18n/get-lang";
 import { ApiAuthError, ApiRequestError } from "@/lib/api/client";
 import { addRecipientsFromLedger, clearRecipients, getCampaign, putCampaign } from "@/lib/api/campaigns";
 import { isCanonicalUuid } from "@/lib/api/crm";
-import { listProgrammes, listStudents, putAnnouncementAudience } from "@/lib/api/education";
+import { listProgrammes, putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
 import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
@@ -20,7 +19,7 @@ import { campaignRefusalOf } from "../campaigns/campaign-refusals";
 const KINDS: readonly MessageKind[] = ["exam", "event", "holiday", "ptm", "info", "fee_due"];
 type Failed = { ok: false; error: string; field?: keyof Fields; problem?: Problem };
 export type PrepareInput = { kind: MessageKind; fields: Fields; when: When; audience: { mode: "all" | "class"; programmeId: string; groupId: string } };
-export type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className: string; /** a word of a free field is the first name of a student of that class: ask "is this about one child?" (a warning, never a refusal) */ warn?: "name" } | Failed;
+export type Prepared = { ok: true; campaignId: string; added: number; skipped: number; className: string } | Failed;
 
 /**
  * "Check and send" of the simple message form (31 Dec 2026): the campaign is made HERE from the answers, with the same functions the form drew the bubble with (the browser's own text is never used): its name, its words in the school's language (C1's fixed texts), its steps from
@@ -77,16 +76,8 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
       added = out.added;
       skipped = out.skipped.length;
     }
-    // a word of the free fields that is the first name of a student of THAT class: only a warning (the class is the school's own list, read here)
-    let warn: "name" | undefined;
-    if (input.kind !== "fee_due" && mode === "class") {
-      const typed = [fields.title, fields.place, fields.teacher, fields.note].join(" ");
-      const names = await listStudents(user.accessToken, tenantId, { ...(target.scope === "group" ? { groupId: target.groupId } : target.scope === "programme" ? { programmeId: target.programmeId } : {}), status: "active", limit: 200 })
-        .then((r) => r.items.map((s) => (s.display_name ?? s.contact_name ?? "").trim().split(/\s+/)[0] ?? "")).catch(() => []);
-      if (mentionsChildName(typed, names)) warn = "name";
-    }
     revalidatePath(`/app/tenants/${tenantId}/announcements`);
-    return { ok: true, campaignId: saved.campaign.id, added, skipped, className, ...(warn ? { warn } : {}) };
+    return { ok: true, campaignId: saved.campaign.id, added, skipped, className };
   } catch (error) {
     if (error instanceof ApiAuthError) redirect("/login");
     try {

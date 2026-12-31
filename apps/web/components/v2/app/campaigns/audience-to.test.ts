@@ -10,12 +10,12 @@ const CLASSES: ClassList = [{ id: C1, name: "Class 1", groups: [{ id: "bb100000-
 describe("who a saved message goes to, from its saved audience", () => {
   it("the whole school, a class, a section with its class: by id (Class 1 is never Class 11)", () => {
     expect(audienceTo({ scope: "all", date: "2027-01-05" }, CLASSES)).toEqual({ kind: "all" });
-    expect(audienceTo({ scope: "programme", programme_id: C1, date: "2027-01-05" }, CLASSES)).toEqual({ kind: "class", name: "Class 1" });
-    expect(audienceTo({ scope: "programme", programme_id: C11, date: "2027-01-05" }, CLASSES)).toEqual({ kind: "class", name: "Class 11" });
-    expect(audienceTo({ scope: "group", group_id: S11A, date: "2027-01-05" }, CLASSES)).toEqual({ kind: "class", name: "Class 11 A" });
+    expect(audienceTo({ scope: "programme", programme_id: C1, date: "2027-01-05" }, CLASSES)).toEqual({ kind: "class", name: "Class 1", programmeId: C1 });
+    expect(audienceTo({ scope: "programme", programme_id: C11, date: "2027-01-05" }, CLASSES)).toEqual({ kind: "class", name: "Class 11", programmeId: C11 });
+    expect(audienceTo({ scope: "group", group_id: S11A, date: "2027-01-05" }, CLASSES)).toEqual({ kind: "class", name: "Class 11 A", programmeId: C11, groupId: S11A });
   });
   it("a renamed class shows its name NOW (the id is what was saved)", () => {
-    expect(audienceTo({ scope: "programme", programme_id: C1 }, [{ id: C1, name: "Grade One", groups: [] }])).toEqual({ kind: "class", name: "Grade One" });
+    expect(audienceTo({ scope: "programme", programme_id: C1 }, [{ id: C1, name: "Grade One", groups: [] }])).toEqual({ kind: "class", name: "Grade One", programmeId: C1 });
   });
   it("a deleted class or section, nothing saved, an unknown scope or odd values: unknown (never the whole school)", () => {
     expect(audienceTo({ scope: "programme", programme_id: C1 }, [])).toEqual({ kind: "unknown" });

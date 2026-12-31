@@ -31,13 +31,14 @@ export { mentionsMarks } from "./marks-rules";
 export const hasBraces = (text: string): boolean => /[{}]/.test(text);
 
 /**
- * A text that seems to name one child: a WARNING ("Is this about one child? This goes to every parent"), never a refusal. `names` = the first names of the students of the class it goes to; a name under three letters is ignored so that "Ai" does not flag every sentence. Latin names match whole words, other scripts match inside the text.
+ * A text that seems to name one child: a WARNING ("Is this about one child? This goes to every parent"), never a refusal. `names` = the first names of the students of the class it goes to; a name under three letters is ignored so that "Ai" does not flag every sentence. Whole words only, in any script.
  */
 export function mentionsChildName(text: string, names: readonly string[]): boolean {
   const lower = text.toLowerCase();
   return names.some((raw) => {
     const n = raw.trim().toLowerCase();
     if (n.length < 3) return false;
-    return /^[a-z' .-]+$/.test(n) ? new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(lower) : lower.includes(n);
+    // a WHOLE word in any script (రవి is not రవివారం)
+    return new RegExp(`(?<![\\p{L}\\p{M}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}])`, "u").test(lower);
   });
 }

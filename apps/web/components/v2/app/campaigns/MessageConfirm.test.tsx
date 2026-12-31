@@ -142,6 +142,7 @@ describe("a message after it was sent", () => {
     show("done", { ...RESULTS, by_state: { sent: 3, simulated: 2 } }, []);
     expect(screen.getByRole("heading", { name: "2 of these were simulated" })).toBeInTheDocument();
     expect(document.querySelector("[data-part=simulated]")).not.toHaveTextContent("Nothing left");
+    expect(document.querySelector("[data-part=simulated]")).not.toHaveTextContent("The others were sent"); // (some may have failed or be waiting)
     expect(screen.queryByRole("heading", { name: "Simulated, nothing was sent" })).toBeNull();
   });
   it("'Simulated' is decided by the simulated COUNT beside the sent count; the list is a bonus: when it could not be read the page still says it, without the sentence about the list", () => {
