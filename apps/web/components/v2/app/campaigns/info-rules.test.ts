@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { INFO_MAX, hasBraces, linkInText, mentionsChildName, mentionsMarks, readLink } from "./info-rules";
+import { INFO_MAX, hasBraces, linkInText, mentionsChildName, readLink } from "./info-rules";
 
 describe("the link of an information message", () => {
   it("may be empty, or one plain https address", () => {
@@ -26,17 +26,8 @@ describe("the link of an information message", () => {
   });
 });
 
-describe("marks in a free text are refused (one table, in four languages); everyday words are not", () => {
-  const REFUSED = [
-    "Maths marks are out", "Ravi 35/100", "Ravi got 35 / 50", "35 out of 100", "scored 82 in maths", "Marksheet is ready", "mark sheet on Friday", "Rank 3 in class", "3rd rank this term", "Report card day",
-    "ఈ రోజు మార్కులు వచ్చాయి", "మార్క్స్ వచ్చాయి", "అంకగణితం కాదు, मार्क्स आ गए", "अंक आ गए हैं", "मार्क्स देखिए", "ಅಂಕ ಬಂದಿದೆ", "ಅಂಕಗಳು ಬಂದಿವೆ", "ಮಾರ್ಕ್ಸ್ ಬಂದಿದೆ",
-  ];
-  const ALLOWED = [
-    "Grade 5 annual day", "100% attendance day", "100 percent attendance", "out of the bag", "Please mark the date", "Meeting on 5/10 at school", "Fee due 05/01/2027", "Bring a notebook", "Sports day for Class 5", "The school is closed on Monday", "ಶಾಲೆಗೆ ರಜೆ ಇದೆ", "స్కూల్ కి సెలవు", "स्कूल बंद रहेगा",
-  ];
-  it.each(REFUSED)("refuses: %s", (text) => { expect(mentionsMarks(text)).toBe(true); });
-  it.each(ALLOWED)("allows: %s", (text) => { expect(mentionsMarks(text)).toBe(false); });
-  it("braces are refused in any text, the link field too", () => {
+describe("braces are refused in any text, the link field too (marks have their own table: marks-rules.test.ts)", () => {
+  it("braces", () => {
     for (const t of ["Hi {{name}}", "a { b", "x }", "https://example.org/{x}"]) expect(hasBraces(t), t).toBe(true);
     expect(hasBraces("Plain text (with brackets) [and more]")).toBe(false);
   });

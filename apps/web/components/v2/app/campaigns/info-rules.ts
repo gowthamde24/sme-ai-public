@@ -26,17 +26,7 @@ export function readLink(raw: string): { ok: true; link: string | null } | { ok:
 /** A link typed inside the text itself would be a second link: the message carries one, in its own field. */
 export const linkInText = (text: string): boolean => /https?:\/\/|www\./i.test(text);
 
-/**
- * Marks belong on the Marks screen, never in a free text (a REFUSAL, checked on the server too). What counts: the word "marks" or "mark sheet", "scored 35", a mark over a total ("35/100", "35 out of 100": the totals 20, 25, 50 and 100 only, so a date such as 5/10 is never read as one), a rank ("rank 3", "3rd rank"), and the same words in Telugu, Hindi and Kannada. What does NOT count: "Grade 5 annual day", "100% attendance day", "out of the bag", "mark the date".
- */
-const MARKS_WORDS = ["మార్కులు", "మార్క్స్", "మార్కు", "మార్క్", "अंक", "मार्क्स", "मार्क", "ಅಂಕಗಳು", "ಅಂಕ", "ಮಾರ್ಕ್ಸ್", "ಮಾರ್ಕ್"];
-export const mentionsMarks = (text: string): boolean =>
-  /\b(marks|marksheet|mark sheet|report card)\b/i.test(text) ||
-  /\bscor(?:e|ed|es)\s*(?:of\s*|:\s*)?\d/i.test(text) ||
-  /\b\d{1,3}\s*\/\s*(?:100|50|25|20)\b(?!\s*\/)/.test(text) ||
-  /\b\d{1,3}\s+out of\s+\d{1,3}\b/i.test(text) ||
-  /\brank\s*#?\d|\b\d+(?:st|nd|rd|th)\s+rank\b/i.test(text) ||
-  MARKS_WORDS.some((w) => text.includes(w));
+export { mentionsMarks } from "./marks-rules";
 /** A `{{` or `}}` (or any single brace) in a typed text would be taken for one of our own blanks ({{name}}, {{business}}): never allowed. */
 export const hasBraces = (text: string): boolean => /[{}]/.test(text);
 
