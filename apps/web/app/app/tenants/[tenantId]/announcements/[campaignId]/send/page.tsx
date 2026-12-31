@@ -72,6 +72,7 @@ export default async function SendMessageRoute({ params }: PageProps<"/app/tenan
         demo={access?.demo === true}
         toClass={to.kind === "class" ? to.name : ""}
         toUnknown={to.kind === "unknown"}
+        nameCheck={scope !== null}
         nameNote={scope ? <Suspense fallback={null}><NameNote accessToken={accessToken} tenantId={tenantId} scope={scope} text={campaign.message_text} /></Suspense> : null}
         realOff={access?.demo === false}
         sendingOn={preview.sending_on}

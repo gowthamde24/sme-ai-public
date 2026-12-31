@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const names = vi.fn();
 vi.mock("../../child-names", () => ({ studentFirstNames: (...a: unknown[]) => names(...a) }));
+vi.mock("@/components/v2/app/campaigns/name-check", () => ({ NameCheckDone: () => <i data-part="done" /> }));
 vi.mock("@/i18n/get-lang", () => ({ getLang: async () => "en" }));
 
 import { NameNote } from "./name-note";
@@ -19,9 +20,11 @@ describe("the note about a child's name (streams in behind the page)", () => {
   });
   it("no name: nothing is drawn; a check that could not read everyone says so (never silent)", async () => {
     names.mockResolvedValue({ names: ["Meena"], complete: true });
-    expect((await draw("Annual day on 5 January")).container).toBeEmptyDOMElement();
+    const quiet = await draw("Annual day on 5 January");
+    expect(quiet.container.querySelector("[data-part=name-warning], [data-part=name-partial]")).toBeNull();
+    expect(quiet.container.querySelector("[data-part=done]")).not.toBeNull(); // (it always tells the page it is done: Send opens)
     names.mockResolvedValue({ names: ["Meena"], complete: false });
-    expect((await draw("Annual day on 5 January")).container.querySelector("[data-part=name-partial]")).toHaveTextContent("could not check every student");
+    expect((await draw("Annual day on 5 January")).container.querySelector("[data-part=name-partial]")).toHaveTextContent("could not check every name");
     names.mockResolvedValue({ names: ["Meena"], complete: false });
     expect((await draw("Please ask Meena")).container.querySelector("[data-part=name-warning]")).not.toBeNull(); // (a found name wins over 'not complete')
   });

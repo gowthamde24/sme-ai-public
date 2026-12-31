@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import app from "@/i18n/strings/app.json";
@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 import { MessageConfirm } from "./MessageConfirm";
 import { MessageResult } from "./MessageResult";
+import { NAME_CHECK_WAIT_MS, NameCheckDone } from "./name-check";
 
 /** The REAL words of the app (every msf., msg., camp. and today.err. word, English): a word a screen needs that is not among them would show as a raw key, so these tests never add a word of their own. */
 const dict = app as unknown as Record<string, Record<string, string>>;
@@ -116,6 +117,27 @@ describe("the page before a message goes", () => {
     expect(document.querySelector("[data-part=to]")).toHaveTextContent("The class can't be shown. Press Change and choose it again.");
     expect(document.querySelector("[data-part=to]")).not.toHaveTextContent("The whole school");
     expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+  });
+  it("Send waits for the check of the names: 'We are still checking the names…'; it opens when the check answers, or after 8 seconds with 'We could not check every name'", async () => {
+    vi.useFakeTimers();
+    try {
+      draw({ nameCheck: true, nameNote: null });
+      expect(document.querySelector("[data-part=name-checking]")).toHaveTextContent("We are still checking the names…");
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+      act(() => { vi.advanceTimersByTime(NAME_CHECK_WAIT_MS - 100); });
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeDisabled();
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled();
+      expect(document.querySelector("[data-part=name-checking]")).toBeNull();
+      expect(document.querySelector("[data-part=name-unchecked]")).toHaveTextContent("We could not check every name");
+      cleanup();
+      draw({ nameCheck: true, nameNote: <NameCheckDone /> }); // (the streamed note answered: nothing to say, Send opens at once)
+      expect(screen.getByRole("button", { name: "Send to 31 parents" })).toBeEnabled();
+      expect(document.querySelector("[data-part=name-checking]")).toBeNull();
+      expect(document.querySelector("[data-part=name-unchecked]")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("no second back link on this page (the app's own back button is the one)", () => {
     draw();

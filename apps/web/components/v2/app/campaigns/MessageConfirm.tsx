@@ -7,6 +7,7 @@ import * as React from "react";
 import { dayText } from "../date-words";
 import { say, type TodayWords } from "../today/today-words";
 import { errorLine, primary } from "../visits/styles";
+import { NAME_CHECK_WAIT_MS, NameCheckContext } from "./name-check";
 import { addDays, clock12, type MessageKind } from "./school-message";
 
 type Approve = (campaignId: string, samplesSha256: string) => Promise<{ ok: true; past?: number } | { ok: false; error: string; mfa?: boolean }>;
@@ -16,12 +17,23 @@ const dayWords = (lang: string, d: string) => dayText(lang, Number(d.slice(0, 4)
  * The one page before a message goes (31 Dec 2026): how many parents get it, when, and the message exactly as they read it, then "Send to N parents" (a demo business: "Try it, nothing is really sent"). Only the Owner sends (the API asks for the second code); everyone else reads it.
  * "Change" opens the form again with the answers kept in this browser. Anything that stands in the way is said in plain words and the button waits.
  */
-export function MessageConfirm({ base, words, campaignId, kind, lang, parents, bodies, saved, today, times, sha, issues, demo, sendingOn, toClass, toUnknown, nameNote, realOff, canSend, approve }: { base: string; words: TodayWords; campaignId: string; kind: MessageKind; lang: string; parents: number; bodies: readonly string[]; saved: readonly { day: string; time: string; past: boolean }[]; today: string; times: readonly string[]; sha: string; issues: readonly string[]; demo: boolean; /** the class it goes to, read from what was saved ("" = the whole school) */ toClass: string; /** the saved audience cannot be shown (nothing saved, or a class that is not in the list any more): Send waits */ toUnknown: boolean; /** a word of the typed text is a first name of that class (a warning) */ nameNote?: React.ReactNode; /** (the page's own streamed note: "Is this about one child?", or that the check was not complete) */ /** a real business and sending to real parents is not available yet */ realOff: boolean; /** the API's own answer: real sending is switched on (preview.sending_on) */ sendingOn: boolean; canSend: boolean; approve: Approve }) {
+export function MessageConfirm({ base, words, campaignId, kind, lang, parents, bodies, saved, today, times, sha, issues, demo, sendingOn, toClass, toUnknown, nameNote, nameCheck = false, realOff, canSend, approve }: { base: string; words: TodayWords; campaignId: string; kind: MessageKind; lang: string; parents: number; bodies: readonly string[]; saved: readonly { day: string; time: string; past: boolean }[]; today: string; times: readonly string[]; sha: string; issues: readonly string[]; demo: boolean; /** the class it goes to, read from what was saved ("" = the whole school) */ toClass: string; /** the saved audience cannot be shown (nothing saved, or a class that is not in the list any more): Send waits */ toUnknown: boolean; /** a word of the typed text is a first name of that class (a warning) */ nameCheck?: boolean; /** the page asks for a check of the children's names: Send waits for it (8 seconds at most) */ nameNote?: React.ReactNode; /** (the page's own streamed note: "Is this about one child?", or that the check was not complete) */ /** a real business and sending to real parents is not available yet */ realOff: boolean; /** the API's own answer: real sending is switched on (preview.sending_on) */ sendingOn: boolean; canSend: boolean; approve: Approve }) {
   const router = useRouter();
   const t = (k: string, v?: Record<string, string | number>) => say(words, k, v);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [mfa, setMfa] = React.useState(false);
+  // Send waits for the check of the names (the streamed note says when it is done), and opens anyway after 8 seconds
+  const [checked, setChecked] = React.useState(!nameCheck);
+  const [waited, setWaited] = React.useState(false);
+  React.useEffect(() => {
+    if (!nameCheck || checked) return;
+    const id = setTimeout(() => setWaited(true), NAME_CHECK_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [nameCheck, checked]);
+  const checking = nameCheck && !checked && !waited;
+  const unchecked = nameCheck && !checked && waited;
+  const nameCtx = React.useMemo(() => ({ done: () => setChecked(true) }), []);
   const [kept, setKept] = React.useState<{ skipped: number } | null>(null);
   React.useEffect(() => {
     try {
@@ -45,7 +57,7 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
   })();
   const once = kind === "fee_due" ? (times.length > 1 ? t("msf.c.once.fee") : "") : open.length > 1 ? t("msf.c.once", { day: dayWords(lang, open[1].day) }) : "";
   const to = kind === "fee_due" ? t("msf.who.fee.short") : toClass ? toClass : t("msf.who.all");
-  const blocked = issues.length > 0 || parents === 0 || toUnknown || (kind !== "fee_due" && !first);
+  const blocked = issues.length > 0 || parents === 0 || toUnknown || checking || (kind !== "fee_due" && !first);
   const send = async () => {
     setBusy(true);
     setError(null);
@@ -72,7 +84,9 @@ export function MessageConfirm({ base, words, campaignId, kind, lang, parents, b
         {bodies.map((b, i) => (<div key={i} data-part="msg-bubble" className="max-w-xl p-4 text-base leading-relaxed [overflow-wrap:anywhere]">{b}</div>))}
       </section>
       {issues.length > 0 ? <p role="alert" data-part="issues" className={errorLine}>{t("msf.c.fix", { why: issues.join(" ") })}</p> : null}
-      {nameNote}
+      <NameCheckContext.Provider value={nameCtx}>{nameNote}</NameCheckContext.Provider>
+      {checking ? <p role="status" data-part="name-checking" className="m-0 text-base text-muted">{t("msf.c.name.checking")}</p> : null}
+      {unchecked ? <p role="note" data-part="name-unchecked" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("msf.c.name.partial")}</p> : null}
       {firstGone ? <p role="note" data-part="first-gone" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("msf.c.firstgone", { day: dayWords(lang, firstGone.day), time: clock12(firstGone.time), next: dayWords(lang, first?.day ?? firstGone.day), nexttime: clock12(first?.time ?? firstGone.time) })}</p> : null}
       {realOff ? <p role="note" data-part="real-off" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("msg.real.off")}</p> : !sendingOn && !demo ? <p role="note" data-part="sending-off" className="rounded-lg border border-line bg-surface-2 p-3 text-base">{t("camp.ap.switchoff.now")}</p> : null}
       {parents === 0 ? <p role="note" className="text-base">{t("msf.c.none")}</p> : null}
