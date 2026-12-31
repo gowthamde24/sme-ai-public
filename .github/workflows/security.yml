@@ -24,7 +24,7 @@ jobs:
     if: github.event.pull_request.draft != true   # a draft is scanned when it is marked ready
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # 17 Dec 2026: the scan used to pull zricethezav/gitleaks:latest from Docker Hub, which refuses anonymous pulls from the runners ("failed to fetch oauth token"): every pull request showed a red
@@ -50,7 +50,7 @@ jobs:
     if: github.event_name != 'schedule' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Scan the lock files and the Python dependencies (information)
         run: |
           set +e
@@ -84,7 +84,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Full scan of every dependency, dev-only included
         run: |
           set +e
@@ -121,7 +121,7 @@ jobs:
       matrix:
         language: [python, javascript-typescript]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
