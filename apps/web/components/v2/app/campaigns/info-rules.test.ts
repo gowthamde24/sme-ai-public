@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { INFO_MAX, linkInText, looksPersonal, readLink } from "./info-rules";
+import { INFO_MAX, hasBraces, linkInText, mentionsChildName, readLink } from "./info-rules";
 
 describe("the link of an information message", () => {
   it("may be empty, or one plain https address", () => {
@@ -26,17 +26,20 @@ describe("the link of an information message", () => {
   });
 });
 
-describe("a message that seems to name a child or marks", () => {
-  it("warns on an amount, marks words, or a name from the list", () => {
-    expect(looksPersonal("Fees of Rs 4500 are due")).toBe(true);
-    expect(looksPersonal("Pay ₹4,500 by Friday")).toBe(true);
-    expect(looksPersonal("Maths marks are out")).toBe(true);
-    expect(looksPersonal("She got 82%")).toBe(true);
-    expect(looksPersonal("Meena was absent", ["Meena"])).toBe(true);
+describe("braces are refused in any text, the link field too (marks have their own table: marks-rules.test.ts)", () => {
+  it("braces", () => {
+    for (const t of ["Hi {{name}}", "a { b", "x }", "https://example.org/{x}"]) expect(hasBraces(t), t).toBe(true);
+    expect(hasBraces("Plain text (with brackets) [and more]")).toBe(false);
   });
-  it("does not warn on a plain notice, and ignores very short names", () => {
-    expect(looksPersonal("School is closed on Monday for the holiday")).toBe(false);
-    expect(looksPersonal("Bring a colour pencil box", ["Ai"])).toBe(false);
-    expect(looksPersonal("Bring a notebook", ["Meena"])).toBe(false);
+});
+
+describe("a text that seems to name one child is only a warning", () => {
+  it("warns on a first name of the class (whole word; other scripts inside the text), ignores very short names", () => {
+    expect(mentionsChildName("Meena was absent", ["Meena Rao", "Ravi"].map((n) => n.split(" ")[0]))).toBe(true);
+    expect(mentionsChildName("meena's mother please come", ["Meena"])).toBe(true);
+    expect(mentionsChildName("Bring a colour pencil box", ["Ai"])).toBe(false);
+    expect(mentionsChildName("Bring a notebook", ["Meena"])).toBe(false);
+    expect(mentionsChildName("Meenakshi hall", ["Meena"])).toBe(false); // (a bigger word)
+    expect(mentionsChildName("రవి ని పంపండి", ["రవి"])).toBe(true);
   });
 });

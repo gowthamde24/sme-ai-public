@@ -17,7 +17,8 @@ import { readPackCached } from "@/lib/packs/read";
 import { packFrame } from "@/lib/packs/resolve";
 import { readAssistantStatus } from "@/lib/assistant-status/source";
 import { readBalance, type Balance } from "@/lib/balance/source";
-import { activityScreens, appV4, connectV2Screens, designV6, earlyAccess, schoolMessagesScreens, settingsOpen } from "@/lib/screens/flag";
+import { activityScreens, appV4, connectV2Screens, designV6, earlyAccess, settingsOpen } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { readTodayCached } from "./tenants/[tenantId]/today-read";
 
@@ -63,7 +64,7 @@ export async function readFrameData(accessToken: string, tenantId: string, lang 
   // the API decides where the Lead Finder is (a school gets it on AI Workforce, C1 5 Nov: its pack does not list the module), and an organisations Lead Finder's tab says "Find organisations", never "retailers" or the pack's own word
   const withTab = packed && finderOn && finder.status === "fulfilled" ? withFinderTab(packed, finder.value.audience, lang) : packed;
   // a school's Announcements row is "Messages to parents" while those screens are on (30 Dec 2026): the page behind the row is the hub
-  const frame = withTab && schoolMessagesScreens() !== "off" && withTab.modules.includes("programmes") ? withMessagesWord(withTab, lang) : withTab;
+  const frame = withTab && withTab.modules.includes("programmes") && (await schoolMessagesEnabled(accessToken, tenantId)) ? withMessagesWord(withTab, lang) : withTab;
   // design system v6: the rupee balance for the business card (null where it is not known; never "credits"; none for a billing-exempt workspace: it never pays)
   const [balance, assistant] = extrasAsked ? await extrasAsked : [null, null];
   const wallet = planWallet(balance, lang);

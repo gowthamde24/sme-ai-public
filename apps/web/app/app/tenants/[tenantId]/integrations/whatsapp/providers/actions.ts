@@ -30,7 +30,7 @@ function refused(error: unknown): ProviderReply {
   if (error instanceof ApiAuthError) redirect("/login");
   if (error instanceof ApiContractError) return { ok: false, error: "invalid" };
   if (error instanceof ApiRequestError) {
-    const word = error.reason ?? error.code;
+    const word = error.code === "mfa_required" ? "mfa_required" : (error.reason ?? error.code);
     if (word === "mfa_required") return { ok: false, error: "mfa" };
     if (CODES.includes(word)) return { ok: false, error: word as ProviderError };
     if (error.status === 403) return { ok: false, error: "forbidden" };

@@ -11,7 +11,7 @@ import { addRecipientsFromLedger, clearRecipients, getCampaign, putCampaign } fr
 import { isCanonicalUuid } from "@/lib/api/crm";
 import { listProgrammes, putAnnouncementAudience } from "@/lib/api/education";
 import { requireUser } from "@/lib/auth/session";
-import { schoolMessagesScreens } from "@/lib/screens/flag";
+import { schoolMessagesEnabled } from "@/lib/screens/school-messages";
 
 import { campaignStateAction } from "../campaigns/actions";
 import { campaignRefusalOf } from "../campaigns/campaign-refusals";
@@ -29,7 +29,7 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
   const user = await requireUser();
   const lang = await getLang();
   const t = appT(lang);
-  if (schoolMessagesScreens() === "off" || !isCanonicalUuid(tenantId) || !isCanonicalUuid(campaignId) || !KINDS.includes(input?.kind)) return { ok: false, error: t("camp.err.invalid") };
+  if (!isCanonicalUuid(tenantId) || !(await schoolMessagesEnabled(user.accessToken, tenantId)) || !isCanonicalUuid(campaignId) || !KINDS.includes(input?.kind)) return { ok: false, error: t("camp.err.invalid") };
   const fields = input.fields as Fields;
   const problems = check(input.kind, fields, indiaClock().day);
   const bad = Object.keys(problems)[0] as keyof Fields | undefined;
@@ -58,9 +58,9 @@ export async function prepareMessageAction(tenantId: string, campaignId: string,
     if (!p) return { ok: false, error: t("msf.f.err"), field: "first" };
     const text = compose(input.kind, fields, lang as "en" | "te" | "hi" | "kn", className);
     const name = nameOf(input.kind, fields, className, t(`msg.kind.${input.kind}` as "msg.title"));
+    // the same draft again: its old list goes FIRST (if that fails nothing else has changed), then the message is saved and the list made anew
+    if (existing) await clearRecipients(user.accessToken, tenantId, campaignId);
     const saved = await putCampaign(user.accessToken, tenantId, campaignId, { name, kind: input.kind, language: lang as "en", waTemplateId: null, messageText: text, steps: p.steps, callAfterStep: null, callWaitHours: 24 });
-    // the same draft is prepared again after "Change": its list is made anew, never added to (a second press with another class or day would leave the first list in it)
-    if (!saved.created) await clearRecipients(user.accessToken, tenantId, saved.campaign.id);
     let added = 0;
     let skipped = 0;
     if (input.kind === "fee_due") {

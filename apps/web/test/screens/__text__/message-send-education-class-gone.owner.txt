@@ -1,0 +1,7 @@
+# Check and send
+You send it once. Read the real message first. 18 parents get this message. To : The class can't be shown. Press Change and choose it again. When : Goes on 18 October 2026 at 10 am.
+{label="The message"}
+## The message
+Hello Ravi Kumar (synthetic), a payment of ₹1,25,000.00 for INV-1001 is due on 2026-10-20. Hello Lakshmi Constructions Private Limited (synthetic), a payment of ₹2,300.00 for INV-1007 is due on 2026-10-27. Hello Suresh (synthetic), a payment of ₹48,000.00 for INV-1003 is due on 2026-10-22.
+[button type=button disabled: Send to 18 parents]
+[Change](/app/tenants/22222222-2222-2222-2222-222222222222/announcements/new?kind=event&from=ca000000-0000-4000-8000-000000000001)

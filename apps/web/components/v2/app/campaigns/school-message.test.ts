@@ -78,6 +78,20 @@ describe("the message as a parent reads it, in each language", () => {
     expect(whenProblem("event", ev, { mode: "day", day: "2027-01-02", time: "10:00", remind: false }, at("2027-01-02", 12))).toBe("past");
     expect(whenProblem("event", ev, { mode: "day", day: "2027-01-11", time: "10:00", remind: false }, at("2027-01-02", 12))).toBe("after");
     expect(whenProblem("event", ev, { mode: "now", day: "", time: "", remind: false }, at("2027-01-10", 22))).toBe("after"); // (at 22:00 it waits for 9 am next day: after the event)
+    // a series or a holiday that has already started is fine while its last day is ahead; one that is over is not
+    const ex = F({ title: "Term 2", first: "2026-12-20", last: "2027-01-10" });
+    expect(whenProblem("exam", ex, { mode: "now", day: "", time: "", remind: false }, at("2026-12-31", 12))).toBeNull();
+    expect(whenProblem("holiday", F({ title: "X", first: "2026-12-25", last: "2027-01-02" }), { mode: "now", day: "", time: "", remind: false }, at("2026-12-31", 12))).toBeNull();
+    expect(whenProblem("exam", ex, { mode: "now", day: "", time: "", remind: false }, at("2027-01-11", 12))).toBe("after");
+    // an event the same day: the message must go before it starts
+    const ev8 = F({ title: "Day", first: "2027-01-10", time: "08:00" });
+    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "07:00", remind: false }, at("2027-01-02", 12))).toBe("late"); // (07:00 waits for 09:00: after the 08:00 start)
+    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-10", time: "15:00", remind: false }, at("2027-01-02", 12))).toBe("started"); // (not 'waits for 9 am': it simply starts earlier than the time chosen)
+    expect(whenProblem("event", ev8, { mode: "now", day: "", time: "", remind: false }, at("2027-01-10", 10))).toBe("started"); // (10:00 now, it began at 08:00)
+    expect(whenProblem("event", ev8, { mode: "now", day: "", time: "", remind: false }, at("2027-01-09", 21))).toBe("late"); // (21:00 the evening before: waits for 9 am)
+    expect(whenProblem("event", ev8, { mode: "day", day: "2027-01-09", time: "10:00", remind: false }, at("2027-01-02", 12))).toBeNull();
+    expect(whenProblem("event", F({ ...ev8, time: "15:00" }), { mode: "day", day: "2027-01-10", time: "10:00", remind: false }, at("2027-01-02", 12))).toBeNull();
+    expect(check("info", F({ note: "Read it", link: "https://example.org/{x}" }))).toEqual({ link: "braces" });
     expect(whenProblem("fee_due", EMPTY, { mode: "day", day: "", time: "10:00", remind: false }, at("2027-01-02", 12))).toBeNull();
   });
   it("an event and a meeting say the time in 12 hours and the place when given", () => {

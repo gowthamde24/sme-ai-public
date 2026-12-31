@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMPTY, indiaClock, type Fields } from "@/components/v2/app/campaigns/school-message";
+import { EMPTY, indiaClock, type Fields, type When } from "@/components/v2/app/campaigns/school-message";
 import { ApiRequestError } from "@/lib/api/client";
 import { CAMPAIGN, CAMPAIGN_JSON } from "@/lib/api/campaigns-fixtures";
 import { parseCampaign } from "@/lib/api/campaigns";
@@ -85,10 +85,12 @@ describe("Check and send makes the message on the server, from the answers", () 
     api.get.mockResolvedValue({ status: "draft", kind: "exam" });
     const order: string[] = [];
     api.clear.mockImplementation(async () => { order.push("clear"); });
+    api.put.mockImplementation(async () => { order.push("save"); return { campaign: parseCampaign(CAMPAIGN_JSON), created: false, back_to_draft: false }; });
     api.audience.mockImplementation(async () => { order.push("audience"); return { added: 16, skipped: [], recipients: 16 }; });
     const out = await prepareMessageAction(T, CAMPAIGN, { kind: "exam", fields: EXAM, when: NOW, audience: { mode: "class", programmeId: P5, groupId: G5A } });
     expect(out).toMatchObject({ ok: true, added: 16 });
-    expect(order).toEqual(["clear", "audience"]);
+    expect(order).toEqual(["clear", "save", "audience"]); // (clear FIRST: if it fails nothing else has changed)
+    api.put.mockReset();
     api.put.mockResolvedValue({ campaign: parseCampaign(CAMPAIGN_JSON), created: true, back_to_draft: false });
     api.get.mockRejectedValue(new ApiRequestError(404, "not_found", "x"));
     api.clear.mockClear();
@@ -104,15 +106,18 @@ describe("Check and send makes the message on the server, from the answers", () 
     expect(api.clear).not.toHaveBeenCalled();
   });
   it("days that cannot be: an event that was yesterday, 31 February, a day after the event, a day that has gone by: each refused with its own words, nothing made", async () => {
-    const ask = (fields: Fields, when = NOW) => prepareMessageAction(T, CAMPAIGN, { kind: "event", fields, when, audience: { mode: "all", programmeId: "", groupId: "" } });
+    const ask = (fields: Fields, when: When = NOW) => prepareMessageAction(T, CAMPAIGN, { kind: "event", fields, when, audience: { mode: "all", programmeId: "", groupId: "" } });
     const EV = F({ title: "Annual day", first: "2027-01-10", time: "10:00" });
     expect(await ask(F({ ...EV, first: "2026-12-30" }))).toMatchObject({ ok: false, field: "first", problem: "past" });
     expect(await ask(F({ ...EV, first: "2027-02-31" }))).toMatchObject({ ok: false, field: "first", problem: "day" });
     expect(await ask(EV, { ...NOW, day: "2027-01-11" })).toMatchObject({ ok: false, error: expect.stringContaining("after the day it is about") });
     expect(await ask(EV, { ...NOW, day: "2026-12-31", time: "11:00" })).toMatchObject({ ok: false, error: expect.stringContaining("already gone by") });
+    expect(api.put).not.toHaveBeenCalled(); // (every refusal above made nothing)
+    expect(await ask(F({ ...EV, first: "2027-01-01", time: "08:00" }), { mode: "now", day: "", time: "", remind: false })).toMatchObject({ ok: true }); // (12:00 now: goes at 12:15 on 31 Dec, before the day)
+    vi.setSystemTime(new Date("2026-12-31T15:30:00Z")); // 21:00 in India: "now" waits for 9 am tomorrow, after an 08:00 start
+    expect(await ask(F({ ...EV, first: "2027-01-01", time: "08:00" }), { mode: "now", day: "", time: "", remind: false })).toMatchObject({ ok: false, error: expect.stringContaining("after it has started") }); // (the evening before: Messages wait for 9 am)
     expect(await ask(F({ ...EV, title: "Hi {{name}}" }))).toMatchObject({ ok: false, field: "title", problem: "braces" });
     expect(await ask(F({ ...EV, place: "Maths marks hall" }))).toMatchObject({ ok: false, field: "place", problem: "marks" });
-    expect(api.put).not.toHaveBeenCalled();
   });
   it("a fee reminder lists only the parents whose due day has not gone by (from today, or tomorrow when today's time has passed)", async () => {
     await prepareMessageAction(T, CAMPAIGN, { kind: "fee_due", fields: EMPTY, when: { mode: "day", day: "", time: "10:00", remind: false }, audience: { mode: "all", programmeId: "", groupId: "" } });
