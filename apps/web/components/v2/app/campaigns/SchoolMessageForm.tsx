@@ -207,7 +207,7 @@ export function SchoolMessageForm({ base, words, kind, programmes, school, lang,
               <button key={l} type="button" role="tab" aria-selected={shown === l} onClick={() => setShown(l as Lang)} className={`min-h-11 rounded-md border px-4 text-base font-semibold ${shown === l ? "border-brand-text text-brand-text" : "border-line"}`}>{LANG_NAMES[l as Lang]}</button>
             ))}
           </div>
-          <div data-part="msg-bubble" className="rounded-lg bg-green-bg p-4 text-base leading-relaxed text-ink [overflow-wrap:anywhere]">
+          <div data-part="msg-bubble" className="p-4 text-base leading-relaxed [overflow-wrap:anywhere]">
             {text ?? <span className="text-muted">{t("msf.bubble.fill")}</span>}
           </div>
         </aside>
