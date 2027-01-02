@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProgrammeOut } from "@contracts/education";
 
@@ -21,7 +21,9 @@ const WORDS: Record<string, string> = {
 const PROGRAMMES = [{ id: "p5", name: "Class 5", students: 31, groups: [{ id: "g5a", label: "A", students: 16 }, { id: "g5b", label: "B", students: 15 }] }, { id: "p6", name: "Class 6", students: 20, groups: [] }] as unknown as ProgrammeOut[];
 const draw = (kind: "exam" | "fee_due" | "info", action = vi.fn(async () => ({ ok: true as const, campaignId: "c1", added: 31, skipped: 2 })), extra: Partial<React.ComponentProps<typeof SchoolMessageForm>> = {}) =>
   render(<SchoolMessageForm base="/app/tenants/t1" words={WORDS} kind={kind} programmes={PROGRAMMES} school="Vidya Public School" lang="en" campaignId="c1" action={action as never} {...extra} />);
-afterEach(() => { cleanup(); push.mockClear(); });
+// A FIXED clock: the form reads "today" in India (indiaClock), and the dates below (first day 5 January, a message "on 2 January") must stay in the future on any day the suite runs. Only Date is faked, so waitFor and timers still run.
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-31T06:00:00Z")); });
+afterEach(() => { vi.useRealTimers(); cleanup(); push.mockClear(); });
 
 describe("the simple message form", () => {
   it("an exam asks only its questions, in three short parts, with its own heading and a way back", () => {
