@@ -12,7 +12,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 - Extras are optional and differ by code. The common ones: `reason` (a closed word), `until` (a time), `fields` (the NAMES of the refused fields). Some codes carry others (the Extras column lists the keys per code). They do not repeat what the person submitted. **A client must treat every extra field as optional and ignore one it does not know.**
 - A code the web does not know yet: show `message` (the server's English sentence) or the generic "Something went wrong", plus `request_id`.
 
-## Codes (667)
+## Codes (672)
 
 | Code | Status | Area | Wait | Extras | Sentence the server sends today |
 |---|---|---|---|---|---|
@@ -283,6 +283,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `kyc_provider_unavailable` | 502 | phone_kyc |  |  | The phone provider did not answer. Try again in a minute. |
 | `kyc_unavailable` | 503 | phone_kyc |  |  | Phone number registration is not available right now. |
 | `language_mismatch` | 422 | conversation |  | fields | This line is written in a different language from the one chosen. |
+| `language_not_used` | 422 | education |  |  | Choose the languages your parents use (the school profile). |
 | `language_unsupported` | 422 | voice |  |  | That language is not supported for speech. |
 | `last_owner` | 409 | admin |  |  | The owner's own login is changed in the terminal, never here. |
 | `lead_finder_not_available` | 403 | lead_finder, main |  |  | Finding new customers is not available for this business. |
@@ -374,7 +375,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `not_approvable` | 409 | setup_flow |  |  | Add at least one question first. |
 | `not_approved` | 409 | outbox, setup_flow |  |  | Approve the plan first. |
 | `not_available` | 409, 503 | lead_sources |  |  | Not available right now. |
-| `not_available_yet` | 409 | main |  |  | This is not available yet. In a test business it is tried out without sending anything. |
+| `not_available_yet` | 409 | education, main |  |  | A test business never sends anything to WhatsApp. |
 | `not_cancellable` | 409 | setup_flow |  |  | This plan can no longer be cancelled. |
 | `not_configured` | 409 | google_calendar |  |  | This feature is not set up on this system yet. |
 | `not_confirmable` | 409 | main |  |  | A line needs a saree type and a quantity that a person confirmed or corrected. |
@@ -612,6 +613,9 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `tasks_unavailable` | 503 | tasks, turns, visit_lists |  |  | Tasks are not available right now. |
 | `team_unavailable` | 503 | team |  |  | This is not available on this system. |
 | `telephony_off` | 403 | telephony |  |  | Phone calls are not answered here. |
+| `template_approved_locked` | 409 | education |  |  | These words are with WhatsApp or approved; they cannot be changed now. |
+| `template_name_taken` | 409 | education |  |  | This business already has a WhatsApp template with this name. |
+| `template_not_clean` | 422 | education |  |  | WhatsApp would not accept these words. |
 | `terms_required` | 403 | main |  |  | Accept the terms when you sign up to continue. |
 | `test_call` | 409 | main |  |  | This was a test call. There is no real caller to book a visit for. |
 | `test_not_available` | 409 | jobs |  |  | A test to your own phone is not available here. |
@@ -670,6 +674,7 @@ Every refusal has one body: `{"error": {"code", "message", "retry_after", "reque
 | `whatsapp_connect_refused` | 502 | whatsapp |  |  | WhatsApp did not accept the connection. Try again in a minute. |
 | `whatsapp_no_access` | 409 | whatsapp |  |  | That access name does not belong to this workspace. |
 | `whatsapp_not_configured` | 409 | whatsapp |  |  | Connecting WhatsApp is not available right now. |
+| `whatsapp_not_connected` | 409 | education |  |  | Connect the school's WhatsApp first. |
 | `whatsapp_number_pin` | 409 | whatsapp |  |  | This number already has a two-step verification PIN. Turn two-step verification off for it in WhatsApp Manager, then connect again. |
 | `whatsapp_number_wait` | 409 | whatsapp |  |  | WhatsApp is not taking this number right now. Wait a while before you connect it again. |
 | `whatsapp_refused` | 502 | whatsapp |  |  | (the sentence varies: show `message`) |

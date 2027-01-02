@@ -18,11 +18,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.deps import Runtime, TenantContext, get_runtime, require_tenant_role
 from app.crm.repository import ConflictError
-from app.education import school_templates
 from app.errors import ApiError
 from app.tenancy.models import Role
 from app.tenancy.repository import InvalidInput, RepositoryError
 from app.whatsapp import routes as wa_routes
+from app.whatsapp import school_templates
 from app.whatsapp.repository import WhatsAppStateError
 
 router = APIRouter(prefix="/v1/tenants/{tenant_id}/institution", tags=["school"])

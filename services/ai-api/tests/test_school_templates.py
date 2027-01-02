@@ -13,8 +13,7 @@ from typing import Any
 import pytest
 
 from app.crm.repository import NotFoundError
-from app.education import school_templates
-from app.whatsapp import status_sync
+from app.whatsapp import school_templates, status_sync
 from tests.test_whatsapp_routes import ACCOUNT, T, World
 
 REPORT = Path(__file__).resolve().parents[3] / "reports" / "school-templates-2jan.md"
