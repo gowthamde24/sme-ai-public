@@ -256,7 +256,8 @@ def test_followups_results_are_the_drafts_of_the_last_seven_days_with_the_displa
     assert res["days"] == 7 and res["numbers"] == {"drafted": 4, "approved": 2, "sent": 1, "waiting": 1}
     assert [(i["customer"], i["status"], i["detail_code"]) for i in res["items"]] == [("New enquiry", "waiting", "draft_draft"), ("Meena", "waiting", "draft_approved"), ("Ravi Kumar", "done", "draft_recorded_sent")]
     assert all(set(i) == {"customer", "status", "detail_code", "params", "at"} and i["params"] == {"touch": 2, "channel": "whatsapp"} for i in res["items"])
-    assert "9845" not in str(res) and "WhatsApp customer" not in str(res)   # never a phone number, never a placeholder made of an id
+    shown = str({**res, "items": [{k: v for k, v in i.items() if k != "at"} for i in res["items"]]})   # without the times: their microseconds can hold any four digits by chance
+    assert "9845" not in shown and "WhatsApp customer" not in shown   # never a phone number, never a placeholder made of an id
 
 
 def test_followup_items_are_at_most_five_and_a_missing_crm_still_gives_a_page() -> None:
