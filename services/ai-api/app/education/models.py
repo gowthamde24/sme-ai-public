@@ -180,6 +180,9 @@ class StudentIn(_Strict):
 
 
 class StudentOut(_Strict):
+    # tolerant reading: a newer database may add keys this API does not know yet (an API rolled back while a later migration is in): they are dropped, never a 500
+    model_config = ConfigDict(extra="ignore")
+
     id: uuid.UUID
     contact_id: uuid.UUID
     is_adult: bool
@@ -253,6 +256,9 @@ class AdmissionIn(_Strict):
 
 
 class AdmissionOut(_Strict):
+    # tolerant reading: a newer database may add keys this API does not know yet (an API rolled back while a later migration is in): they are dropped, never a 500
+    model_config = ConfigDict(extra="ignore")
+
     id: uuid.UUID
     lead_id: uuid.UUID
     contact_id: uuid.UUID
