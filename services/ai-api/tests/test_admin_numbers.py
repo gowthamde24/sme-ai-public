@@ -6,9 +6,10 @@ is not set up or does not answer (never an error), that the database is asked be
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from app.admin.service import NotStaffError
 from app.admin_numbers.service import AdminNumbersService, ExpiryIn
@@ -17,6 +18,10 @@ from tests.fakes import auth, make_client
 
 EID = uuid.UUID(int=0xE1)
 NOW = datetime(2026, 12, 16, 10, 0, tzinfo=UTC)
+
+
+# always 30 days ahead of today in India: a fixed date turned this test red on 1 Jan 2027
+EXPIRES_ON = (datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=30)).isoformat()
 
 
 class Repo:
@@ -36,7 +41,7 @@ class Repo:
 
     def expiries(self, token: str) -> dict[str, Any]:
         self._need()
-        return {"items": [{"id": str(EID), "provider": "voicelink", "kind": "did", "label": "+919429492464", "expires_on": "2026-12-31", "days_left": 15, "state": "ok"}]}
+        return {"items": [{"id": str(EID), "provider": "voicelink", "kind": "did", "label": "+919000000464", "expires_on": "2026-12-31", "days_left": 15, "state": "ok"}]}
 
     def expiry_set(self, token: str, body: ExpiryIn) -> dict[str, Any]:
         self._need(owner=True)
@@ -71,7 +76,7 @@ class Api:
 
     def purchased_dids(self) -> list[dict[str, Any]]:
         self._read()
-        return [{"did_number": "919429492464", "type_label": "Mobile", "expiry_date": "2026-12-31 23:59:59", "is_expired": 0, "client_id": 55}]
+        return [{"did_number": "919000000464", "type_label": "Mobile", "expiry_date": f"{EXPIRES_ON} 23:59:59", "is_expired": 0, "client_id": 55}]
 
 
 def world(api: Any = None, repo: Repo | None = None, clock: Any = None) -> tuple[Any, Repo]:
@@ -94,7 +99,7 @@ def test_the_stock_answers_what_was_recorded_and_what_voicelink_says_now() -> No
     assert body["free_channels"] == 2 and body["wallet_inr"] == 812.5 and body["wallet_provider"] == "plivo" and body["low_limit_inr"] == 300
     assert body["numbers_for_sale"]["mobile"] == 7 and body["numbers_for_sale"]["landline"] == 100 and body["numbers_for_sale"]["at_least"] is True
     assert body["voicelink_wallet_inr"] == 4000.0 and body["voicelink_free_channels"] == 5 and body["voicelink_reason"] is None
-    assert body["our_numbers"] == [{"display": "+91 94294 92464", "type": "Mobile", "expires_on": "2026-12-31", "days_left": body["our_numbers"][0]["days_left"], "expired": False, "in_use": True}]
+    assert body["our_numbers"] == [{"display": "+91 90000 00464", "type": "Mobile", "expires_on": EXPIRES_ON, "days_left": body["our_numbers"][0]["days_left"], "expired": False, "in_use": True}]
 
 
 def test_without_the_login_or_with_voicelink_down_the_figures_are_null_with_a_reason_never_an_error() -> None:
@@ -134,10 +139,10 @@ def test_the_expiry_dates_list_set_and_remove_with_a_reason() -> None:
     client, repo = world(Api())
     listing = client.get("/v1/admin/provider-expiries", headers=auth("a_owner")).json()
     assert listing["items"][0]["id"] == str(EID) and listing["items"][0]["days_left"] == 15
-    put = {"provider": "voicelink", "kind": "did", "label": "+919429492464", "expires_on": "2027-01-31", "reason": "Renewed for a month"}
+    put = {"provider": "voicelink", "kind": "did", "label": "+919000000464", "expires_on": "2027-01-31", "reason": "Renewed for a month"}
     r = client.put("/v1/admin/provider-expiries", json=put, headers=auth("a_owner"))
     assert r.status_code == 200 and r.json()["id"] == str(EID) and r.json()["state"] == "soon"
-    assert ("set", ("voicelink", "did", "+919429492464", "2027-01-31", "Renewed for a month")) in repo.calls
+    assert ("set", ("voicelink", "did", "+919000000464", "2027-01-31", "Renewed for a month")) in repo.calls
     rm = client.post(f"/v1/admin/provider-expiries/{EID}/remove", json={"reason": "Not needed any more"}, headers=auth("a_owner"))
     assert rm.status_code == 200 and rm.json() == {"removed": True} and ("remove", (EID, "Not needed any more")) in repo.calls
 
