@@ -239,6 +239,7 @@ _GROUP = {
     **dict.fromkeys(("daily_limit", "auto_limit", "rate_limited", "throughput", "spam_limited"), "limit"),
     **dict.fromkeys(("not_configured", "token_expired"), "connect"),
     "payment_needed": "payment",
+    "demo": "demo",   # a test business (migration 20261231998905)
 }
 WHY: dict[str, dict[str, str]] = {
     "en": {
@@ -247,6 +248,7 @@ WHY: dict[str, dict[str, str]] = {
         "billing": "Your plan does not allow messages now. Open Billing to see why.",
         "number": "WhatsApp could not reach their number. Check the number, or call them.",
         "stopped": "They asked us to stop, so nothing is sent to them.",
+        "demo": "This is a test business, so nothing is sent to customers from it.",
         "consent": "They have not agreed to WhatsApp messages yet. Ask for their consent first, or wait until they write.",
         "limit": "The limit of messages is reached for now. Try again tomorrow.",
         "connect": "WhatsApp is not connected any more. Connect it again in Settings.",
@@ -259,6 +261,7 @@ WHY: dict[str, dict[str, str]] = {
         "billing": "మీ ప్లాన్ ఇప్పుడు మెసేజ్‌లను అనుమతించడం లేదు. ఎందుకో చూడడానికి బిల్లింగ్ తెరవండి.",
         "number": "WhatsApp ఆ నంబర్‌కి చేరలేకపోయింది. నంబర్ సరిచూడండి, లేదా కాల్ చేయండి.",
         "stopped": "మెసేజ్‌లు వద్దని వాళ్ళు చెప్పారు, అందుకే ఏమీ పంపడం లేదు.",
+        "demo": "ఇది టెస్ట్ బిజినెస్, అందుకే ఇక్కడి నుండి కస్టమర్లకు ఏమీ వెళ్ళదు.",
         "consent": "WhatsApp మెసేజ్‌లకు వాళ్ళు ఇంకా ఒప్పుకోలేదు. ముందు వాళ్ళ అనుమతి అడగండి, లేదా వాళ్ళు రాసే వరకు ఆగండి.",
         "limit": "ప్రస్తుతానికి మెసేజ్‌ల పరిమితి అయిపోయింది. రేపు మళ్ళీ ప్రయత్నించండి.",
         "connect": "WhatsApp కనెక్షన్ తెగిపోయింది. సెట్టింగ్స్‌లో మళ్ళీ కనెక్ట్ చేయండి.",
@@ -271,6 +274,7 @@ WHY: dict[str, dict[str, str]] = {
         "billing": "आपका प्लान अभी मैसेज की अनुमति नहीं देता। क्यों, यह बिलिंग खोलकर देखिए।",
         "number": "WhatsApp उनके नंबर तक नहीं पहुँच पाया। नंबर देख लीजिए, या कॉल कीजिए।",
         "stopped": "उन्होंने मैसेज बंद करने को कहा है, इसलिए कुछ नहीं भेजा जाता।",
+        "demo": "यह टेस्ट बिज़नेस है, इसलिए यहाँ से कस्टमर को कुछ नहीं जाता।",
         "consent": "उन्होंने WhatsApp मैसेज के लिए अभी हाँ नहीं कहा है। पहले उनकी सहमति लीजिए, या उनके लिखने का इंतज़ार कीजिए।",
         "limit": "अभी मैसेज की सीमा पूरी हो गई है। कल फिर कोशिश कीजिए।",
         "connect": "WhatsApp अब जुड़ा हुआ नहीं है। सेटिंग्स में फिर से जोड़िए।",
@@ -283,6 +287,7 @@ WHY: dict[str, dict[str, str]] = {
         "billing": "ನಿಮ್ಮ ಪ್ಲಾನ್ ಈಗ ಮೆಸೇಜ್‌ಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ. ಯಾಕೆ ಎಂದು ನೋಡಲು ಬಿಲ್ಲಿಂಗ್ ತೆರೆಯಿರಿ.",
         "number": "ವಾಟ್ಸಾಪ್ ಆ ನಂಬರ್‌ಗೆ ತಲುಪಲಿಲ್ಲ. ನಂಬರ್ ಪರಿಶೀಲಿಸಿ, ಅಥವಾ ಕಾಲ್ ಮಾಡಿ.",
         "stopped": "ಮೆಸೇಜ್ ಬೇಡ ಎಂದು ಅವರು ಹೇಳಿದ್ದಾರೆ, ಹಾಗಾಗಿ ಏನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+        "demo": "ಇದು ಟೆಸ್ಟ್ ಬಿಸಿನೆಸ್, ಹಾಗಾಗಿ ಇಲ್ಲಿಂದ ಕಸ್ಟಮರ್‌ಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
         "consent": "ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್‌ಗೆ ಅವರು ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ. ಮೊದಲು ಅವರ ಒಪ್ಪಿಗೆ ಕೇಳಿ, ಅಥವಾ ಅವರು ಬರೆಯುವವರೆಗೆ ಕಾಯಿರಿ.",
         "limit": "ಸದ್ಯಕ್ಕೆ ಮೆಸೇಜ್‌ಗಳ ಮಿತಿ ಮುಗಿದಿದೆ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         "connect": "ವಾಟ್ಸಾಪ್ ಸಂಪರ್ಕ ಕಡಿದಿದೆ. ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಮತ್ತೆ ಕನೆಕ್ಟ್ ಮಾಡಿ.",

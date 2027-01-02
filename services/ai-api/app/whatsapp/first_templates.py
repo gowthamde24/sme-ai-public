@@ -42,6 +42,10 @@ def sample_values(body: str, name: str | None = None, purpose: str | None = None
 
 def meta_components(template: dict[str, Any]) -> list[dict[str, Any]]:
     """What Meta is sent for a template: its BODY with the sample values and, for a marketing template, the quick-reply opt-out button (Meta's own marketing opt-out)."""
+    if template.get("purpose") == "school":   # a school template: one example per blank (2 Jan 2027)
+        from app.whatsapp import school_templates
+
+        return school_templates.meta_components(template)
     components: list[dict[str, Any]] = [{"type": "BODY", "text": template["body"], "example": {"body_text": [sample_values(str(template["body"]), str(template.get("name") or ""), str(template.get("purpose") or ""))]}}]
     label = template.get("opt_out_label")
     if isinstance(label, str) and label:

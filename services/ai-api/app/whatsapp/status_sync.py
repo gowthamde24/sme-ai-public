@@ -35,14 +35,19 @@ class Tokens(Protocol):
 
 def decisions(due: list[dict[str, Any]], theirs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """For each submitted template of an account: what Meta says, as the database's words. A template Meta does not list yet stays `submitted` (it is only marked as asked)."""
-    said = {(str(t["name"]), str(t["language"])[:2]): t for t in theirs}
+    exact = {(str(t["name"]), str(t["language"])): t for t in theirs}
+    loose = {(str(t["name"]), str(t["language"])[:2]): t for t in theirs}
     out: list[dict[str, Any]] = []
     for template in due:
-        found = said.get((str(template.get("meta_name") or template["name"]), str(template["language"])))
+        key = (str(template.get("meta_name") or template["name"]), str(template["language"]))
+        # the exact language code first; a school template ONLY by it (Meta's en_US is not our en: 998908). A shop template keeps the older two-letter match as a fallback.
+        found = exact.get(key) or (None if template.get("purpose") == "school" else loose.get(key))
         status = first_templates.META_STATUS.get(str(found["status"]).upper()) if found else None
         reason = str(found.get("rejected_reason") or "") if found else ""
         code = reason if status in ("rejected", "paused", "disabled") and reason.isascii() and reason.replace("_", "").isalnum() and reason.upper() == reason and reason not in ("NONE",) and 2 <= len(reason) <= 40 else None
-        out.append({"id": str(template["id"]), "status": status or "submitted", "reject_code": code})
+        category = str(found.get("category") or "").lower() if found else ""
+        keep = str(template.get("status") or "submitted")   # Meta does not list it (yet): nothing changes (an approved school template asked again daily stays approved)
+        out.append({"id": str(template["id"]), "status": status or keep, "reject_code": code, **({"category": category} if category in ("utility", "marketing", "authentication") else {})})
     return out
 
 

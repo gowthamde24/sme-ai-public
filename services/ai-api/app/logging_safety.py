@@ -97,6 +97,7 @@ ROUTE_WORDS = frozenset(
         "lead-address", "test-lead",   # one lead address per job, a test lead (24 Nov)
         "phone-knows",   # GET /assistant/phone-knows (28 Nov)
         "simulations", "renew-now",   # GET .../simulations (31 Dec 2026)
+        "school-sending", "school-templates",   # a school's message templates (2 Jan 2027)
         "signup", "consent", "phone", "verify", "turnstile", "trial-claim",   # sign-up, check box
         "numbers", "claim",   # the number picker routes (28 Nov)
         "dev",   # GET /v1/dev/outbox, registered in development only (25 Nov)

@@ -3339,6 +3339,18 @@
       ]
     },
     {
+      "code": "language_not_used",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "education"
+      ],
+      "default_message": "Choose the languages your parents use (the school profile).",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "language_unsupported",
       "statuses": [
         422
@@ -4468,9 +4480,10 @@
         409
       ],
       "areas": [
+        "education",
         "main"
       ],
-      "default_message": "This is not available yet. In a test business it is tried out without sending anything.",
+      "default_message": "A test business never sends anything to WhatsApp.",
       "wait": false,
       "extras": []
     },
@@ -7440,6 +7453,42 @@
       "extras": []
     },
     {
+      "code": "template_approved_locked",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "education"
+      ],
+      "default_message": "These words are with WhatsApp or approved; they cannot be changed now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "template_name_taken",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "education"
+      ],
+      "default_message": "This business already has a WhatsApp template with this name.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "template_not_clean",
+      "statuses": [
+        422
+      ],
+      "areas": [
+        "education"
+      ],
+      "default_message": "WhatsApp would not accept these words.",
+      "wait": false,
+      "extras": []
+    },
+    {
       "code": "terms_required",
       "statuses": [
         403
@@ -8225,6 +8274,18 @@
         "whatsapp"
       ],
       "default_message": "Connecting WhatsApp is not available right now.",
+      "wait": false,
+      "extras": []
+    },
+    {
+      "code": "whatsapp_not_connected",
+      "statuses": [
+        409
+      ],
+      "areas": [
+        "education"
+      ],
+      "default_message": "Connect the school's WhatsApp first.",
       "wait": false,
       "extras": []
     },

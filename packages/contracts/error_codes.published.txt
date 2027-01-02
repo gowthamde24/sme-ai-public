@@ -265,6 +265,7 @@ kyc_not_accepted
 kyc_provider_unavailable
 kyc_unavailable
 language_mismatch
+language_not_used
 language_unsupported
 last_owner
 lead_finder_not_available
@@ -594,6 +595,9 @@ task_state
 tasks_unavailable
 team_unavailable
 telephony_off
+template_approved_locked
+template_name_taken
+template_not_clean
 terms_required
 test_call
 test_not_available
@@ -652,6 +656,7 @@ whatsapp_coexistence_off
 whatsapp_connect_refused
 whatsapp_no_access
 whatsapp_not_configured
+whatsapp_not_connected
 whatsapp_number_pin
 whatsapp_number_wait
 whatsapp_refused

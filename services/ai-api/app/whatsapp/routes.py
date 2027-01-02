@@ -350,9 +350,15 @@ def disable(ctx: OwnerStrong, runtime: RuntimeDep) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------------------ templates
+def _shop_templates(wa: Any, ctx: TenantContext) -> list[dict[str, Any]]:
+    """The business's own and our shop templates as the Templates page gets them: school templates (institution/school-templates) are never in these answers (the web replaces its list with them)."""
+    return [t for t in wa.repository.template_list(ctx.principal.token, ctx.tenant.id) if t.get("purpose") != "school"]
+
+
 @router.get("/whatsapp/templates")
 def list_templates(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
-    return {"templates": _wa(runtime).repository.template_list(ctx.principal.token, ctx.tenant.id)}
+    """The business's own and our shop templates. School templates live on their own page (institution/school-templates) and are left out here."""
+    return {"templates": _shop_templates(_wa(runtime), ctx)}
 
 
 @router.put("/whatsapp/templates/{template_id}")
@@ -374,7 +380,11 @@ def save_template(template_id: str, body: TemplateIn, ctx: OwnerAdmin, runtime: 
 
 @router.post("/whatsapp/templates/{template_id}/status")
 def set_template_status(template_id: str, body: TemplateStatusIn, ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]:
-    return {"template": _wa(runtime).repository.template_set_status(ctx.principal.token, ctx.tenant.id, _id(template_id), body.status)}
+    wa = _wa(runtime)
+    parsed = _id(template_id)
+    if not any(t.get("id") == str(parsed) for t in _shop_templates(wa, ctx)):   # a school template's status comes only from Meta
+        raise not_found()
+    return {"template": wa.repository.template_set_status(ctx.principal.token, ctx.tenant.id, parsed, body.status)}
 
 
 def _meta_account(wa: Any, ctx: TenantContext) -> tuple[dict[str, Any], str]:
@@ -426,15 +436,20 @@ def _to_meta(wa: Any, ctx: TenantContext, account: dict[str, Any], token: str, t
             {"name": name, "category": str(template["category"]).upper(), "language": template["language"], "components": first_templates.meta_components(template)},
         )
         why = None if result.ok else refusal(result)
-        if why is not None and why["code"] == "name_exists" and template["name"] in first_templates.new_versions():
-            answered, words = wa.graph.template_body(str(account["waba_id"]), token, name, str(template["language"]))
+        if why is not None and why["code"] == "name_exists" and (template["name"] in first_templates.new_versions() or template.get("purpose") == "school"):
+            answered, words = wa.graph.template_body(str(account["waba_id"]), token, name, str(template["language"]), exact=template.get("purpose") == "school")
             if not answered:
                 return {**why, "code": "unavailable", "reason": "WhatsApp did not answer. Try again in a minute."}, None
             if words is not None and words.strip() == str(template["body"]).strip():
                 why = None
         if why is None:
+            said = (result.body or {}).get("category") if result.ok else None
+            if template.get("purpose") == "school" and isinstance(said, str) and said.lower() in ("utility", "marketing", "authentication") and said.lower() != "utility":
+                wa.repository.school_template_set_category(ctx.principal.token, ctx.tenant.id, uuid.UUID(str(template["id"])), said.lower())   # Meta made it marketing at once
             renamed = name if name != (template.get("meta_name") or template["name"]) else None
-            if name != template["name"] and name != template.get("meta_name"):
+            if name != template["name"] and name != template.get("meta_name") and template.get("purpose") == "school":
+                wa.repository.school_template_set_meta_name(ctx.principal.token, ctx.tenant.id, uuid.UUID(str(template["id"])), name)
+            elif name != template["name"] and name != template.get("meta_name"):
                 wa.repository.template_save(
                     ctx.principal.token,
                     {"p_id": str(template["id"]), "p_tenant_id": str(ctx.tenant.id), "p_name": template["name"], "p_language": template["language"], "p_category": template["category"], "p_purpose": template["purpose"],
@@ -471,7 +486,7 @@ def seed_first_templates(ctx: OwnerAdmin, runtime: RuntimeDep, languages: Annota
     wa = _wa(runtime)
     wanted = tuple(x for x in languages.split(",") if x in first_templates.LANGUAGES)
     created = _seed_drafts(wa, ctx, wanted)
-    return {"created": created, "templates": wa.repository.template_list(ctx.principal.token, ctx.tenant.id)}
+    return {"created": created, "templates": _shop_templates(wa, ctx)}
 
 
 def _submit_all_drafts(wa: Any, ctx: TenantContext, languages: tuple[str, ...] | None = None, *, only: Collection[str] | None = None) -> dict[str, Any]:
@@ -481,7 +496,7 @@ def _submit_all_drafts(wa: Any, ctx: TenantContext, languages: tuple[str, ...] |
     failed: list[dict[str, Any]] = []
     renamed: list[dict[str, Any]] = []   # templates Meta took under a new name because the name was taken
     for t in wa.repository.template_list(ctx.principal.token, ctx.tenant.id):
-        if t.get("status") != "draft" or (languages is not None and t.get("language") not in languages) or (only is not None and t.get("name") not in only):
+        if t.get("status") != "draft" or (t.get("purpose") == "school" and only is None) or (languages is not None and t.get("language") not in languages) or (only is not None and t.get("name") not in only):
             continue
         why, renamed_to = _to_meta(wa, ctx, account, token, t)
         if why is None:
@@ -490,7 +505,7 @@ def _submit_all_drafts(wa: Any, ctx: TenantContext, languages: tuple[str, ...] |
                 renamed.append({"id": t["id"], "name": t["name"], "language": t["language"], "meta_name": renamed_to})
         else:
             failed.append({"id": t["id"], "name": t["name"], "language": t["language"], **why})
-    return {"submitted": sent, "refused": len(failed), "failed": failed, "renamed": renamed, "templates": wa.repository.template_list(ctx.principal.token, ctx.tenant.id)}
+    return {"submitted": sent, "refused": len(failed), "failed": failed, "renamed": renamed, "templates": _shop_templates(wa, ctx)}
 
 
 class ConfirmIn(BaseModel):
@@ -585,14 +600,20 @@ def sync_template_status(ctx: OwnerAdmin, runtime: RuntimeDep) -> dict[str, Any]
     theirs = wa.graph.list_templates(str(account["waba_id"]), token) if wa.graph is not None else None
     if theirs is None:
         raise ApiError(502, "whatsapp_unavailable", "WhatsApp did not answer. Try again in a minute.")
-    decided = {(t["name"], str(t["language"])[:2]): first_templates.META_STATUS.get(str(t["status"]).upper()) for t in theirs}
+    exact = {(t["name"], str(t["language"])): t for t in theirs}
+    loose = {(t["name"], str(t["language"])[:2]): t for t in theirs}
     changed = 0
     for t in wa.repository.template_list(ctx.principal.token, ctx.tenant.id):
-        status = decided.get((t.get("meta_name") or t["name"], t["language"]))
+        key = (t.get("meta_name") or t["name"], t["language"])
+        found = exact.get(key) or (None if t.get("purpose") == "school" else loose.get(key))   # a school template only by its exact language (en_US is not our en)
+        said = str((found or {}).get("category") or "").lower()
+        if t.get("purpose") == "school" and said in ("utility", "marketing", "authentication") and said != t.get("category"):
+            wa.repository.school_template_set_category(ctx.principal.token, ctx.tenant.id, uuid.UUID(str(t["id"])), said)
+        status = first_templates.META_STATUS.get(str(found["status"]).upper()) if found else None
         if status is not None and status != t.get("status") and t.get("status") != "draft":
             wa.repository.template_set_status(ctx.principal.token, ctx.tenant.id, uuid.UUID(str(t["id"])), status)
             changed += 1
-    return {"changed": changed, "templates": wa.repository.template_list(ctx.principal.token, ctx.tenant.id)}
+    return {"changed": changed, "templates": _shop_templates(wa, ctx)}
 
 
 @router.post("/whatsapp/templates/{template_id}/submit")
@@ -603,7 +624,7 @@ def submit_template(template_id: str, ctx: OwnerAdminStrong, runtime: RuntimeDep
     parsed = _id(template_id)
     templates = wa.repository.template_list(ctx.principal.token, ctx.tenant.id)
     template = next((t for t in templates if t.get("id") == str(parsed)), None)
-    if template is None:
+    if template is None or template.get("purpose") == "school":   # a school template goes only through institution/school-templates/submit (its demo and language checks)
         raise not_found()
     account, token = _meta_account(wa, ctx)   # 409 for a number that moved to another workspace too
     if template.get("status") != "draft":

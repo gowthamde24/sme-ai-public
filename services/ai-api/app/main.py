@@ -155,6 +155,7 @@ from app.dues.routes import router as dues_router
 from app.education import errors as education_errors
 from app.education.repository import PostgrestEducationRepository
 from app.education.routes import router as education_router
+from app.education.school_sending import router as school_sending_router
 from app.employees.copy_routes import router as employee_copy_router
 from app.employees.lookup import task_employee_lookup
 from app.employees.own_routes import router as employee_own_router
@@ -2339,6 +2340,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(campaigns_router)
     app.include_router(recurring_router)
     app.include_router(education_router)
+    app.include_router(school_sending_router)
     app.include_router(reports_router)
     app.include_router(voice_notes_router)
     app.include_router(own_voice_router)
