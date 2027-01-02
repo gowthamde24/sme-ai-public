@@ -95,6 +95,9 @@ class StepOut(_Strict):
 
 
 class CampaignOut(_Strict):
+    # tolerant reading: a newer database may add keys this API does not know yet (an API rolled back while a later migration is in): they are dropped, never a 500
+    model_config = ConfigDict(extra="ignore")
+
     id: uuid.UUID
     name: str
     kind: Kind
@@ -237,6 +240,9 @@ class OfferCountsOut(_Strict):
 class PreviewOut(_Strict):
     """What the Owner sees before approving: the count, the total, the dates, the rendered samples (the first, the longest, the highest amount and three at random) and the hash of what was shown. The first message
     to a person also carries `disclosure`."""
+
+    # tolerant reading: a newer database may add keys this API does not know yet (an API rolled back while a later migration is in): they are dropped, never a 500
+    model_config = ConfigDict(extra="ignore")
 
     campaign: CampaignOut
     samples: list[SampleOut]

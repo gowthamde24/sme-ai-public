@@ -234,7 +234,6 @@
       "type": "object"
     },
     "CampaignDetailOut": {
-      "additionalProperties": false,
       "description": "One campaign, with what still stands between a draft and its approval (closed words, each with a fixed sentence in `issue_text`) and whether the worker may send (both switches on).",
       "properties": {
         "id": {
@@ -658,7 +657,6 @@
       "type": "object"
     },
     "CampaignOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -2093,7 +2091,6 @@
       "type": "object"
     },
     "PreviewOut": {
-      "additionalProperties": false,
       "description": "What the Owner sees before approving: the count, the total, the dates, the rendered samples (the first, the longest, the highest amount and three at random) and the hash of what was shown. The first message\nto a person also carries `disclosure`.",
       "properties": {
         "campaign": {

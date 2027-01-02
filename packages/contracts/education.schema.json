@@ -87,7 +87,6 @@
       "type": "object"
     },
     "AdmissionCreatedOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -244,7 +243,6 @@
       "type": "object"
     },
     "AdmissionDetailOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -529,7 +527,6 @@
       "type": "object"
     },
     "AdmissionOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -816,7 +813,6 @@
       "type": "object"
     },
     "AdmittedOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -3395,7 +3391,6 @@
       "type": "object"
     },
     "StageChangedOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -3716,7 +3711,6 @@
       "type": "object"
     },
     "StudentOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",
@@ -3886,7 +3880,6 @@
       "type": "object"
     },
     "StudentSavedOut": {
-      "additionalProperties": false,
       "properties": {
         "id": {
           "format": "uuid",

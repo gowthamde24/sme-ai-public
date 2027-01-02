@@ -705,10 +705,16 @@ def test_two_contacts_sharing_a_number_erased_together_leave_one_suppressed_key(
     w: World, client: TestClient
 ) -> None:
     shared = phone_n(next(COUNTER))
-    a = make_contact(client, w.a, unique_mail("sh1"), shared).json()["id"]
-    b = make_contact(client, w.a, unique_mail("sh2"), shared).json()["id"]
+    mail_a, mail_b = unique_mail("sh1"), unique_mail("sh2")
+    a = make_contact(client, w.a, mail_a, shared).json()["id"]
+    b = make_contact(client, w.a, mail_b, shared).json()["id"]
     results = run_threads(2, lambda i: erase(client, w.a, (a, b)[i]))
-    assert all(r["counts"]["suppression.keys_written"] >= 1 for r in results)
+    # which of the two erasures writes the shared number's key first depends on timing; each always writes its two erased markers (its e-mail and the number)
+    assert all(r["counts"]["suppression.erased_markers"] == 2 for r in results)
+    for ask in ({"email": [RING.key_for("email", mail_a)], "phone": [RING.key_for("phone", shared)]}, {"email": [RING.key_for("email", mail_b)], "phone": []}):
+        got = rpc(w, w.a.users["sales"], "check_suppression", p_tenant_id=w.a.id, p_keys=ask).json()
+        assert got["suppressed"] is True and got["email"] is True, "both e-mail keys and the number are suppressed afterwards"
+    assert rpc(w, w.a.users["sales"], "check_suppression", p_tenant_id=w.a.id, p_keys={"email": [], "phone": [RING.key_for("phone", shared)]}).json()["phone"] is True
     phone_events = [
         e for e in events(w.a) if e["kind"] == "phone" and e["source_contact_id"] in (a, b)
     ]
