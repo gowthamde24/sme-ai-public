@@ -36,6 +36,7 @@ class FakeWhatsAppRepo:
         self.ignored: list[dict[str, Any]] = []
         self.nac_people: list[dict[str, Any]] = []
         self.marks: dict[str, str] = {}   # lead id -> its mark
+        self.school_facts: dict[str, Any] = {"demo": False, "real_on": False, "parent_languages": ["te", "en"]}
 
     def _note(self, name: str, token: str, args: Any = None) -> None:
         self.calls.append((name, args))
@@ -153,6 +154,54 @@ class FakeWhatsAppRepo:
         row = {"id": args["p_id"], "name": args["p_name"], "language": args["p_language"], "category": args["p_category"], "purpose": args["p_purpose"], "body": args["p_body"], "opt_out_label": args.get("p_opt_out_label"), "meta_name": args.get("p_meta_name"), "status": "draft"}
         self.templates[args["p_id"]] = row
         return dict(row)
+
+    # school templates (998908): kept among the templates (purpose "school") so the status sync sees them
+    @staticmethod
+    def _school_json(t: dict[str, Any]) -> dict[str, Any]:
+        return {"kind": t["school_kind"], "language": t["language"], "source": t["source"], "edited": t["edited"], "template_id": t["id"], "name": t.get("meta_name") or t["name"],
+                "status": t["status"], "reject_code": t.get("reject_code"), "previous_reject_code": t.get("previous_reject_code"), "category": t["category"], "body": t["body"], "blanks": list(t["blanks"])}
+
+    def school_sending_facts(self, token: str, tenant_id: uuid.UUID) -> dict[str, Any]:
+        self._note("school_sending_facts", token)
+        return dict(self.school_facts)
+
+    def school_template_list(self, token: str, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
+        self._note("school_template_list", token)
+        return [self._school_json(t) for t in self.templates.values() if t.get("purpose") == "school" and not t.get("superseded")]
+
+    def school_template_save(self, token: str, tenant_id: uuid.UUID, kind: str, language: str, body: str, blanks: list[str], edited: bool) -> dict[str, Any]:
+        self._note("school_template_save", token, (kind, language, body, edited))
+        same = [t for t in self.templates.values() if t.get("purpose") == "school" and t["school_kind"] == kind and t["language"] == language]
+        cur = next((t for t in same if not t.get("superseded")), None)
+        new: dict[str, Any] = {"purpose": "school", "school_kind": kind, "language": language, "category": "utility", "blanks": list(blanks), "source": "ready", "status": "draft", "meta_name": None,
+               "reject_code": None, "previous_reject_code": None, "body": body, "edited": edited, "superseded": False}
+        taken = {n for t in self.templates.values() if t["language"] == language for n in (t["name"], t.get("meta_name")) if n}
+        free = next(n for n in (f"school_{kind}" if g == 1 else f"school_{kind}_v{g}" for g in range(1, 61)) if n not in taken)
+        if cur is None:
+            row = {**new, "id": str(uuid.uuid4()), "name": free}
+        elif cur["source"] == "own" or cur["status"] in ("submitted", "approved"):
+            raise WhatsAppStateError("SM621")
+        elif cur["status"] == "draft":
+            cur.update(body=body, blanks=list(blanks), edited=edited)
+            return self._school_json(cur)
+        else:
+            cur["superseded"] = True
+            row = {**new, "id": str(uuid.uuid4()), "name": free, "previous_reject_code": cur.get("reject_code")}
+        self.templates[row["id"]] = row
+        return self._school_json(row)
+
+    def school_template_set_category(self, token: str, tenant_id: uuid.UUID, template_id: uuid.UUID, category: str) -> dict[str, Any]:
+        self._note("school_template_set_category", token, category)
+        row = self.templates[str(template_id)]
+        changed = row["category"] != category
+        row["category"] = category
+        return {"changed": changed}
+
+    def school_template_set_meta_name(self, token: str, tenant_id: uuid.UUID, template_id: uuid.UUID, meta_name: str) -> dict[str, Any]:
+        self._note("school_template_set_meta_name", token, meta_name)
+        row = self.templates[str(template_id)]
+        row["meta_name"] = meta_name
+        return self._school_json(row)
 
     def template_set_status(self, token: str, tenant_id: uuid.UUID, template_id: uuid.UUID, status: str) -> dict[str, Any]:
         self._note("template_set_status", token, status)

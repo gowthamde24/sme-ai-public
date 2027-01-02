@@ -686,6 +686,10 @@ PUT /v1/tenants/{tenant_id}/institution/programmes/{programme_id}
 PUT /v1/tenants/{tenant_id}/institution/programmes/{programme_id}/groups/{group_id}
 GET /v1/tenants/{tenant_id}/institution/receipts/{entry_id}
 GET /v1/tenants/{tenant_id}/institution/reports/{code:education.collection|education.funnel|education.pending|education.today}
+GET /v1/tenants/{tenant_id}/institution/school-sending
+GET /v1/tenants/{tenant_id}/institution/school-templates
+PUT /v1/tenants/{tenant_id}/institution/school-templates/draft
+POST /v1/tenants/{tenant_id}/institution/school-templates/submit
 GET /v1/tenants/{tenant_id}/institution/students
 GET /v1/tenants/{tenant_id}/institution/students/{student_id}
 PUT /v1/tenants/{tenant_id}/institution/students/{student_id}

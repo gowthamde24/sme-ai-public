@@ -63,3 +63,88 @@ en, te, hi, kn for every kind (ta only where a reviewed text exists; anything el
 - A business that stops being demo during a ptm / info campaign sends nothing real while real school messages are off (step skipped, reason `not_available`).
 - Erasure: a person's simulated messages go with the person, all of them with the workspace.
 - Step state `simulated` is in `StepStateOut` (GET /campaigns/{id}/recipients); `SimulationsOut` is in campaigns.ts.
+
+## Real school sending (contract v1, 2 Jan 2027; C1 builds, C2 may build screens now; switch `school_messages_real` stays OFF)
+Goal: a real school connects its own WhatsApp, gets its own templates approved on its own account, and sends, without us. Meta charges the school directly; we never show a Meta price.
+
+### 1. Set-up status
+`GET /v1/tenants/{t}/institution/school-sending` (Owner, Admin, Sales):
+```
+{ mode: "demo" | "real",                       // demo = the business is marked demo (simulated only)
+  whatsapp: { connected: bool, display_phone: str | null },
+  sending: "demo" | "not_available_yet" | "needs_whatsapp" | "needs_template" | "ready",
+  parent_languages: ["te", "en"],               // institution_profiles.parent_languages, in the school's order
+  default_language: "te",                        // = parent_languages[0]: a parent without a saved language gets this
+  kinds: [ { kind: "fee_due", languages: [ { language: "te", status: <template status or "none">, source: "ready" | "own" | null, usable: bool } ] } ] }
+```
+- **The web reads `usable`, never `status` alone**: usable = approved by Meta AND still a utility template (Meta may make one marketing when it reviews it; the runner never sends that one).
+- `default_language` is `parent_languages[0]` even when we have no school templates in it (e.g. Tamil): `kinds[].languages` lists only en/te/hi/kn; parents of another language need the school's choice in the preview (section 6).
+`sending`: `demo` for a demo business; `not_available_yet` while the platform switch is off; `needs_whatsapp` no connected account; `needs_template` no approved template for any language of any kind; `ready` otherwise (a single kind may still lack a language: see the preview).
+
+### 2. Languages
+- Languages the school's parents use: `institution_profiles.parent_languages` (exists, 1 to 5 codes, the profile screen "Languages parents use"). The first one is the school's default language.
+- A parent's own language: the contact's custom answer `preferred_language` (exists, the same codes). None saved = the school's default.
+- Codes for school kinds: `en`, `te`, `hi`, `kn`.
+
+### 3. School templates
+`GET /v1/tenants/{t}/institution/school-templates` (Owner, Admin):
+```
+{ items: [ { kind, language, source: "ready" | "own", edited, template_id, name, status, reject_code: str | null, previous_reject_code: str | null, category, usable, body, blanks: ["school", "date", ...] } ] }
+```
+- `body` has **named blanks**: `{school}`, `{class}`, `{date}`, `{time}`, `{place}`, `{amount}`, `{due_date}`, `{text}` (never `{{1}}`). The server numbers them per language for Meta: the same number means another field in another language, so the web never sees or sends numbers.
+- Owner, Admin and Sales may read the list; Owner and Admin change it.
+- Key = `kind` + `language` (one row each; `kind` one of `fee_due`, `exam`, `event`, `holiday`, `ptm`, `info`).
+- `status`: `none` (no row yet), `draft`, `submitted`, `approved`, `rejected`, `paused`, `disabled` (the existing template words).
+- A refusal carries Meta's closed reason code in `reject_code` (`INVALID_FORMAT`, `TAG_CONTENT_MISMATCH`, ...), never Meta's prose (existing rule). The web shows its own sentence per code.
+- The ready-made texts are drafts until the owner has read them (`reports/school-templates-2jan.md`).
+
+### 4. Send to WhatsApp for approval
+`POST /v1/tenants/{t}/institution/school-templates/submit` (Owner or Admin with the authenticator; without it `confirm: true`, else 422 `confirm_required`), body `{ kind, languages: ["te", "en"], confirm? }`. Meta approves every language on its own, so the answer is one entry per requested language, in the order asked:
+```
+{ results: [ { language, result: "submitted" | "already" | "failed", code: str | null } ] }
+```
+- `already`: submitted or approved. A refused, paused or disabled language: `failed` with `needs_new_wording` (the same words would be refused again; use "Change the wording").
+- A language the parents don't use: `failed`, `language_not_used`; not one of en/te/hi/kn: `failed`, `language_not_available`. None of the asked languages usable at all: 422 `language_not_used`.
+- Something failing on our side for one language: `failed`, `not_saved` or `state_changed`; the other languages still go.
+- WhatsApp not connected: 409 `whatsapp_not_connected`, nothing changes.
+- Demo business: 409 `not_available_yet` (never reaches Meta).
+- Meta slow or down: that language stays `draft`, `result: "failed"`, `code: "meta_unavailable"`; pressing again is safe: Meta holding the same name with the same words counts as submitted, never a second template.
+- Approval arrives later through the status sync (exists); the list shows it.
+
+### 5. The school's own template (NOT BUILT YET)
+- `GET /v1/tenants/{t}/institution/school-templates/own` (Owner, Admin): the APPROVED templates on the school's account that are not ours: `{ items: [ { name, language, body, blanks: 3 } ] }`.
+- `PUT /v1/tenants/{t}/institution/school-templates/own` (Owner or Admin with the authenticator), body `{ kind, language, name, blanks: { "1": "school", "2": "date" } }`. Fields offered: `school`, `class`, `date`, `time`, `place`, `amount`, `due_date`, `text`.
+- Refused (422): `own_template_not_approved`, `own_template_language` (the template's language is not `language`), `own_template_blank_missing` (a `{{n}}` without a field), `own_template_blank_unknown` (a field not in the list, or a number the body does not have).
+- `DELETE` the same path with `{ kind, language }` goes back to our ready-made one.
+
+### 6. Preview (campaign, every school kind) (NOT BUILT YET)
+`POST /campaigns/{id}/preview` answers, in addition to today's fields:
+```
+languages: [ { language, parents: 41, template: "approved" | "missing", choice: null | "leave_out" | "send_in:en" } ],
+skipped:   [ { reason, count } ],        // no_number, stopped, no_opt_in, erased, left_out, no_template, quiet_hours, daily_limit
+meta_charges_school: true                 // a sentence, never an amount
+```
+- A language without an approved template is never switched silently: the campaign is refused (issue `language_choice_needed:<lang>`) until the school chooses.
+- The choice: `PUT /campaigns/{id}` with `language_choices: { "kn": "leave_out" | "send_in:en" }` (`send_in` only to a language with an approved template of the same kind). It is part of what the Owner approves: a change sends the campaign back to draft.
+
+### 7. Results (NOT BUILT YET)
+`GET /campaigns/{id}/results`: `sent`, `delivered`, `read`, `failed`, `skipped` (with reasons), `simulated`. `delivered` and `read` come from Meta's status callbacks (existing webhook); `failed` carries Meta's closed code.
+
+### 8. Information (`info`) text (NOT BUILT YET)
+- `PUT /campaigns/{id}` with `texts: { "en": "...", "te": "..." }`: one text per language the school uses, each at most 300 characters, each with the existing link rules (at most one `https://` link, no shortener). No AI writes or translates it.
+- Or `one_language_for_all: "en"`: every parent gets the English text (the school chooses this on purpose; it is shown in the preview).
+- A used language without a text and without `one_language_for_all`: issue `info_text_missing:<lang>`.
+
+### Not built now
+`marks`, `report_ready`, `absent` for real: marks and attendance are never stored; a separate proposal goes to the planner first.
+
+### 9. Change the wording (a refused or paused ready-made template)
+`PUT /v1/tenants/{t}/institution/school-templates/draft` (Owner or Admin), body `{ kind, language, body? }` with **named blanks** (`{school}`, `{date}` ...; no body = our ready-made words). Answers the list row (`usable` included). `edited` is true only when the words differ from ours.
+- Refused (422): `template_empty` (also spaces only), `template_too_long` (over 1024 characters), `template_blank_missing`, `template_blank_unknown`, `template_blank_twice` (each blank exactly once), `template_blank_at_edge` (at the start or end, or two side by side), `template_not_clean` (a stray `{` or `}`, an empty line, a control character). Only while the row is none / draft / rejected / paused / disabled; submitted or approved: 409 `template_approved_locked`; 409 `template_name_taken` if a name clash remains.
+- A new row takes the first free name (`school_info`, `school_info_v2`, ...): a name the business already uses in that language is skipped.
+- Meta sees a new name (`<base>_v2`, `_v3`, ...); the refused row stays as history; the list shows the newest per kind and language. We always ask for `utility`; if Meta makes it `marketing`, the runner does not use it and that language counts as `needs_template`.
+
+### 10. A parent's own language (write side) (NOT BUILT YET)
+- `parent_language` (null = the school's language) on the student read/write (`PUT /institution/students/{id}`) and the admission read/write (`PUT /institution/admissions/{id}`); stored on the guardian contact as the custom answer `preferred_language`. Only codes in `parent_languages`; anything else 422 `parent_language_not_used`.
+- Student import: optional column `parent_language` (the code, or the language's name in English or its own script). Unknown or not used by the school: the row is imported without a language, with the warning `language_unknown`.
+- Preview: `no_language_saved: n` (they are also counted under the default language in `languages[].parents`).

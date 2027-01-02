@@ -46,6 +46,8 @@ class FakeGraph:
         self.meta_has = set()
         self.media_uploaded: list[dict[str, Any]] = []  # {phone_number_id, content_type, size, id}: the bytes themselves are not kept
         self.approved_templates: set[tuple[str, str]] = set()
+        self.recategorized: dict[tuple[str, str], str] = {}   # (name, language) -> the category Meta gives it instead of the one asked for ("MARKETING")
+        self.lose_template_answers = 0   # the next N accepted templates are kept but answered with a 500 (the answer is lost on the way)
         self.phones: dict[str, dict[str, Any]] = {}   # phone_number_id -> {display_phone_number, verified_name}: the numbers this token can reach
         self.pins: dict[str, str] = {}   # phone_number_id -> its two-step PIN: a registered number
         self.register_answers: list[tuple[int, int]] = []   # queued refusals (status, code) for the next register calls
@@ -97,7 +99,7 @@ class FakeGraph:
             known = self.phones.get(phone.group("id"))
             return (200, {"id": phone.group("id"), **known}) if known else _error(400, 100, "Unsupported get request.")
         if method == "GET" and _TEMPLATES.match(path):   # the review state of what was submitted: approved ones as approved, the rest still pending
-            return 200, {"data": [{"name": t["name"], "language": t["language"], "status": "APPROVED" if (t["name"], t["language"]) in self.approved_templates else "PENDING", "id": str(i), "components": t["components"]} for i, t in enumerate(self.templates_created)]}
+            return 200, {"data": [{"name": t["name"], "language": t["language"], "status": "APPROVED" if (t["name"], t["language"]) in self.approved_templates else "PENDING", "category": self.recategorized.get((t["name"], t["language"]), t["category"]), "id": str(i), "components": t["components"]} for i, t in enumerate(self.templates_created)]}
         if method != "POST":
             return _error(405, 100, "Unsupported request.")
         media = _MEDIA.match(path)
@@ -212,7 +214,10 @@ class FakeGraph:
                                        "error_user_msg": "Message template name already exists in this language", "fbtrace_id": "FAKE"}}
             self.templates_created.append(p)
             number = len(self.templates_created)
-        return 200, {"id": f"90000000000{number}", "status": "PENDING", "category": p["category"]}
+            if self.lose_template_answers > 0:
+                self.lose_template_answers -= 1
+                return _error(500, 1, "An unknown error occurred.")
+        return 200, {"id": f"90000000000{number}", "status": "PENDING", "category": self.recategorized.get((p["name"], p["language"]), p["category"])}
 
     # ---- an httpx transport so a GraphClient can be pointed at this object without a socket
     def transport(self) -> httpx.MockTransport:

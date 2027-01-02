@@ -170,13 +170,13 @@ class GraphClient:
         data = result.body.get("data") if result.ok else None
         return [str(x["id"]) for x in data if isinstance(x, dict) and x.get("id")] if isinstance(data, list) else None
 
-    def template_body(self, waba_id: str, token: str, name: str, language: str) -> tuple[bool, str | None]:
+    def template_body(self, waba_id: str, token: str, name: str, language: str, *, exact: bool = False) -> tuple[bool, str | None]:
         """The words Meta holds under this name in this language: (True, words), (True, None) when it holds none, (False, None) when Meta did not answer."""
         result = self._call("GET", f"{waba_id}/message_templates", token, params={"name": name, "fields": "name,language,components", "limit": 100})
         if not result.ok or not isinstance(result.body, dict):
             return False, None
         for item in result.body.get("data") or []:   # Meta looks for the name as a part of names: only the exact one counts
-            if isinstance(item, dict) and item.get("name") == name and str(item.get("language"))[:2] == language:
+            if isinstance(item, dict) and item.get("name") == name and (str(item.get("language")) == language if exact else str(item.get("language"))[:2] == language):   # exact: a school template (998908)
                 return True, next((str(c["text"]) for c in item.get("components") or [] if isinstance(c, dict) and c.get("type") == "BODY" and isinstance(c.get("text"), str)), None)
         return True, None
 
@@ -184,7 +184,7 @@ class GraphClient:
         """The templates of a WhatsApp Business Account with Meta's decision on each: [{name, language, status, rejected_reason}]. None when Meta did not answer (the caller keeps what it has)."""
         out: list[dict[str, Any]] = []
         url: str | None = f"{self._base}/{self._version}/{waba_id}/message_templates"
-        params: dict[str, Any] | None = {"fields": "name,language,status,rejected_reason", "limit": 100}
+        params: dict[str, Any] | None = {"fields": "name,language,status,category,rejected_reason", "limit": 100}
         for _ in range(10):   # at most ten pages of 100
             if url is None:
                 break
@@ -202,7 +202,8 @@ class GraphClient:
                 return None
             for item in body.get("data") or [] if isinstance(body, dict) else []:
                 if isinstance(item, dict) and isinstance(item.get("name"), str) and isinstance(item.get("language"), str) and isinstance(item.get("status"), str):
-                    out.append({"name": item["name"], "language": item["language"], "status": item["status"], "rejected_reason": item.get("rejected_reason")})
+                    out.append({"name": item["name"], "language": item["language"], "status": item["status"], "rejected_reason": item.get("rejected_reason"),
+                                "category": item.get("category") if isinstance(item.get("category"), str) else None})
             nxt = (body.get("paging") or {}).get("next") if isinstance(body, dict) and isinstance(body.get("paging"), dict) else None
             url, params = (nxt if isinstance(nxt, str) and nxt.startswith(self._base) else None), None
         return out

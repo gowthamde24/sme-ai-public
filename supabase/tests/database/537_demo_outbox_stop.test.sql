@@ -16,7 +16,7 @@ values (tests.rid('ma1'), tests.tid('a'), tests.rid('a_lead'), tests.rid('a_cont
        (tests.rid('ma2'), tests.tid('a'), tests.rid('a_lead'), tests.rid('a_contact'), 'whatsapp', 'Later reminder.', 'en', 'info', 'queued', 'auto_allowed', repeat('b', 64), tests.uid('a_owner')),
        (tests.rid('mb1'), tests.tid('b'), tests.rid('b_lead'), tests.rid('b_contact'), 'whatsapp', 'Your order is ready.', 'en', 'info', 'queued', 'auto_allowed', repeat('c', 64), tests.uid('b_owner'));
 update public.outbox_messages set scheduled_for = now() + interval '2 days' where id = tests.rid('ma2');
-select app.operator_set_demo(tests.tid('a'), true);
+select app.operator_set_demo(tests.tid('a'), true, p_confirm => true);   -- (998907) it has waiting messages: the confirm
 
 select is(pg_temp.sc('a_owner', format('select public.outbox_claim_due(%L, 10)::text', tests.tid('a'))), '[]', 'A1 a demo business: the claim hands nothing to the sender');
 select is((select string_agg(status || '/' || reason, ',' order by id) from public.outbox_messages where tenant_id = tests.tid('a')), 'blocked/demo,blocked/demo',
